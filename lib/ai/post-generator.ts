@@ -1,0 +1,76 @@
+/**
+ * AI Google Business Profile Post Generator
+ */
+
+import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+
+export interface GeneratePostInput {
+  businessName: string;
+  businessCategory: string;
+  location: string;
+  postType: "UPDATE" | "OFFER" | "EVENT";
+  topic: string;
+  tone: string;
+  language: string;
+  cta: string;
+}
+
+export interface GeneratedPost {
+  title: string;
+  body: string;
+  imagePrompt: string;
+}
+
+export async function generatePost(
+  input: GeneratePostInput
+): Promise<GeneratedPost> {
+  if (isOpenAIConfigured()) {
+    try {
+      const client = getOpenAIClient();
+
+      const systemPrompt = `You are a social media and Google Business Profile post copywriter.
+Create engaging, professional posts for local businesses.
+Return a JSON object with: title (max 60 chars), body (max 300 chars), imagePrompt (commercial photo prompt for the post).
+No markdown fences around the JSON, just raw JSON.`;
+
+      const userPrompt = `Business: ${input.businessName} (${input.businessCategory}) in ${input.location}
+Post Type: ${input.postType}
+Topic: ${input.topic}
+Tone: ${input.tone}
+Language: ${input.language}
+CTA: ${input.cta}
+
+Create a compelling Google Business Profile post.`;
+
+      const response = await client.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        max_tokens: 400,
+        temperature: 0.8,
+        response_format: { type: "json_object" },
+      });
+
+      const raw = response.choices[0]?.message?.content ?? "{}";
+      return JSON.parse(raw) as GeneratedPost;
+    } catch (err) {
+      console.warn("[AI Post Generator] OpenAI error, using demo fallback:", err);
+    }
+  }
+
+  return getDemoPost(input.topic, input.businessName, input.location);
+}
+
+export function getDemoPost(
+  topic: string,
+  businessName: string = "ABC Salon",
+  location: string = "London, UK"
+): GeneratedPost {
+  return {
+    title: `${topic} at ${businessName}`,
+    body: `Experience the very best in hair and beauty treatments at ${businessName}, ${location}. Our master stylists are ready to help you look and feel your absolute best. Book your appointment today and discover why we're your local favorite!`,
+    imagePrompt: `Professional local business marketing photo, ${topic}, luxury setting, warm atmospheric lighting, high resolution commercial photography`,
+  };
+}
