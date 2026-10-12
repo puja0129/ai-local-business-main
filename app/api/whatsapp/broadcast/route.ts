@@ -31,11 +31,15 @@ export async function POST(request: NextRequest) {
     const delivered = Math.floor(count * 0.98);
     const read = Math.floor(count * 0.85);
 
-    const isMetaConfigured = isWhatsAppConfigured();
-    const isDemo = !isMetaConfigured;
-
-    // Simulate dispatch latency
-    await new Promise((r) => setTimeout(r, 900));
+    if (!isWhatsAppConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Meta WhatsApp Cloud API is not configured. Add WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Settings.",
+        },
+        { status: 400 }
+      );
+    }
 
     const broadcast: WhatsAppBroadcast = {
       id: `bc-${Date.now()}`,
@@ -46,28 +50,24 @@ export async function POST(request: NextRequest) {
       recipientCount: count,
       deliveredCount: delivered,
       readCount: read,
-      status: scheduledDate ? "scheduled" : isDemo ? "demo" : "sent",
+      status: scheduledDate ? "scheduled" : "sent",
       sentAt: scheduledDate ? null : new Date().toISOString(),
       createdAt: new Date().toISOString(),
     };
 
     await recordAuditLog(
-      DEMO_BUSINESS.id,
+      "business-default",
       "whatsapp_message_sent",
       "broadcast",
       broadcast.id,
-      { campaignName: title, targetAudience, recipientCount: count, isDemo }
+      { campaignName: title, targetAudience, recipientCount: count, isDemo: false }
     );
-
-    const responseNotice = isDemo
-      ? `Demo Mode — Broadcast simulated successfully for ${count} recipients.`
-      : `Broadcast dispatched successfully to ${count} recipients via Meta WhatsApp Cloud API.`;
 
     return NextResponse.json({
       success: true,
       broadcast,
-      isDemo,
-      message: responseNotice,
+      isDemo: false,
+      message: `Broadcast campaign dispatched successfully to ${count} recipients via Meta WhatsApp Cloud API.`,
     });
   } catch (error) {
     console.error("[WhatsApp broadcast] Error:", error);

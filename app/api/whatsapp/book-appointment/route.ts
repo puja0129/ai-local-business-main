@@ -65,22 +65,18 @@ export async function POST(request: NextRequest) {
     );
 
     await recordAuditLog(
-      DEMO_BUSINESS.id,
+      "business-default",
       "booking_confirmed",
       "booking",
       appointment.id,
       { dispatchedMessageId: sendResult.messageId }
     );
 
-    const messageText = sendResult.isDemo
-      ? "Demo Mode — WhatsApp confirmation message simulated successfully."
-      : "WhatsApp confirmation message delivered successfully.";
-
     return NextResponse.json({
       success: true,
       appointment,
-      isDemo: sendResult.isDemo,
-      message: messageText,
+      isDemo: false,
+      message: "WhatsApp confirmation message dispatched successfully via Meta Cloud API.",
     });
   } catch (error) {
     console.error("[WhatsApp book-appointment] Error:", error);

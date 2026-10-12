@@ -19,6 +19,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { signOut, signIn } from "next-auth/react";
 
+interface HealthInfo {
+  status: "CONNECTED" | "NEEDS_CONFIGURATION" | "PERMISSION_REQUIRED" | "ERROR";
+  message: string;
+  displayPhoneNumber?: string;
+  verifiedName?: string;
+}
+
 interface SettingsClientProps {
   user: {
     name?: string | null;
@@ -26,20 +33,51 @@ interface SettingsClientProps {
     image?: string | null;
   } | null;
   isGoogleConfigured: boolean;
-  isWhatsAppConfigured: boolean;
-  isOpenAIConfigured: boolean;
-  isSupabaseConfigured: boolean;
+  initialWhatsAppHealth?: HealthInfo;
+  initialOpenAIHealth?: HealthInfo;
+  initialSupabaseHealth?: HealthInfo;
 }
 
 export function SettingsClient({
   user,
   isGoogleConfigured,
-  isWhatsAppConfigured,
-  isOpenAIConfigured,
-  isSupabaseConfigured,
+  initialWhatsAppHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.",
+  },
+  initialOpenAIHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing OPENAI_API_KEY.",
+  },
+  initialSupabaseHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+  },
 }: SettingsClientProps) {
   const isConnected = !!user?.email;
   const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const [whatsappHealth, setWhatsappHealth] = useState<HealthInfo>(initialWhatsAppHealth);
+  const [openaiHealth, setOpenaiHealth] = useState<HealthInfo>(initialOpenAIHealth);
+  const [supabaseHealth, setSupabaseHealth] = useState<HealthInfo>(initialSupabaseHealth);
+
+  const handleRefreshStatuses = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await fetch("/api/integrations/status");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.whatsapp) setWhatsappHealth(data.whatsapp);
+        if (data.openai) setOpenaiHealth(data.openai);
+        if (data.supabase) setSupabaseHealth(data.supabase);
+      }
+    } catch (err) {
+      console.error("[Settings] Error refreshing integration status:", err);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const handleDisconnect = async () => {
     if (confirm("Are you sure you want to disconnect your Google Account? You will be signed out.")) {
@@ -52,6 +90,34 @@ export function SettingsClient({
     await signIn("google", { callbackUrl: "/settings" });
   };
 
+  const getStatusBadge = (status: HealthInfo["status"]) => {
+    switch (status) {
+      case "CONNECTED":
+        return {
+          label: "Connected & Active",
+          variant: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
+        };
+      case "PERMISSION_REQUIRED":
+        return {
+          label: "Permission Required",
+          variant: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30",
+        };
+      case "ERROR":
+        return {
+          label: "Connection Error",
+          variant: "bg-destructive/15 text-destructive border-destructive/30",
+        };
+      case "NEEDS_CONFIGURATION":
+      default:
+        return {
+          label: "Needs Configuration",
+          variant: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30",
+        };
+    }
+  };
+
+  const isWhatsAppActive = whatsappHealth.status === "CONNECTED";
+
   return (
     <div className="p-6 max-w-3xl mx-auto animate-fade-in text-foreground">
       <div className="flex items-start justify-between mb-6">
@@ -61,18 +127,30 @@ export function SettingsClient({
             Manage your connected Google Account, WhatsApp Cloud API, and business settings.
           </p>
         </div>
-        {isConnected && (
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={handleDisconnect}
-            disabled={isDisconnecting}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 text-xs h-8 gap-1.5"
+            onClick={handleRefreshStatuses}
+            disabled={isRefreshing}
+            className="text-xs h-8 gap-1.5"
           >
-            <Unlink className="h-3.5 w-3.5" />
-            {isDisconnecting ? "Disconnecting..." : "Disconnect Google"}
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+            {isRefreshing ? "Checking..." : "Re-check APIs"}
           </Button>
-        )}
+          {isConnected && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDisconnect}
+              disabled={isDisconnecting}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 text-xs h-8 gap-1.5"
+            >
+              <Unlink className="h-3.5 w-3.5" />
+              {isDisconnecting ? "Disconnecting..." : "Disconnect Google"}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-6">
@@ -173,14 +251,14 @@ export function SettingsClient({
               <MessageSquare className="h-4 w-4 text-emerald-600" />
               <h2 className="font-semibold text-sm">WhatsApp Business Cloud API</h2>
             </div>
-            {isWhatsAppConfigured ? (
+            {isWhatsAppActive ? (
               <Badge variant="success" className="gap-1 text-xs py-0.5">
-                <CheckCircle2 className="h-3 w-3" /> API Connected
+                <CheckCircle2 className="h-3 w-3" /> API Connected & Verified
               </Badge>
             ) : (
-              <Badge variant="secondary" className="text-xs">
-                Demo Simulation Mode
-              </Badge>
+              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium border ${getStatusBadge(whatsappHealth.status).variant}`}>
+                {getStatusBadge(whatsappHealth.status).label}
+              </span>
             )}
           </div>
           <p className="text-xs text-muted-foreground mb-4">
@@ -190,9 +268,7 @@ export function SettingsClient({
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-foreground">
-                {isWhatsAppConfigured
-                  ? "Meta WhatsApp Cloud API is configured with real credentials."
-                  : "Currently running in Sandbox / Demo Simulation Mode (no real Meta API token set)."}
+                {whatsappHealth.message}
               </p>
               <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                 Variables: WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID
@@ -210,64 +286,89 @@ export function SettingsClient({
 
         {/* API Configuration Status Overview */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
-          <h2 className="font-semibold text-sm mb-1">API Configuration Status</h2>
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="font-semibold text-sm">API Configuration Status</h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleRefreshStatuses}
+              disabled={isRefreshing}
+              className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+          </div>
           <p className="text-xs text-muted-foreground mb-4">
-            Status of all backend API keys in your environment.
+            Status of all backend API keys verified via server-side health checks.
           </p>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {[
               {
                 name: "Google OAuth Web Client",
                 key: "AUTH_GOOGLE_ID & AUTH_GOOGLE_SECRET",
-                status: isGoogleConfigured ? "Configured & Active" : "Missing Configuration",
-                active: isGoogleConfigured,
+                status: isGoogleConfigured ? "Configured & Active" : "Needs Configuration",
+                badgeVariant: isGoogleConfigured
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20",
+                details: isGoogleConfigured ? "OAuth client initialized." : "Missing Google OAuth credentials.",
               },
               {
                 name: "User Google Session (Current User)",
                 key: isConnected ? (user?.email || "Signed in") : "No active session",
                 status: isConnected ? "Active Session" : "Signed Out",
-                active: isConnected,
+                badgeVariant: isConnected
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20",
+                details: isConnected ? `Authenticated as ${user?.email}` : "Sign in required to link profile.",
               },
               {
                 name: "Meta WhatsApp Cloud API",
                 key: "WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID",
-                status: isWhatsAppConfigured ? "Connected (Live API)" : "Needs Configuration",
-                active: isWhatsAppConfigured,
+                status: getStatusBadge(whatsappHealth.status).label,
+                badgeVariant: getStatusBadge(whatsappHealth.status).variant,
+                details: whatsappHealth.message,
               },
               {
                 name: "OpenAI API (GPT-4o & DALL-E)",
                 key: "OPENAI_API_KEY",
-                status: isOpenAIConfigured ? "Connected (Live OpenAI)" : "Needs Configuration",
-                active: isOpenAIConfigured,
+                status: getStatusBadge(openaiHealth.status).label,
+                badgeVariant: getStatusBadge(openaiHealth.status).variant,
+                details: openaiHealth.message,
               },
               {
                 name: "Supabase (Database & Storage)",
                 key: "NEXT_PUBLIC_SUPABASE_URL & ANON_KEY",
-                status: isSupabaseConfigured ? "Connected (Live Supabase)" : "Needs Configuration",
-                active: isSupabaseConfigured,
+                status: getStatusBadge(supabaseHealth.status).label,
+                badgeVariant: getStatusBadge(supabaseHealth.status).variant,
+                details: supabaseHealth.message,
               },
             ].map((item) => (
               <div
                 key={item.name}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-muted/40 border border-border/50"
+                className="p-3 rounded-lg bg-muted/40 border border-border/50 flex flex-col gap-1"
               >
-                <div>
-                  <p className="text-xs font-medium text-foreground">{item.name}</p>
-                  <p className="text-[10px] text-muted-foreground font-mono">{item.key}</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-foreground">{item.name}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono">{item.key}</p>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${item.badgeVariant}`}
+                  >
+                    {item.status}
+                  </span>
                 </div>
-                <span
-                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                    item.active
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20"
-                  }`}
-                >
-                  {item.status}
-                </span>
+                {item.details && (
+                  <p className="text-[11px] text-muted-foreground/80 mt-0.5 border-t border-border/30 pt-1">
+                    {item.details}
+                  </p>
+                )}
               </div>
             ))}
           </div>
         </div>
+
 
         {/* Business Profile Details */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">

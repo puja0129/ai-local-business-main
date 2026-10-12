@@ -1,26 +1,31 @@
 import type { Metadata } from "next";
 import { auth, isGoogleOAuthConfigured } from "@/lib/auth";
-import { isWhatsAppConfigured } from "@/lib/whatsapp/client";
-import { isOpenAIConfigured } from "@/lib/ai/openai";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { checkWhatsAppHealth } from "@/lib/whatsapp/client";
+import { checkOpenAIHealth } from "@/lib/ai/openai";
+import { checkSupabaseHealth } from "@/lib/supabase";
 import { SettingsClient } from "./settings-client";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const session = await auth();
   const googleConfigured = isGoogleOAuthConfigured();
-  const whatsAppConfigured = isWhatsAppConfigured();
-  const openAIConfigured = isOpenAIConfigured();
-  const supabaseConfigured = isSupabaseConfigured();
+
+  // Run real health checks on server load
+  const [whatsappHealth, openaiHealth, supabaseHealth] = await Promise.all([
+    checkWhatsAppHealth(),
+    checkOpenAIHealth(),
+    checkSupabaseHealth(),
+  ]);
 
   return (
     <SettingsClient
       user={session?.user || null}
       isGoogleConfigured={googleConfigured}
-      isWhatsAppConfigured={whatsAppConfigured}
-      isOpenAIConfigured={openAIConfigured}
-      isSupabaseConfigured={supabaseConfigured}
+      initialWhatsAppHealth={whatsappHealth}
+      initialOpenAIHealth={openaiHealth}
+      initialSupabaseHealth={supabaseHealth}
     />
   );
 }

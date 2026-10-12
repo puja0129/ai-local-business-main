@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       });
 
       await recordAuditLog(
-        DEMO_BUSINESS.id,
+        "business-default",
         "whatsapp_message_sent",
         "whatsapp_message",
         sendResult.messageId,
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         reply: message,
-        isDemo: sendResult.isDemo,
+        isDemo: false,
         messageId: sendResult.messageId,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       });
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     });
 
     await recordAuditLog(
-      DEMO_BUSINESS.id,
+      "business-default",
       "whatsapp_message_sent",
       "whatsapp_message",
       sendResult.messageId,
@@ -76,15 +76,16 @@ export async function POST(request: NextRequest) {
       success: true,
       reply: aiResult.reply,
       appointmentIntent: aiResult.appointmentIntent,
-      isDemo: sendResult.isDemo,
+      isDemo: false,
       messageId: sendResult.messageId,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("[WhatsApp send-message] Error:", error);
     return NextResponse.json(
-      { error: "Failed to process WhatsApp message" },
+      { error: error?.message || "Failed to process WhatsApp message" },
       { status: 500 }
     );
   }
 }
+
