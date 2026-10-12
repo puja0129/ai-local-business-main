@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/sidebar";
-import { DemoBanner } from "@/components/demo-banner";
 import { Menu, Bell, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "next-auth/react";
@@ -36,9 +35,6 @@ export default function DashboardLayout({
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Demo banner */}
-        <DemoBanner />
-
         {/* Top bar */}
         <header className="h-14 border-b border-border bg-card/95 backdrop-blur-sm flex items-center justify-between px-4 flex-shrink-0 transition-colors">
           <button

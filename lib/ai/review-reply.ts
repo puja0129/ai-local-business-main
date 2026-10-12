@@ -68,15 +68,13 @@ Generate the owner's response now.`;
 
       const reply = response.choices[0]?.message?.content?.trim() ?? "";
       return { reply, isDemo: false, model: "gpt-4o-mini" };
-    } catch (err) {
-      console.warn("[AI Review Reply] OpenAI generation error, using fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Review Reply] OpenAI generation error:", err);
+      throw new Error(`OpenAI generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Graceful Demo Fallback
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  const fallback = getDemoReviewReply(input.reviewerName, input.rating, tone, input.businessName);
-  return { reply: fallback, isDemo: true, model: "demo-simulator" };
+  throw new Error("OPENAI_API_KEY is not configured. Please add your real OpenAI API key in settings or environment variables.");
 }
 
 export function getDemoReviewReply(

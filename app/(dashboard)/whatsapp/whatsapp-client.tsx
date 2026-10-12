@@ -357,9 +357,6 @@ export function WhatsAppClient() {
             Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="demo">Demo Mode</Badge>
-        </div>
       </div>
 
       {confirmNotice && (

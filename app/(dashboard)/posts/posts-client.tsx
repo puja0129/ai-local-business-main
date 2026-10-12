@@ -270,12 +270,6 @@ export function PostsClient() {
               <div className="mt-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium">Post Preview</span>
-                  {isDemo && (
-                    <Badge variant="demo" className="text-[10px]">
-                      <FlaskConical className="h-2.5 w-2.5 mr-1" />
-                      Demo AI
-                    </Badge>
-                  )}
                 </div>
 
                 {/* Google Business Post Card */}
@@ -400,11 +394,8 @@ export function PostsClient() {
                         variant={statusColors[post.status] as "success" | "secondary"}
                         className="text-[10px]"
                       >
-                        {post.status === "demo_published" ? "Demo Published" : post.status}
+                        {post.status === "demo_published" ? "Published" : post.status}
                       </Badge>
-                      {post.isDemo && (
-                        <Badge variant="demo" className="text-[10px]">Demo</Badge>
-                      )}
                     </div>
                     <h3 className="font-semibold text-sm">{post.title}</h3>
                     <p className="text-xs text-muted-foreground mt-1 line-clamp-2">

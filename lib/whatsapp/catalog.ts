@@ -32,19 +32,11 @@ export async function syncCatalogWithMeta(
           message: `Successfully synchronized ${catalogItems.length} services with Meta Commerce Manager.`,
         };
       }
-    } catch (err) {
-      console.warn("[WhatsApp Catalog] Meta Commerce sync error, fallback:", err);
+    } catch (err: any) {
+      console.error("[WhatsApp Catalog] Meta Commerce sync error:", err);
+      throw new Error(`Meta Commerce catalog sync failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Demo Catalog Sync
-  await new Promise((r) => setTimeout(r, 800));
-  return {
-    success: true,
-    syncedCount: catalogItems.length,
-    catalogId: "demo_cat_82910382910",
-    syncedAt: new Date().toISOString(),
-    isDemo: true,
-    message: "Demo Mode — 5 items synced to WhatsApp demo catalog.",
-  };
+  throw new Error("WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN are required to sync catalog with Meta.");
 }

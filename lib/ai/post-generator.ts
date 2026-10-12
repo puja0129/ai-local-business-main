@@ -55,12 +55,13 @@ Create a compelling Google Business Profile post.`;
 
       const raw = response.choices[0]?.message?.content ?? "{}";
       return JSON.parse(raw) as GeneratedPost;
-    } catch (err) {
-      console.warn("[AI Post Generator] OpenAI error, using demo fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Post Generator] OpenAI error:", err);
+      throw new Error(`OpenAI generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  return getDemoPost(input.topic, input.businessName, input.location);
+  throw new Error("OPENAI_API_KEY is not configured. Please configure your OpenAI API key.");
 }
 
 export function getDemoPost(

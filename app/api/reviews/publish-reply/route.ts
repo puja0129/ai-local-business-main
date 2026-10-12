@@ -53,15 +53,18 @@ export async function POST(request: NextRequest) {
             { status: 401 }
           );
         }
-        console.warn("[publish-reply] GBP API failed, using demo:", apiError);
-        isDemo = true;
+        return NextResponse.json(
+          { error: `Google Business Profile API error: ${apiError instanceof Error ? apiError.message : "Failed to publish reply"}` },
+          { status: 502 }
+        );
       }
     }
 
     if (!published) {
-      await new Promise((r) => setTimeout(r, 800));
-      isDemo = true;
-      message = "Demo Mode — Reply approved and simulated as published.";
+      return NextResponse.json(
+        { error: "Cannot publish review reply. Google Business Profile is not connected or session access token is missing." },
+        { status: 400 }
+      );
     }
 
     await recordAuditLog(

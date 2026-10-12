@@ -59,7 +59,6 @@ export function ProfileScoreClient() {
             Proprietary optimization benchmark calculated from your live business data.
           </p>
         </div>
-        <Badge variant="demo">Demo Business Data</Badge>
       </div>
 
       {/* Official Score Disclaimer */}

@@ -74,17 +74,13 @@ Generate the video reel concept now.`;
         },
         isDemo: false,
       };
-    } catch (err) {
-      console.warn("[AI Video Concept] OpenAI error, using fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Video Concept] OpenAI error:", err);
+      throw new Error(`OpenAI video concept generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Graceful Demo Concept
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  return {
-    concept: getDemoVideoConcept(input),
-    isDemo: true,
-  };
+  throw new Error("OPENAI_API_KEY is not configured for AI video concept generation.");
 }
 
 export function getDemoVideoConcept(input: GenerateVideoConceptInput): VideoConcept {

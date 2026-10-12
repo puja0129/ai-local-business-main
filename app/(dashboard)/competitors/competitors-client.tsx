@@ -130,7 +130,6 @@ export function CompetitorsClient() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="demo">Demo Data</Badge>
           <Button
             size="sm"
             variant="outline"
@@ -425,7 +424,6 @@ export function CompetitorsClient() {
               <BarChart3 className="h-4 w-4 text-primary" />
               Volume & Photo Benchmarks
             </CardTitle>
-            <Badge variant="demo">Visual Comparison</Badge>
           </div>
         </CardHeader>
         <CardContent>

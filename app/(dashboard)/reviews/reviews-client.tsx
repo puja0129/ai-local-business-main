@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { DEMO_REVIEWS, DEMO_BUSINESS } from "@/lib/demo-data";
+import { useState, useEffect } from "react";
+import type { Review } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ReviewCard } from "./review-card";
@@ -13,9 +13,47 @@ type FilterTab = "all" | "unanswered" | "5" | "4" | "3" | "2" | "1";
 
 export function ReviewsClient() {
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
-  const [reviews, setReviews] = useState(DEMO_REVIEWS);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [businessInfo, setBusinessInfo] = useState({ name: "My Business", category: "Local Business" });
+
+  const fetchRealReviews = async () => {
+    setIsFetching(true);
+    try {
+      const [revRes, bizRes] = await Promise.all([
+        fetch("/api/reviews"),
+        fetch("/api/business"),
+      ]);
+      const revData = await revRes.json();
+      const bizData = await bizRes.json();
+
+      if (bizData.business) {
+        setBusinessInfo({
+          name: bizData.business.name || "My Business",
+          category: bizData.business.category || "Local Business",
+        });
+      }
+
+      if (revData.reviews) {
+        setReviews(revData.reviews);
+        setSyncNotice(
+          revData.reviews.length > 0
+            ? `Successfully synchronized ${revData.reviews.length} reviews from Google Business Profile.`
+            : "No Google reviews found yet for this account."
+        );
+      }
+    } catch (err) {
+      setSyncNotice("Failed to sync reviews from Google. Please ensure Google OAuth is connected.");
+    } finally {
+      setIsFetching(false);
+      setTimeout(() => setSyncNotice(null), 5000);
+    }
+  };
+
+  useEffect(() => {
+    fetchRealReviews();
+  }, []);
 
   const filteredReviews = reviews.filter((r) => {
     if (activeTab === "all") return true;
@@ -39,14 +77,6 @@ export function ReviewsClient() {
           : r
       )
     );
-  };
-
-  const simulateFetch = async () => {
-    setIsFetching(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    setIsFetching(false);
-    setSyncNotice("Reviews synchronized with Google Business Profile.");
-    setTimeout(() => setSyncNotice(null), 4000);
   };
 
   const tabs: { value: FilterTab; label: string; count?: number }[] = [
@@ -80,11 +110,10 @@ export function ReviewsClient() {
               Auto-Pilot Hub
             </Button>
           </Link>
-          <Badge variant="demo">Demo Mode</Badge>
           <Button
             variant="outline"
             size="sm"
-            onClick={simulateFetch}
+            onClick={fetchRealReviews}
             disabled={isFetching}
             className="h-8 text-xs"
           >
@@ -173,8 +202,8 @@ export function ReviewsClient() {
                   <ReviewCard
                     key={review.id}
                     review={review}
-                    businessName={DEMO_BUSINESS.name}
-                    businessCategory={DEMO_BUSINESS.category}
+                    businessName={businessInfo.name}
+                    businessCategory={businessInfo.category}
                     onReplyPublished={handleReplyPublished}
                   />
                 ))

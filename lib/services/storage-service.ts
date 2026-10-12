@@ -66,45 +66,38 @@ export async function uploadMediaItem(
   let isDemo = true;
 
   if (supabase) {
-    try {
-      const { data, error } = await supabase.storage
+    const { data, error } = await supabase.storage
+      .from("business-media")
+      .upload(fileName, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (error) {
+      throw new Error(`Supabase media upload failed: ${error.message}`);
+    }
+
+    if (data) {
+      const { data: urlData } = supabase.storage
         .from("business-media")
-        .upload(fileName, file, {
-          contentType: file.type,
-          upsert: false,
-        });
+        .getPublicUrl(fileName);
 
-      if (!error && data) {
-        const { data: urlData } = supabase.storage
-          .from("business-media")
-          .getPublicUrl(fileName);
-
-        if (urlData?.publicUrl) {
-          publicUrl = urlData.publicUrl;
-          isDemo = false;
-        }
+      if (urlData?.publicUrl) {
+        return {
+          id: `media-${Date.now()}`,
+          businessId,
+          fileName: file.name,
+          fileUrl: urlData.publicUrl,
+          mediaType,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          status: "uploaded",
+          isDemo: false,
+          createdAt: new Date().toISOString(),
+        };
       }
-    } catch (err) {
-      console.warn("[Storage Service] Supabase upload failed, fallback to local URL:", err);
     }
   }
 
-  if (!publicUrl) {
-    publicUrl = mediaType === "VIDEO"
-      ? "https://assets.mixkit.co/videos/preview/mixkit-hairdresser-cutting-hair-in-a-salon-41846-large.mp4"
-      : "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800";
-  }
-
-  return {
-    id: `media-${Date.now()}`,
-    businessId,
-    fileName: file.name,
-    fileUrl: publicUrl,
-    mediaType,
-    mimeType: file.type,
-    sizeBytes: file.size,
-    status: isDemo ? "demo_published" : "uploaded",
-    isDemo,
-    createdAt: new Date().toISOString(),
-  };
+  throw new Error("Supabase Storage is not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to upload media.");
 }

@@ -88,7 +88,6 @@ export function RankingsClient() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="demo">Demo Ranking Data</Badge>
           <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs">
             <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
             Add Keyword

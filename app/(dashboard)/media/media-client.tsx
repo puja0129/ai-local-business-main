@@ -228,7 +228,6 @@ export function MediaClient() {
             Manage your Google Business photos, promotional images, and AI video reel concepts.
           </p>
         </div>
-        <Badge variant="demo">Demo Mode</Badge>
       </div>
 
       {notification && (
@@ -457,11 +456,6 @@ export function MediaClient() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Concept Preview</CardTitle>
-                {generatedImgResult && (
-                  <Badge variant="demo" className="text-[10px]">
-                    AI Image Generation — Demo Preview
-                  </Badge>
-                )}
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col items-center justify-center p-4">
@@ -644,7 +638,6 @@ export function MediaClient() {
                     <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                     AI Video Concept: {generatedVideoConcept.title}
                   </CardTitle>
-                  <Badge variant="demo">Demo Concept</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">

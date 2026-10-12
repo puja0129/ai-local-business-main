@@ -59,19 +59,13 @@ export async function sendWhatsAppTextMessage(
         isDemo: false,
         recipientPhone: params.to,
       };
-    } catch (err) {
-      console.warn("[WhatsApp Message] Meta API error, fallback to simulated delivery:", err);
+    } catch (err: any) {
+      console.error("[WhatsApp Message] Meta API error:", err);
+      throw new Error(`WhatsApp message delivery failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Simulated Demo Delivery
-  await new Promise((r) => setTimeout(r, 600));
-  return {
-    success: true,
-    messageId: `demo_wamid_${Date.now()}`,
-    isDemo: true,
-    recipientPhone: params.to,
-  };
+  throw new Error("WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are not configured. Cannot send live WhatsApp message.");
 }
 
 export async function sendWhatsAppTemplateMessage(
@@ -103,17 +97,11 @@ export async function sendWhatsAppTemplateMessage(
         isDemo: false,
         recipientPhone: params.to,
       };
-    } catch (err) {
-      console.warn("[WhatsApp Template] Meta API error, fallback:", err);
+    } catch (err: any) {
+      console.error("[WhatsApp Template] Meta API error:", err);
+      throw new Error(`WhatsApp template delivery failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Demo Fallback
-  await new Promise((r) => setTimeout(r, 600));
-  return {
-    success: true,
-    messageId: `demo_wamid_tpl_${Date.now()}`,
-    isDemo: true,
-    recipientPhone: params.to,
-  };
+  throw new Error("WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are not configured. Cannot send live WhatsApp template message.");
 }

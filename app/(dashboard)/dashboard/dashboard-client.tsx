@@ -56,52 +56,66 @@ const recIcons: Record<string, React.ReactNode> = {
 
 export function DashboardClient() {
   const router = useRouter();
-  const kpis = DEMO_DASHBOARD_KPIS;
   const greeting = getHourGreeting();
   const [user, setUser] = useState<{ name?: string | null; email?: string | null } | null>(null);
+  const [business, setBusiness] = useState<{ name: string; rating: number; reviewCount: number } | null>(null);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.user) setUser(data.user);
+    Promise.all([
+      fetch("/api/auth/me").then((r) => r.json()),
+      fetch("/api/business").then((r) => r.json()),
+      fetch("/api/reviews").then((r) => r.json()),
+    ])
+      .then(([authData, bizData, revData]) => {
+        if (authData.user) setUser(authData.user);
+        if (bizData.business) setBusiness(bizData.business);
+        if (revData.reviews) setReviews(revData.reviews);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
+
+  const totalReviewsCount = reviews.length > 0 ? reviews.length : (business?.reviewCount || 0);
+  const unansweredReviewsCount = reviews.filter((r) => !r.isReplied).length;
+  const avgRating = reviews.length > 0
+    ? (reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviews.length).toFixed(1)
+    : (business?.rating ? business.rating.toFixed(1) : "0.0");
 
   const kpiCards = [
     {
       label: "Google Rating",
-      value: `${kpis.rating} ★`,
-      sub: "Based on 428 reviews",
+      value: `${avgRating} ★`,
+      sub: totalReviewsCount > 0 ? `Based on ${totalReviewsCount} live reviews` : "Sync live reviews from Google",
       icon: <Star className="h-5 w-5 text-amber-500" />,
       color: "text-amber-600",
     },
     {
       label: "Total Reviews",
-      value: kpis.totalReviews.toLocaleString(),
-      sub: "+11 this week",
+      value: totalReviewsCount.toLocaleString(),
+      sub: totalReviewsCount > 0 ? "Synced from Google" : "No reviews yet",
       icon: <MessageSquare className="h-5 w-5 text-blue-500" />,
       color: "text-blue-600",
     },
     {
       label: "Unanswered Reviews",
-      value: kpis.unansweredReviews,
-      sub: "Needs your attention",
+      value: unansweredReviewsCount,
+      sub: unansweredReviewsCount > 0 ? "Needs your attention" : "All caught up",
       icon: <AlertCircle className="h-5 w-5 text-red-500" />,
       color: "text-red-600",
-      urgent: true,
+      urgent: unansweredReviewsCount > 0,
     },
     {
-      label: "Profile Score",
-      value: `${kpis.profileScore}/100`,
-      sub: "Good — room to improve",
+      label: "Profile Optimization",
+      value: totalReviewsCount > 0 ? "Active" : "Ready",
+      sub: "Google Business Connected",
       icon: <Award className="h-5 w-5 text-emerald-500" />,
       color: "text-emerald-600",
     },
   ];
 
-  const recentReviews = DEMO_REVIEWS.filter((r) => !r.isReplied).slice(0, 3);
+  const recentReviews = reviews.filter((r) => !r.isReplied).slice(0, 3);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
@@ -121,9 +135,6 @@ export function DashboardClient() {
             )}
           </p>
         </div>
-        <Badge variant="demo" className="mt-1">
-          Demo Data
-        </Badge>
       </div>
 
       {/* KPI Cards */}
@@ -202,7 +213,6 @@ export function DashboardClient() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base">Review Activity</CardTitle>
-              <Badge variant="demo">Demo Data</Badge>
             </div>
           </CardHeader>
           <CardContent>
@@ -294,49 +304,59 @@ export function DashboardClient() {
               size="sm"
               onClick={() => router.push("/reviews?filter=unanswered")}
             >
-              View all 17
+              View all {unansweredReviewsCount}
               <ArrowRight className="h-3 w-3 ml-1" />
             </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {recentReviews.map((review) => (
-            <div
-              key={review.id}
-              className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors cursor-pointer"
-              onClick={() => router.push(`/reviews`)}
-            >
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-xs font-bold text-primary">
-                  {review.reviewerName[0]}
-                </span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-medium">
-                    {review.reviewerName}
-                  </span>
-                  <span className="text-amber-500 text-xs">
-                    {"★".repeat(review.rating)}
+          {recentReviews.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-30" />
+              <p className="text-sm font-medium">No unanswered reviews.</p>
+              <p className="text-xs text-muted-foreground/80 mt-1">
+                Reviews will appear here once retrieved from your Google Business Profile.
+              </p>
+            </div>
+          ) : (
+            recentReviews.map((review) => (
+              <div
+                key={review.id}
+                className="flex items-start gap-3 p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors cursor-pointer"
+                onClick={() => router.push(`/reviews`)}
+              >
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-primary">
+                    {review.reviewerName?.[0] || "U"}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground line-clamp-2">
-                  {review.comment}
-                </p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-medium">
+                      {review.reviewerName}
+                    </span>
+                    <span className="text-amber-500 text-xs">
+                      {"★".repeat(review.rating || 5)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-2">
+                    {review.comment}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  className="flex-shrink-0 h-7 text-xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    router.push("/reviews");
+                  }}
+                >
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  AI Reply
+                </Button>
               </div>
-              <Button
-                size="sm"
-                className="flex-shrink-0 h-7 text-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  router.push("/reviews");
-                }}
-              >
-                <Sparkles className="h-3 w-3 mr-1" />
-                AI Reply
-              </Button>
-            </div>
-          ))}
+            ))
+          )}
         </CardContent>
       </Card>
     </div>

@@ -76,22 +76,11 @@ export async function generateAIImage(
           model: "dall-e-3",
         };
       }
-    } catch (err) {
-      console.warn("[AI Image Assistant] DALL-E error, using demo fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Image Assistant] DALL-E error:", err);
+      throw new Error(`OpenAI DALL-E image generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Graceful Demo Mode
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  const matched = DEMO_IMAGE_COLLECTION.find((item) =>
-    input.topic.toLowerCase().includes(item.topic)
-  ) || DEMO_IMAGE_COLLECTION[Math.floor(Math.random() * DEMO_IMAGE_COLLECTION.length)];
-
-  return {
-    imageUrl: matched.url,
-    promptUsed: prompt,
-    title: matched.title,
-    isDemo: true,
-    model: "demo-image-preview",
-  };
+  throw new Error("OPENAI_API_KEY is not configured for DALL-E image generation.");
 }

@@ -102,41 +102,11 @@ STRICT OPERATING RULES:
         appointmentIntent,
         isDemo: false,
       };
-    } catch (err) {
-      console.warn("[AI WhatsApp Assistant] OpenAI error, using grounded fallback:", err);
+    } catch (err: any) {
+      console.error("[AI WhatsApp Assistant] OpenAI error:", err);
+      throw new Error(`OpenAI WhatsApp concierge generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Grounded Deterministic Fallback Simulator
-  await new Promise((r) => setTimeout(r, 600));
-  const lowerMsg = input.incomingMessage.toLowerCase();
-  let replyText = "";
-  let appointmentIntent = null;
-
-  if (lowerMsg.includes("hour") || lowerMsg.includes("open") || lowerMsg.includes("timing")) {
-    replyText = `Hello ${input.customerName || "there"}! 👋 *${input.businessName}* opening hours are:\n\n${input.openingHours}\n\nWould you like to book a slot?`;
-  } else if (lowerMsg.includes("bridal") || lowerMsg.includes("makeup")) {
-    replyText = `Hi ${input.customerName || "there"}! 👰 Our *Bridal Luxury Makeover* is *£250* (duration approx 3 hours). It includes HD contouring, premium lashes, hairstyling, and dupatta draping. Would you like to schedule a trial session?`;
-  } else if (lowerMsg.includes("spa") || lowerMsg.includes("hair spa")) {
-    replyText = `Hi ${input.customerName || "there"}! 💆‍♀️ Yes, we offer our signature *Deep Nourishing Hair Spa* for *£55* (60 mins). We have slots available tomorrow at *11:00 AM* and *3:00 PM*. Which would you prefer?`;
-  } else if (lowerMsg.includes("3") || lowerMsg.includes("11") || lowerMsg.includes("tomorrow") || lowerMsg.includes("yes") || lowerMsg.includes("perfect") || lowerMsg.includes("book")) {
-    const chosenTime = lowerMsg.includes("11") ? "11:00 AM" : "03:00 PM";
-    replyText = `✨ *Appointment Confirmed!* ✨\n\n📅 *Date:* Tomorrow\n⏰ *Time:* ${chosenTime}\n💇 *Service:* Deep Nourishing Hair Spa (£55)\n📍 *Location:* ${input.location}\n\nA confirmation alert has been saved to our salon schedule. To reschedule or cancel, just reply here. We look forward to welcoming you!`;
-    appointmentIntent = {
-      service: "Deep Nourishing Hair Spa",
-      date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-      time: chosenTime,
-    };
-  } else if (lowerMsg.includes("price") || lowerMsg.includes("cost") || lowerMsg.includes("services")) {
-    const list = input.services.map((s) => `• *${s.name}*: ${s.price}`).join("\n");
-    replyText = `Here is our current service menu at *${input.businessName}*:\n\n${list}\n\nReply with the service name to check available appointment times!`;
-  } else {
-    replyText = `Hi ${input.customerName || "there"}! 👋 Thanks for contacting *${input.businessName}*. How can we help you today? You can ask about our services, pricing, or book an appointment.`;
-  }
-
-  return {
-    reply: replyText,
-    appointmentIntent,
-    isDemo: true,
-  };
+  throw new Error("OPENAI_API_KEY is not configured for WhatsApp AI Concierge.");
 }

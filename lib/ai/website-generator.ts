@@ -90,17 +90,13 @@ Generate complete website JSON now.`;
       const parsed = JSON.parse(raw) as WebsiteSection;
 
       return { content: parsed, isDemo: false };
-    } catch (err) {
-      console.warn("[AI Website Generator] OpenAI error, fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Website Generator] OpenAI error:", err);
+      throw new Error(`OpenAI website generation failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Graceful Demo Generator
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  return {
-    content: getDemoWebsiteContent(input),
-    isDemo: true,
-  };
+  throw new Error("OPENAI_API_KEY is not configured for AI website generation.");
 }
 
 export function getDemoWebsiteContent(input: WebsiteGenerationInput): WebsiteSection {

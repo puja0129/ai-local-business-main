@@ -69,17 +69,13 @@ Provide comprehensive competitor benchmarking and high-impact actions.`;
         analysis: parsed,
         isDemo: false,
       };
-    } catch (err) {
-      console.warn("[AI Competitor Analysis] OpenAI error, fallback:", err);
+    } catch (err: any) {
+      console.error("[AI Competitor Analysis] OpenAI error:", err);
+      throw new Error(`OpenAI competitor analysis failed: ${err?.message || "Unknown error"}`);
     }
   }
 
-  // Demo Fallback
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  return {
-    analysis: getDemoCompetitorAnalysis(business, competitors),
-    isDemo: true,
-  };
+  throw new Error("OPENAI_API_KEY is not configured for AI competitor analysis.");
 }
 
 export function getDemoCompetitorAnalysis(

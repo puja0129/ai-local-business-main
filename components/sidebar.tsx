@@ -117,6 +117,8 @@ const navSections: NavSection[] = [
   },
 ];
 
+import { useState, useEffect } from "react";
+
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -124,6 +126,18 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const [business, setBusiness] = useState<{ name: string; location: string; rating: number } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/business")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.business) {
+          setBusiness(data.business);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -172,12 +186,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="px-3 pt-3 pb-2">
           <button className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors text-left border border-border/60">
             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <span className="text-xs font-bold text-primary">A</span>
+              <span className="text-xs font-bold text-primary">
+                {business?.name?.[0] || "B"}
+              </span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold truncate text-foreground">ABC Salon</p>
+              <p className="text-xs font-bold truncate text-foreground">
+                {business?.name || "My Business"}
+              </p>
               <p className="text-[10px] text-muted-foreground truncate">
-                London, UK • 4.7 ★
+                {business?.location ? `${business.location} • ` : ""}{business?.rating ? `${business.rating} ★` : "Active"}
               </p>
             </div>
             <ChevronRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />

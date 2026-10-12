@@ -63,7 +63,6 @@ export function ReviewCard({
   const [editedReply, setEditedReply] = useState<string>(review.replyText ?? "");
   const [isApproved, setIsApproved] = useState<boolean>(review.isReplied);
   const [isExpanded, setIsExpanded] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [historyTimeline, setHistoryTimeline] = useState<Array<{ step: string; timestamp: string }>>(
     review.isReplied
@@ -103,7 +102,6 @@ export function ReviewCard({
 
       setAiGeneratedReply(data.reply);
       setEditedReply(data.reply);
-      setIsDemoMode(data.isDemo);
       setReplyStep("generated");
       setIsApproved(false);
       setIsExpanded(true);
@@ -198,11 +196,6 @@ export function ReviewCard({
                 {formatRelativeDate(review.publishedAt)}
               </span>
             </div>
-            {review.isDemo && (
-              <Badge variant="demo" className="mt-1 text-[10px]">
-                Demo Review
-              </Badge>
-            )}
           </div>
         </div>
 
@@ -303,12 +296,6 @@ export function ReviewCard({
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-blue-500" />
                     <span className="text-xs font-semibold">AI Suggested Reply</span>
-                    {isDemoMode && (
-                      <Badge variant="demo" className="text-[10px]">
-                        <FlaskConical className="h-2.5 w-2.5 mr-1" />
-                        Demo Mode
-                      </Badge>
-                    )}
                     {isApproved && (
                       <Badge variant="outline" className="text-[10px] bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
                         <Check className="h-2.5 w-2.5 mr-1" />

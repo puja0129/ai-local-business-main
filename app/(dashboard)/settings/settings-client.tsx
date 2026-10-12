@@ -27,12 +27,16 @@ interface SettingsClientProps {
   } | null;
   isGoogleConfigured: boolean;
   isWhatsAppConfigured: boolean;
+  isOpenAIConfigured: boolean;
+  isSupabaseConfigured: boolean;
 }
 
 export function SettingsClient({
   user,
   isGoogleConfigured,
   isWhatsAppConfigured,
+  isOpenAIConfigured,
+  isSupabaseConfigured,
 }: SettingsClientProps) {
   const isConnected = !!user?.email;
   const [isDisconnecting, setIsDisconnecting] = useState(false);
@@ -215,7 +219,7 @@ export function SettingsClient({
               {
                 name: "Google OAuth Web Client",
                 key: "AUTH_GOOGLE_ID & AUTH_GOOGLE_SECRET",
-                status: isGoogleConfigured ? "Connected" : "Not configured",
+                status: isGoogleConfigured ? "Configured & Active" : "Missing Configuration",
                 active: isGoogleConfigured,
               },
               {
@@ -226,21 +230,21 @@ export function SettingsClient({
               },
               {
                 name: "Meta WhatsApp Cloud API",
-                key: "WHATSAPP_ACCESS_TOKEN",
-                status: isWhatsAppConfigured ? "Connected" : "Simulated (Demo Mode)",
+                key: "WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID",
+                status: isWhatsAppConfigured ? "Connected (Live API)" : "Needs Configuration",
                 active: isWhatsAppConfigured,
               },
               {
                 name: "OpenAI API (GPT-4o & DALL-E)",
                 key: "OPENAI_API_KEY",
-                status: "Demo Responses",
-                active: false,
+                status: isOpenAIConfigured ? "Connected (Live OpenAI)" : "Needs Configuration",
+                active: isOpenAIConfigured,
               },
               {
                 name: "Supabase (Database & Storage)",
-                key: "NEXT_PUBLIC_SUPABASE_URL",
-                status: "Local State",
-                active: false,
+                key: "NEXT_PUBLIC_SUPABASE_URL & ANON_KEY",
+                status: isSupabaseConfigured ? "Connected (Live Supabase)" : "Needs Configuration",
+                active: isSupabaseConfigured,
               },
             ].map((item) => (
               <div
@@ -255,7 +259,7 @@ export function SettingsClient({
                   className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
                     item.active
                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
-                      : "bg-muted text-muted-foreground"
+                      : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20"
                   }`}
                 >
                   {item.status}
@@ -273,12 +277,11 @@ export function SettingsClient({
           </p>
           <div className="space-y-2.5">
             {[
-              { label: "Account Owner", value: user?.name || "Demo Owner" },
-              { label: "Account Email", value: user?.email || "demo@abcsalon.com" },
-              { label: "Business Name", value: "ABC Salon" },
-              { label: "Category", value: "Beauty Salon" },
-              { label: "Location", value: "London, UK" },
-              { label: "Phone", value: "+44 20 7946 0958" },
+              { label: "Account Owner", value: user?.name || "Connected User" },
+              { label: "Account Email", value: user?.email || "Signed In" },
+              { label: "Business Workspace", value: user?.name ? `${user.name}'s Workspace` : "My Business" },
+              { label: "Category", value: "Local Business" },
+              { label: "Status", value: isConnected ? "Google OAuth Linked" : "Not Linked" },
             ].map((item) => (
               <div
                 key={item.label}
