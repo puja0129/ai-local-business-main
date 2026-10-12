@@ -1,0 +1,296 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  ShieldCheck,
+  LogOut,
+  Unlink,
+  MessageSquare,
+  KeyRound,
+  ExternalLink,
+  RefreshCw,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { signOut, signIn } from "next-auth/react";
+
+interface SettingsClientProps {
+  user: {
+    name?: string | null;
+    email?: string | null;
+    image?: string | null;
+  } | null;
+  isGoogleConfigured: boolean;
+  isWhatsAppConfigured: boolean;
+}
+
+export function SettingsClient({
+  user,
+  isGoogleConfigured,
+  isWhatsAppConfigured,
+}: SettingsClientProps) {
+  const isConnected = !!user?.email;
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+
+  const handleDisconnect = async () => {
+    if (confirm("Are you sure you want to disconnect your Google Account? You will be signed out.")) {
+      setIsDisconnecting(true);
+      await signOut({ callbackUrl: "/login" });
+    }
+  };
+
+  const handleConnectGoogle = async () => {
+    await signIn("google", { callbackUrl: "/settings" });
+  };
+
+  return (
+    <div className="p-6 max-w-3xl mx-auto animate-fade-in text-foreground">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight mb-1">Settings & Integrations</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage your connected Google Account, WhatsApp Cloud API, and business settings.
+          </p>
+        </div>
+        {isConnected && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDisconnect}
+            disabled={isDisconnecting}
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 text-xs h-8 gap-1.5"
+          >
+            <Unlink className="h-3.5 w-3.5" />
+            {isDisconnecting ? "Disconnecting..." : "Disconnect Google"}
+          </Button>
+        )}
+      </div>
+
+      <div className="space-y-6">
+        {/* Google Connection Section */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2">
+              <svg className="h-4 w-4" viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+              </svg>
+              <h2 className="font-semibold text-sm">Google OAuth & Account Connection</h2>
+            </div>
+            {isConnected ? (
+              <Badge variant="success" className="gap-1 text-xs py-0.5">
+                <CheckCircle2 className="h-3 w-3" /> Connected & Active
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="text-xs">
+                Not Connected
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Connected Google account allows managing Google Business Profile reviews, posts, and real rankings.
+          </p>
+
+          {isConnected ? (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+              <div className="flex items-center gap-3.5">
+                {user.image ? (
+                  <Image
+                    src={user.image}
+                    alt={user.name || "Google User"}
+                    width={48}
+                    height={48}
+                    className="rounded-full border-2 border-emerald-500/30 flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-emerald-600/20 text-emerald-700 flex items-center justify-center font-bold text-lg flex-shrink-0">
+                    {user.name?.[0] || user.email?.[0] || "G"}
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-bold text-foreground">
+                      {user.name || "Google Account"}
+                    </p>
+                    <span className="text-[10px] font-semibold bg-emerald-600/15 text-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <ShieldCheck className="h-3 w-3" /> Linked
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5">
+                    <Mail className="h-3 w-3 text-muted-foreground/70" />
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDisconnect}
+                  disabled={isDisconnecting}
+                  className="text-xs h-8 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Unlink className="h-3.5 w-3.5 mr-1" />
+                  Disconnect
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 p-4 rounded-lg bg-muted/40 border border-border/60">
+              <div>
+                <p className="text-xs font-semibold text-foreground">No Google Account Connected</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Sign in with your Google account to sync reviews and business data.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={handleConnectGoogle}
+                className="text-xs h-8 bg-primary hover:bg-primary/90"
+              >
+                Connect Google Account
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* WhatsApp Business API Connection Section */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-emerald-600" />
+              <h2 className="font-semibold text-sm">WhatsApp Business Cloud API</h2>
+            </div>
+            {isWhatsAppConfigured ? (
+              <Badge variant="success" className="gap-1 text-xs py-0.5">
+                <CheckCircle2 className="h-3 w-3" /> API Connected
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="text-xs">
+                Demo Simulation Mode
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Connect Meta WhatsApp Cloud API credentials to send automated review requests and run AI Chatbot live.
+          </p>
+
+          <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-foreground">
+                {isWhatsAppConfigured
+                  ? "Meta WhatsApp Cloud API is configured with real credentials."
+                  : "Currently running in Sandbox / Demo Simulation Mode (no real Meta API token set)."}
+              </p>
+              <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                Variables: WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID
+              </p>
+            </div>
+            <Link
+              href="/whatsapp"
+              className="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 flex-shrink-0"
+            >
+              Open WhatsApp Suite
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+
+        {/* API Configuration Status Overview */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
+          <h2 className="font-semibold text-sm mb-1">API Configuration Status</h2>
+          <p className="text-xs text-muted-foreground mb-4">
+            Status of all backend API keys in your environment.
+          </p>
+          <div className="space-y-2">
+            {[
+              {
+                name: "Google OAuth Web Client",
+                key: "AUTH_GOOGLE_ID & AUTH_GOOGLE_SECRET",
+                status: isGoogleConfigured ? "Connected" : "Not configured",
+                active: isGoogleConfigured,
+              },
+              {
+                name: "User Google Session (Current User)",
+                key: isConnected ? (user?.email || "Signed in") : "No active session",
+                status: isConnected ? "Active Session" : "Signed Out",
+                active: isConnected,
+              },
+              {
+                name: "Meta WhatsApp Cloud API",
+                key: "WHATSAPP_ACCESS_TOKEN",
+                status: isWhatsAppConfigured ? "Connected" : "Simulated (Demo Mode)",
+                active: isWhatsAppConfigured,
+              },
+              {
+                name: "OpenAI API (GPT-4o & DALL-E)",
+                key: "OPENAI_API_KEY",
+                status: "Demo Responses",
+                active: false,
+              },
+              {
+                name: "Supabase (Database & Storage)",
+                key: "NEXT_PUBLIC_SUPABASE_URL",
+                status: "Local State",
+                active: false,
+              },
+            ].map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between p-2.5 rounded-lg bg-muted/40 border border-border/50"
+              >
+                <div>
+                  <p className="text-xs font-medium text-foreground">{item.name}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono">{item.key}</p>
+                </div>
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                    item.active
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {item.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Business Profile Details */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
+          <h2 className="font-semibold text-sm mb-1">Business Profile</h2>
+          <p className="text-xs text-muted-foreground mb-4">
+            Your current business profile synced with this workspace.
+          </p>
+          <div className="space-y-2.5">
+            {[
+              { label: "Account Owner", value: user?.name || "Demo Owner" },
+              { label: "Account Email", value: user?.email || "demo@abcsalon.com" },
+              { label: "Business Name", value: "ABC Salon" },
+              { label: "Category", value: "Beauty Salon" },
+              { label: "Location", value: "London, UK" },
+              { label: "Phone", value: "+44 20 7946 0958" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0"
+              >
+                <span className="text-xs text-muted-foreground">{item.label}</span>
+                <span className="text-xs font-medium text-foreground">{item.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

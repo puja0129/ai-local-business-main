@@ -26,40 +26,16 @@ export function ThemeProvider({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("dark");
+    root.classList.add("light");
     try {
-      const savedTheme = localStorage.getItem(storageKey) as Theme | null;
-      if (savedTheme) {
-        setThemeState(savedTheme);
-      } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        setThemeState("dark");
-      }
+      localStorage.setItem(storageKey, "light");
     } catch {
-      // Ignore localStorage errors
+      // Ignore
     }
     setMounted(true);
   }, [storageKey]);
-
-  useEffect(() => {
-    if (!mounted) return;
-
-    const root = document.documentElement;
-    root.classList.remove("light", "dark");
-
-    let effectiveTheme = theme;
-    if (theme === "system") {
-      effectiveTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    }
-
-    root.classList.add(effectiveTheme);
-
-    try {
-      localStorage.setItem(storageKey, theme);
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, [theme, mounted, storageKey]);
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);

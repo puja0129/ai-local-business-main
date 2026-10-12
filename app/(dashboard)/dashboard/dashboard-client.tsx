@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Star,
@@ -57,6 +58,16 @@ export function DashboardClient() {
   const router = useRouter();
   const kpis = DEMO_DASHBOARD_KPIS;
   const greeting = getHourGreeting();
+  const [user, setUser] = useState<{ name?: string | null; email?: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.user) setUser(data.user);
+      })
+      .catch(() => {});
+  }, []);
 
   const kpiCards = [
     {
@@ -98,10 +109,16 @@ export function DashboardClient() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            {greeting}, {DEMO_BUSINESS.name} 👋
+            {greeting}, {user?.name || DEMO_BUSINESS.name} 👋
           </h1>
           <p className="text-muted-foreground mt-0.5 text-sm">
-            Here&apos;s your Google Business Profile performance overview.
+            {user?.email ? (
+              <span className="font-mono text-xs text-primary font-medium">
+                Connected: {user.email}
+              </span>
+            ) : (
+              "Here's your Google Business Profile performance overview."
+            )}
           </p>
         </div>
         <Badge variant="demo" className="mt-1">

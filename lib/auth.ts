@@ -17,13 +17,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           // Request offline access to get refresh token
           access_type: "offline",
           prompt: "consent",
-          // GBP API scopes + basic profile
-          scope: [
-            "openid",
-            "email",
-            "profile",
-            "https://www.googleapis.com/auth/business.manage",
-          ].join(" "),
+          // Standard Google OAuth profile scopes (no verification required)
+          scope: ["openid", "email", "profile"].join(" "),
         },
       },
     }),
