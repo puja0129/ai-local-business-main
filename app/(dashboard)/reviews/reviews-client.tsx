@@ -16,7 +16,10 @@ export function ReviewsClient() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
-  const [businessInfo, setBusinessInfo] = useState({ name: "My Business", category: "Local Business" });
+  const [businessInfo, setBusinessInfo] = useState({
+    name: "Radha Krishna Marketing LTD",
+    category: "Physiotherapy center in Rajkot, Gujarat",
+  });
 
   const fetchRealReviews = async () => {
     setIsFetching(true);

@@ -16,9 +16,8 @@ import {
 } from "@/lib/whatsapp/webhooks";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/messages";
 import { processWhatsAppQuery } from "@/lib/ai/whatsapp-assistant";
-import { isOpenAIConfigured } from "@/lib/ai/openai";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { WHATSAPP_SALON_SERVICES } from "@/lib/whatsapp/assistant";
+import { createWhatsAppAssistantReply } from "@/lib/whatsapp/assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -150,60 +149,52 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // 3. AI-Powered Auto-Reply (if OpenAI is configured)
-      if (isOpenAIConfigured()) {
-        try {
-          const aiResponse = await processWhatsAppQuery({
-            businessName: "Business",
-            businessCategory: "Local Services",
-            location: "Local Area",
-            phone: msg.from,
-            openingHours: "Mon - Sat: 9:00 AM - 7:00 PM",
-            services: WHATSAPP_SALON_SERVICES,
-            customerName: msg.name,
-            incomingMessage: msg.text,
+      // 3. AI-Powered Concierge Auto-Reply
+      try {
+        const aiResponse = await createWhatsAppAssistantReply({
+          customerName: msg.name,
+          incomingMessage: msg.text,
+        });
+
+        if (aiResponse.reply) {
+          const sendRes = await sendWhatsAppTextMessage({
+            to: msg.from,
+            text: aiResponse.reply,
           });
 
-          if (aiResponse.reply) {
-            const sendRes = await sendWhatsAppTextMessage({
-              to: msg.from,
-              text: aiResponse.reply,
-            });
+          // Persist AI reply into Supabase if configured
+          if (conversationId && businessId && isSupabaseConfigured() && supabase) {
+            await supabase.from("whatsapp_messages").insert([
+              {
+                conversation_id: conversationId,
+                business_id: businessId,
+                sender_type: "ai_bot",
+                message_type: "text",
+                content: aiResponse.reply,
+                status: "sent",
+                whatsapp_message_id: sendRes.messageId,
+              },
+            ]);
 
-            // Persist AI reply into Supabase
-            if (conversationId && businessId && isSupabaseConfigured() && supabase) {
-              await supabase.from("whatsapp_messages").insert([
+            // If appointment intent was confirmed, save to bookings
+            if (aiResponse.appointmentIntent) {
+              await supabase.from("bookings").insert([
                 {
-                  conversation_id: conversationId,
                   business_id: businessId,
-                  sender_type: "ai_bot",
-                  message_type: "text",
-                  content: aiResponse.reply,
-                  status: "sent",
-                  whatsapp_message_id: sendRes.messageId,
+                  customer_name: msg.name,
+                  customer_phone: msg.from,
+                  booking_date: aiResponse.appointmentIntent.date,
+                  booking_time: aiResponse.appointmentIntent.time,
+                  status: "confirmed",
+                  source: "whatsapp_ai",
+                  confirmation_sent: true,
                 },
               ]);
-
-              // If appointment intent was confirmed, save to bookings
-              if (aiResponse.appointmentIntent) {
-                await supabase.from("bookings").insert([
-                  {
-                    business_id: businessId,
-                    customer_name: msg.name,
-                    customer_phone: msg.from,
-                    booking_date: aiResponse.appointmentIntent.date,
-                    booking_time: aiResponse.appointmentIntent.time,
-                    status: "confirmed",
-                    source: "whatsapp_ai",
-                    confirmation_sent: true,
-                  },
-                ]);
-              }
             }
           }
-        } catch (aiErr) {
-          console.error("[WhatsApp Webhook] AI auto-reply error:", aiErr);
         }
+      } catch (aiErr) {
+        console.error("[WhatsApp Webhook] AI auto-reply error:", aiErr);
       }
     }
 

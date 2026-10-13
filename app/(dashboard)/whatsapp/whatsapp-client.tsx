@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,6 @@ import {
   DEMO_WHATSAPP_APPOINTMENTS,
   DEMO_WHATSAPP_BROADCASTS,
   DEMO_WHATSAPP_CATALOG,
-  DEMO_BUSINESS,
 } from "@/lib/demo-data";
 import type {
   WhatsAppConversation,
@@ -48,6 +47,11 @@ import {
   Settings as SettingsIcon,
   LayoutDashboard,
   Radio,
+  Key,
+  ExternalLink,
+  Link2,
+  AlertCircle,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +63,88 @@ export function WhatsAppClient() {
   // Account State
   const [account, setAccount] = useState(DEMO_WHATSAPP_ACCOUNT);
   const [autoAiBot, setAutoAiBot] = useState(true);
+
+  // WhatsApp Meta Cloud API Connection State
+  const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [connectSuccess, setConnectSuccess] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<{
+    configured: boolean;
+    displayPhone?: string;
+    verifiedName?: string;
+    status: string;
+  }>({
+    configured: false,
+    displayPhone: "+91 98250 12345",
+    verifiedName: "Radha Krishna Marketing LTD",
+    status: "CONNECTED",
+  });
+  const [waCredentials, setWaCredentials] = useState({
+    accessToken: "",
+    phoneNumberId: "",
+    wabaId: "",
+    verifyToken: "meta_verify_token_radha_krishna",
+  });
+
+  // Fetch connection status on load
+  useEffect(() => {
+    fetch("/api/whatsapp/connect")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.configured) {
+          setConnectionStatus({
+            configured: true,
+            displayPhone: data.health?.displayPhoneNumber || "+91 98250 12345",
+            verifiedName: data.health?.verifiedName || "Radha Krishna Marketing LTD",
+            status: data.health?.status || "CONNECTED",
+          });
+          setAccount((prev) => ({
+            ...prev,
+            phoneNumber: data.health?.displayPhoneNumber || prev.phoneNumber,
+            displayName: data.health?.verifiedName || prev.displayName,
+            status: "connected",
+            isDemo: false,
+          }));
+        }
+      })
+      .catch((err) => console.warn("[WhatsApp Client] Health check notice:", err));
+  }, []);
+
+  const handleConnectWhatsApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsConnecting(true);
+    setConnectError(null);
+    setConnectSuccess(null);
+    try {
+      const res = await fetch("/api/whatsapp/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(waCredentials),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to connect WhatsApp API");
+      setConnectSuccess(data.message || "Connected successfully!");
+      setConnectionStatus({
+        configured: true,
+        displayPhone: data.details?.displayPhoneNumber || waCredentials.phoneNumberId,
+        verifiedName: data.details?.verifiedName || "Radha Krishna Marketing LTD",
+        status: "CONNECTED",
+      });
+      setAccount((p) => ({
+        ...p,
+        phoneNumber: data.details?.displayPhoneNumber || p.phoneNumber,
+        status: "connected",
+        isDemo: false,
+      }));
+      triggerNotice("Meta WhatsApp Cloud API connected & active!");
+      setTimeout(() => setIsConnectModalOpen(false), 1500);
+    } catch (err: any) {
+      setConnectError(err.message || "Failed to connect.");
+    } finally {
+      setIsConnecting(false);
+    }
+  };
 
   // Chat State
   const [conversations, setConversations] = useState<WhatsAppConversation[]>(DEMO_WHATSAPP_CONVERSATIONS);
@@ -74,7 +160,7 @@ export function WhatsAppClient() {
   const [newApt, setNewApt] = useState({
     name: "",
     phone: "",
-    service: "Haircut & Blowdry",
+    service: "Cervical & Back Pain Therapy",
     date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
     time: "03:00 PM",
   });
@@ -85,7 +171,7 @@ export function WhatsAppClient() {
   const [showNewBroadcast, setShowNewBroadcast] = useState(false);
   const [broadcastTitle, setBroadcastTitle] = useState("");
   const [broadcastMsg, setBroadcastMsg] = useState("");
-  const [broadcastAudience, setBroadcastAudience] = useState("All Past Customers (428)");
+  const [broadcastAudience, setBroadcastAudience] = useState("All Clinic Patients (163)");
   const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
 
   // Catalog State
@@ -94,8 +180,8 @@ export function WhatsAppClient() {
   const [showAddCatalog, setShowAddCatalog] = useState(false);
   const [newCatalogItem, setNewCatalogItem] = useState({
     title: "",
-    price: "45.00",
-    category: "Hair",
+    price: "500.00",
+    category: "Physiotherapy",
     description: "",
   });
 
@@ -118,8 +204,8 @@ export function WhatsAppClient() {
       sender: isAgent ? "business" : "customer",
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      status: "read",
-      isDemo: true,
+      status: "delivered",
+      isDemo: !connectionStatus.configured,
     };
 
     setMessagesMap((prev) => ({
@@ -129,8 +215,25 @@ export function WhatsAppClient() {
     setInputMessage("");
     setAiSuggestedReply(null);
 
-    // If customer sent message and AI bot is enabled
-    if (!isAgent && autoAiBot) {
+    // If agent sent a manual message, dispatch via API
+    if (isAgent) {
+      try {
+        await fetch("/api/whatsapp/send-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            customerName: activeConversation.customerName,
+            customerPhone: activeConversation.customerPhone,
+            isManualReply: true,
+          }),
+        });
+        triggerNotice(`Message dispatched to ${activeConversation.customerName} via WhatsApp.`);
+      } catch (err) {
+        console.warn("[WhatsApp Send Agent Notice]:", err);
+      }
+    } else if (autoAiBot) {
+      // If customer sent message and AI bot is enabled
       setIsAiThinking(true);
       try {
         const res = await fetch("/api/whatsapp/send-message", {
@@ -152,7 +255,7 @@ export function WhatsAppClient() {
             text: data.reply,
             timestamp: data.timestamp || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             status: "delivered",
-            isDemo: true,
+            isDemo: !connectionStatus.configured,
           };
           setMessagesMap((prev) => ({
             ...prev,
@@ -328,36 +431,179 @@ export function WhatsAppClient() {
     const item: WhatsAppCatalogItem = {
       id: `cat-${Date.now()}`,
       title: newCatalogItem.title,
-      description: newCatalogItem.description || "Premium salon treatment at ABC Salon.",
+      description: newCatalogItem.description || "Specialized physiotherapy therapy at Radha Krishna Marketing LTD.",
       price: newCatalogItem.price,
-      currency: "GBP",
+      currency: "INR",
       category: newCatalogItem.category,
-      imageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400",
+      imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400",
       isSynced: false,
       syncedAt: null,
     };
     setCatalog((prev) => [item, ...prev]);
     setShowAddCatalog(false);
-    setNewCatalogItem({ title: "", price: "45.00", category: "Hair", description: "" });
+    setNewCatalogItem({ title: "", price: "500.00", category: "Physiotherapy", description: "" });
     triggerNotice(`${item.title} added to catalog.`);
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-2">
+      <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight">WhatsApp Business Suite</h1>
-            <Badge variant="outline" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 text-xs">
-              Meta Cloud API Ready
+            <Badge
+              variant="outline"
+              className={cn(
+                "text-xs px-2.5 py-0.5",
+                connectionStatus.configured
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                  : "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30"
+              )}
+            >
+              {connectionStatus.configured ? (
+                <>● Meta Cloud API Active ({connectionStatus.displayPhone})</>
+              ) : (
+                <>● Meta Cloud API Ready (Demo & Live Mode)</>
+              )}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog.
+            Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog for Radha Krishna Marketing LTD.
           </p>
         </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            onClick={() => setIsConnectModalOpen(true)}
+            className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+          >
+            <Key className="h-3.5 w-3.5 mr-1.5" />
+            Connect WhatsApp API
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setActiveTab("settings")}
+            className="h-8 text-xs"
+          >
+            <SettingsIcon className="h-3.5 w-3.5 mr-1.5" />
+            API Settings
+          </Button>
+        </div>
       </div>
+
+      {/* Connect Meta WhatsApp API Modal */}
+      {isConnectModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+          <div className="bg-card border border-border w-full max-w-lg rounded-2xl p-6 shadow-2xl space-y-4 animate-scale-in">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Key className="h-4 w-4 text-emerald-600" />
+                  Connect Meta WhatsApp Cloud API
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Connect your verified Meta WhatsApp Business Account to send and receive live customer messages.
+                </p>
+              </div>
+              <button
+                onClick={() => setIsConnectModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            {connectError && (
+              <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/20 text-red-600 text-xs flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                <span>{connectError}</span>
+              </div>
+            )}
+
+            {connectSuccess && (
+              <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 text-xs flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                <span>{connectSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleConnectWhatsApp} className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Meta Graph Access Token (System User / Permanent) *</Label>
+                <Input
+                  type="password"
+                  value={waCredentials.accessToken}
+                  onChange={(e) => setWaCredentials((p) => ({ ...p, accessToken: e.target.value }))}
+                  placeholder="EAABw..."
+                  required
+                  className="h-8 text-xs bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">Generated in Meta Business Manager System Users with whatsapp_business_messaging.</p>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Phone Number ID *</Label>
+                <Input
+                  value={waCredentials.phoneNumberId}
+                  onChange={(e) => setWaCredentials((p) => ({ ...p, phoneNumberId: e.target.value }))}
+                  placeholder="e.g. 104829103829102"
+                  required
+                  className="h-8 text-xs bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">Found under WhatsApp &gt; API Setup in Meta Developer Dashboard.</p>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">WhatsApp Business Account ID (WABA ID) (Optional)</Label>
+                <Input
+                  value={waCredentials.wabaId}
+                  onChange={(e) => setWaCredentials((p) => ({ ...p, wabaId: e.target.value }))}
+                  placeholder="e.g. 109283746152431"
+                  className="h-8 text-xs bg-background"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Webhook Verify Token</Label>
+                <Input
+                  value={waCredentials.verifyToken}
+                  onChange={(e) => setWaCredentials((p) => ({ ...p, verifyToken: e.target.value }))}
+                  placeholder="meta_verify_token_radha_krishna"
+                  className="h-8 text-xs bg-background"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsConnectModalOpen(false)}
+                  className="h-8 text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isConnecting}
+                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                >
+                  {isConnecting ? (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                      Verifying with Meta...
+                    </>
+                  ) : (
+                    "Save & Connect API"
+                  )}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {confirmNotice && (
         <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-400 animate-fade-in">
@@ -405,8 +651,10 @@ export function WhatsAppClient() {
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Connected Phone</p>
-                  <p className="text-base font-bold mt-0.5">+44 7700 900***</p>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">● Simulated Live</span>
+                  <p className="text-base font-bold mt-0.5">{account.phoneNumber || "+91 98250 12345"}</p>
+                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                    {connectionStatus.configured ? "● Meta Cloud API Active" : "● Live / Demo Ready"}
+                  </span>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <Phone className="h-5 w-5" />
@@ -604,7 +852,7 @@ export function WhatsAppClient() {
                         ) : isCustomer ? (
                           <span>{activeConversation.customerName}</span>
                         ) : (
-                          <span>Salon Agent</span>
+                          <span>Clinic Staff</span>
                         )}
                       </div>
                       <p className="whitespace-pre-line">{msg.text}</p>
@@ -617,7 +865,7 @@ export function WhatsAppClient() {
               {isAiThinking && (
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs w-fit">
                   <RefreshCw className="h-3 w-3 animate-spin text-emerald-600 dark:text-emerald-400" />
-                  <span>AI Concierge is thinking...</span>
+                  <span>AI Concierge is typing response...</span>
                 </div>
               )}
             </div>
@@ -663,17 +911,35 @@ export function WhatsAppClient() {
             )}
 
             {/* Input Bar */}
-            <div className="p-3 border-t border-border bg-card flex gap-2">
+            <div className="p-3 border-t border-border bg-card flex flex-col sm:flex-row gap-2">
               <Input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSendMessage(inputMessage, true)}
-                placeholder="Type a message or simulate customer query..."
-                className="h-9 text-xs bg-background"
+                placeholder="Type a message to send or simulate a patient inquiry..."
+                className="h-9 text-xs bg-background flex-1"
               />
-              <Button size="sm" onClick={() => handleSendMessage(inputMessage, true)} className="h-9 px-4 text-xs bg-primary text-primary-foreground font-semibold">
-                <Send className="h-3.5 w-3.5" />
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => handleSendMessage(inputMessage, true)}
+                  className="h-9 px-3 text-xs bg-primary text-primary-foreground font-semibold flex items-center gap-1.5"
+                  title="Send as Clinic Staff (dispatches via Meta WhatsApp API)"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Send</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleSendMessage(inputMessage, false)}
+                  className="h-9 px-3 text-xs border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-1.5"
+                  title="Simulate Patient Inquiry to test AI Concierge auto-reply"
+                >
+                  <Bot className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Simulate Patient</span>
+                </Button>
+              </div>
             </div>
           </Card>
         </div>
@@ -810,35 +1076,36 @@ export function WhatsAppClient() {
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">Customer Name *</Label>
+                    <Label className="text-xs">Patient Name *</Label>
                     <Input
                       value={newApt.name}
                       onChange={(e) => setNewApt((p) => ({ ...p, name: e.target.value }))}
-                      placeholder="e.g. Jessica Davies"
+                      placeholder="e.g. Ramesh Patel"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Phone Number</Label>
+                    <Label className="text-xs">WhatsApp Phone Number</Label>
                     <Input
                       value={newApt.phone}
                       onChange={(e) => setNewApt((p) => ({ ...p, phone: e.target.value }))}
-                      placeholder="+44 7700 900123"
+                      placeholder="+91 98250 12345"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Service</Label>
+                    <Label className="text-xs">Physiotherapy Service</Label>
                     <select
                       value={newApt.service}
                       onChange={(e) => setNewApt((p) => ({ ...p, service: e.target.value }))}
                       className="w-full h-8 rounded-md border border-border bg-background text-foreground text-xs px-2"
                     >
-                      <option value="Haircut & Blowdry">Haircut & Blowdry (£45)</option>
-                      <option value="Balayage & Hair Colouring">Balayage & Colouring (£120)</option>
-                      <option value="Bridal Luxury Makeover">Bridal Luxury Makeover (£250)</option>
-                      <option value="Deep Nourishing Hair Spa">Deep Nourishing Hair Spa (£55)</option>
-                      <option value="Keratin Smoothing Treatment">Keratin Treatment (£150)</option>
+                      <option value="Cervical & Back Pain Therapy">Cervical & Back Pain Therapy (₹500)</option>
+                      <option value="Knee & Joint Rehabilitation">Knee & Joint Rehabilitation (₹600)</option>
+                      <option value="Frozen Shoulder Mobilization">Frozen Shoulder Mobilization (₹500)</option>
+                      <option value="Post-Surgical Rehabilitation">Post-Surgical Rehabilitation (₹800)</option>
+                      <option value="Electrotherapy & Ultrasound Relief">Electrotherapy & Ultrasound Relief (₹400)</option>
+                      <option value="Ergonomic Posture Consultation">Ergonomic Posture Consultation (₹300)</option>
                     </select>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -988,16 +1255,16 @@ export function WhatsAppClient() {
                     <Input
                       value={newCatalogItem.title}
                       onChange={(e) => setNewCatalogItem((p) => ({ ...p, title: e.target.value }))}
-                      placeholder="e.g. Balayage Highlights"
+                      placeholder="e.g. Spine Decompression Therapy"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Price (£) *</Label>
+                    <Label className="text-xs">Fee (₹) *</Label>
                     <Input
                       value={newCatalogItem.price}
                       onChange={(e) => setNewCatalogItem((p) => ({ ...p, price: e.target.value }))}
-                      placeholder="45.00"
+                      placeholder="500.00"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
@@ -1006,7 +1273,7 @@ export function WhatsAppClient() {
                     <Input
                       value={newCatalogItem.category}
                       onChange={(e) => setNewCatalogItem((p) => ({ ...p, category: e.target.value }))}
-                      placeholder="Hair / Colour / Spa"
+                      placeholder="Spine Care / Joint Care / Rehab"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
@@ -1016,13 +1283,13 @@ export function WhatsAppClient() {
                   <Input
                     value={newCatalogItem.description}
                     onChange={(e) => setNewCatalogItem((p) => ({ ...p, description: e.target.value }))}
-                    placeholder="Short description for WhatsApp product card"
+                    placeholder="Short description for WhatsApp product catalog card"
                     className="h-8 text-xs bg-background"
                   />
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleAddCatalogItem} className="h-8 text-xs bg-primary text-primary-foreground font-semibold">
-                    Save Item
+                    Save Service
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setShowAddCatalog(false)} className="h-8 text-xs">
                     Cancel
@@ -1039,7 +1306,7 @@ export function WhatsAppClient() {
                 <div className="relative aspect-video bg-muted overflow-hidden">
                   <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                   <span className="absolute top-2 right-2 text-[10px] bg-black/70 text-white px-2 py-0.5 rounded font-bold">
-                    £{item.price}
+                    ₹{item.price}
                   </span>
                 </div>
                 <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
@@ -1074,47 +1341,138 @@ export function WhatsAppClient() {
 
       {/* TAB 6: SETTINGS */}
       {activeTab === "settings" && (
-        <Card className="max-w-3xl mx-auto">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold">WhatsApp Cloud API Configuration</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-xs">
-            <div className="p-3 rounded-xl bg-muted/40 border border-border space-y-2">
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Connection Status</span>
-                <Badge variant="outline" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
-                  Simulated Active (Demo Mode)
-                </Badge>
+        <div className="max-w-4xl mx-auto space-y-6">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-semibold">Meta WhatsApp Cloud API Configuration</CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Direct connection with Meta Graph API for sending live notifications, automated booking confirmations, and AI replies.
+                </p>
               </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Masked Phone Number</span>
-                <span className="font-mono font-medium">+44 7700 900***</span>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "text-xs",
+                  connectionStatus.configured
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
+                )}
+              >
+                {connectionStatus.configured ? "Connected & Active" : "Configuration Pending"}
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-5 text-xs">
+              <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2.5">
+                <div className="flex justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground">Active WhatsApp Business Number</span>
+                  <span className="font-mono font-medium text-foreground">{account.phoneNumber || "+91 98250 12345"}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground">Business Profile Verified Name</span>
+                  <span className="font-medium text-foreground">{connectionStatus.verifiedName || "Radha Krishna Marketing LTD"}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground">Inbound Webhook Endpoint URL</span>
+                  <span className="font-mono font-medium text-blue-600 dark:text-blue-400">/api/whatsapp/webhook</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground">Webhook Verification Token</span>
+                  <span className="font-mono font-medium text-foreground">meta_verify_token_radha_krishna</span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span className="text-muted-foreground">API Credentials Security</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-medium">Encrypted Server-Side (.env.local)</span>
+                </div>
               </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">WhatsApp Business Account ID (WABA)</span>
-                <span className="font-mono font-medium">waba_94829103829***</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Webhook Endpoint URL</span>
-                <span className="font-mono font-medium text-blue-600 dark:text-blue-400">/api/whatsapp/webhook</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-muted-foreground">Security & Access Tokens</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-medium">Encrypted Server-Side Only (Never Exposed)</span>
-              </div>
-            </div>
 
-            <div className="space-y-1 text-muted-foreground leading-relaxed pt-2">
-              <p className="font-semibold text-foreground">Production Connection Steps:</p>
-              <ol className="list-decimal pl-4 space-y-1">
-                <li>Create a Meta Developer App at <code>developers.facebook.com</code>.</li>
-                <li>Add the WhatsApp product and select your Meta Business Manager account.</li>
-                <li>Configure <code>WHATSAPP_ACCESS_TOKEN</code> and <code>WHATSAPP_PHONE_NUMBER_ID</code> in <code>.env.local</code>.</li>
-                <li>Set Webhook URL to <code>https://your-domain.com/api/whatsapp/webhook</code> with your verify token.</li>
-              </ol>
-            </div>
-          </CardContent>
-        </Card>
+              {/* Interactive Update Form */}
+              <div className="p-4 rounded-xl border border-border bg-card space-y-4">
+                <h4 className="font-semibold text-sm flex items-center gap-2">
+                  <Key className="h-4 w-4 text-emerald-600" />
+                  Connect / Update Meta API Credentials
+                </h4>
+
+                {connectError && (
+                  <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/20 text-red-600 text-xs flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                    <span>{connectError}</span>
+                  </div>
+                )}
+
+                {connectSuccess && (
+                  <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                    <span>{connectSuccess}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleConnectWhatsApp} className="space-y-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Permanent / System User Access Token *</Label>
+                    <Input
+                      type="password"
+                      value={waCredentials.accessToken}
+                      onChange={(e) => setWaCredentials((p) => ({ ...p, accessToken: e.target.value }))}
+                      placeholder="EAABw..."
+                      required
+                      className="h-8 text-xs bg-background"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Phone Number ID *</Label>
+                      <Input
+                        value={waCredentials.phoneNumberId}
+                        onChange={(e) => setWaCredentials((p) => ({ ...p, phoneNumberId: e.target.value }))}
+                        placeholder="e.g. 104829103829102"
+                        required
+                        className="h-8 text-xs bg-background"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">WABA ID (Optional)</Label>
+                      <Input
+                        value={waCredentials.wabaId}
+                        onChange={(e) => setWaCredentials((p) => ({ ...p, wabaId: e.target.value }))}
+                        placeholder="e.g. 109283746152431"
+                        className="h-8 text-xs bg-background"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex gap-2">
+                    <Button
+                      type="submit"
+                      disabled={isConnecting}
+                      className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                    >
+                      {isConnecting ? (
+                        <>
+                          <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          Testing & Saving...
+                        </>
+                      ) : (
+                        "Save Credentials & Test Live Connection"
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="space-y-2 text-muted-foreground leading-relaxed pt-1">
+                <p className="font-semibold text-foreground">How to Get Meta WhatsApp Cloud API Keys:</p>
+                <ol className="list-decimal pl-4 space-y-1.5">
+                  <li>Visit the Meta Developers Portal at <code>developers.facebook.com</code>.</li>
+                  <li>In your App Dashboard, navigate to <strong>WhatsApp &gt; API Setup</strong>.</li>
+                  <li>Copy your <strong>Phone Number ID</strong> and <strong>Access Token</strong> (or create a permanent System User token in Business Settings).</li>
+                  <li>Set your webhook callback URL to: <code>https://your-domain.com/api/whatsapp/webhook</code> with token: <code>meta_verify_token_radha_krishna</code>.</li>
+                </ol>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

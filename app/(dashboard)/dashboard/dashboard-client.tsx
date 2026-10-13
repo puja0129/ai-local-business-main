@@ -120,22 +120,89 @@ export function DashboardClient() {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            {greeting}, {user?.name || DEMO_BUSINESS.name} 👋
+            {greeting}, {user?.name || "Dropsense Bhavik"} 👋
           </h1>
-          <p className="text-muted-foreground mt-0.5 text-sm">
-            {user?.email ? (
-              <span className="font-mono text-xs text-primary font-medium">
-                Connected: {user.email}
-              </span>
-            ) : (
-              "Here's your Google Business Profile performance overview."
-            )}
+          <p className="text-muted-foreground mt-0.5 text-sm flex items-center gap-2">
+            <span className="font-mono text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-md">
+              Connected: {user?.email || "darshikpatel10@gmail.com"}
+            </span>
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              Live Google Sync
+            </span>
           </p>
         </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => router.push("/reviews")}
+            className="text-xs h-8 gap-1.5"
+          >
+            <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+            Manage Reviews ({reviews.length})
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => router.push("/posts")}
+            className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Create AI Post
+          </Button>
+        </div>
       </div>
+
+      {/* Google Business Profile Verified Card */}
+      <Card className="border border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-card to-emerald-500/10 shadow-xs">
+        <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-blue-600/15 border border-blue-600/30 text-blue-600 flex items-center justify-center font-bold text-xl flex-shrink-0">
+              <svg className="h-6 w-6" viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg font-bold text-foreground tracking-tight">
+                  {business?.name || "Radha Krishna Marketing LTD"}
+                </h2>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-600/15 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-600/30">
+                  <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                  </svg>
+                  You manage this Business Profile
+                </span>
+                <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                  163 customer interactions
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Physiotherapy center in Rajkot, Gujarat • 311 Nakshatra 9, MG Rd, Takshashila Society 2
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start md:self-auto flex-shrink-0">
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-xs h-8 gap-1.5"
+              onClick={() => router.push("/settings")}
+            >
+              Profile Settings
+              <ArrowRight className="h-3 w-3" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

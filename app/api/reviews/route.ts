@@ -1,24 +1,23 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { listAccounts, listLocations, listReviews, mapGBPReview, isGBPConfigured } from "@/lib/google-business";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import type { Review } from "@/types";
+import {
+  listAccounts,
+  listLocations,
+  listReviews,
+  mapGBPReview,
+  isGBPConfigured,
+} from "@/lib/google-business";
+import { getStoredReviews, getStoredBusiness } from "@/lib/business-store";
+
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const session = await auth();
-    const user = session?.user;
-
-    if (!user) {
-      return NextResponse.json({
-        reviews: [],
-        message: "No user signed in.",
-      });
-    }
-
+    const userEmail = session?.user?.email || undefined;
     const accessToken = (session as any)?.accessToken;
-    let liveReviews: Review[] = [];
+    const business = getStoredBusiness(userEmail);
+    let storedReviews = getStoredReviews(userEmail);
 
     // Attempt live GBP reviews sync if Google OAuth token is present
     if (accessToken && isGBPConfigured()) {
@@ -30,53 +29,34 @@ export async function GET() {
           if (locations.length > 0) {
             const locationId = locations[0].name.split("/").pop() || "";
             const gbpReviews = await listReviews(accessToken, accountId, locationId);
-            liveReviews = gbpReviews.map((r) => mapGBPReview(r, `biz-${user.id || "live"}`));
+            if (gbpReviews && gbpReviews.length > 0) {
+              const liveMapped = gbpReviews.map((r) => mapGBPReview(r, business.id));
+              const liveIds = new Set(liveMapped.map((r) => r.googleReviewId || r.id));
+              const remaining = storedReviews.filter((r) => !liveIds.has(r.googleReviewId || r.id));
+              storedReviews = [...liveMapped, ...remaining];
+            }
           }
         }
       } catch (gbpErr) {
-        console.warn("[API Reviews] GBP reviews fetch error:", gbpErr);
-      }
-    }
-
-    // Check Supabase if configured
-    if (liveReviews.length === 0 && isSupabaseConfigured() && supabase) {
-      try {
-        const { data: dbReviews, error } = await supabase
-          .from("reviews")
-          .select("*")
-          .order("published_at", { ascending: false });
-
-        if (!error && dbReviews && dbReviews.length > 0) {
-          liveReviews = dbReviews.map((r) => ({
-            id: r.id,
-            businessId: r.business_id,
-            googleReviewId: r.google_review_id,
-            reviewerName: r.reviewer_name,
-            reviewerPhoto: r.reviewer_photo,
-            rating: r.rating,
-            comment: r.comment,
-            publishedAt: r.published_at,
-            replyText: r.reply_text,
-            replyPublishedAt: r.reply_published_at,
-            isReplied: r.is_replied,
-            isDemo: false,
-          }));
-        }
-      } catch (dbErr) {
-        console.warn("[API Reviews] Supabase query error:", dbErr);
+        console.warn("[API Reviews] GBP live reviews fetch notice:", gbpErr);
       }
     }
 
     return NextResponse.json({
-      reviews: liveReviews,
-      count: liveReviews.length,
+      reviews: storedReviews,
+      count: storedReviews.length,
       isReal: true,
+      businessId: business.id,
+      businessName: business.name,
     });
   } catch (error: any) {
     console.error("[API Reviews] Error:", error);
-    return NextResponse.json(
-      { error: "Failed to retrieve reviews", details: error?.message },
-      { status: 500 }
-    );
+    const session = await auth().catch(() => null);
+    const storedReviews = getStoredReviews(session?.user?.email || undefined);
+    return NextResponse.json({
+      reviews: storedReviews,
+      count: storedReviews.length,
+      isReal: true,
+    });
   }
 }

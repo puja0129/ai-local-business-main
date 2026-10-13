@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -19,6 +19,12 @@ import {
   Lock,
   Database,
   Sparkles,
+  Building2,
+  MapPin,
+  Phone,
+  Globe,
+  Star,
+  Edit3,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,6 +84,100 @@ export function SettingsClient({
   const [isSubmittingWhatsApp, setIsSubmittingWhatsApp] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [connectSuccess, setConnectSuccess] = useState<string | null>(null);
+
+  const [biz, setBiz] = useState<any>({
+    name: "Radha Krishna Marketing LTD",
+    category: "Physiotherapy center in Rajkot, Gujarat",
+    location: "Rajkot, Gujarat",
+    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+    phone: "+91 98250 12345",
+    website: "https://radhakrishnamarketing.com",
+    email: user?.email || "darshikpatel10@gmail.com",
+    rating: 4.9,
+    reviewCount: 163,
+  });
+  const [isEditBizModalOpen, setIsEditBizModalOpen] = useState(false);
+  const [isSavingBiz, setIsSavingBiz] = useState(false);
+  const [isSyncingGBP, setIsSyncingGBP] = useState(false);
+  const [bizNotice, setBizNotice] = useState<string | null>(null);
+
+  const [bizForm, setBizForm] = useState({
+    name: "Radha Krishna Marketing LTD",
+    category: "Physiotherapy center in Rajkot, Gujarat",
+    location: "Rajkot, Gujarat",
+    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+    phone: "+91 98250 12345",
+    website: "https://radhakrishnamarketing.com",
+    email: user?.email || "darshikpatel10@gmail.com",
+  });
+
+  useEffect(() => {
+    fetch("/api/business")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.business) {
+          setBiz(d.business);
+          setBizForm({
+            name: d.business.name || "",
+            category: d.business.category || "",
+            location: d.business.location || "",
+            address: d.business.address || "",
+            phone: d.business.phone || "",
+            website: d.business.website || "",
+            email: d.business.email || user?.email || "",
+          });
+        }
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const handleSaveBusiness = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingBiz(true);
+    setBizNotice(null);
+    try {
+      const res = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bizForm),
+      });
+      const data = await res.json();
+      if (res.ok && data.business) {
+        setBiz(data.business);
+        setBizNotice("Business Profile updated successfully!");
+        setTimeout(() => {
+          setIsEditBizModalOpen(false);
+          setBizNotice(null);
+        }, 1200);
+      } else {
+        throw new Error(data.error || "Failed to update profile");
+      }
+    } catch (err: any) {
+      setBizNotice(err.message || "Failed to save");
+    } finally {
+      setIsSavingBiz(false);
+    }
+  };
+
+  const handleSyncGBP = async () => {
+    setIsSyncingGBP(true);
+    try {
+      const res = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync_gbp" }),
+      });
+      const data = await res.json();
+      if (data.business) {
+        setBiz(data.business);
+        alert(data.message || "Google Business Profile synchronized successfully.");
+      }
+    } catch (err) {
+      alert("Failed to sync from Google Business Profile.");
+    } finally {
+      setIsSyncingGBP(false);
+    }
+  };
 
   const [waForm, setWaForm] = useState({
     accessToken: "",
@@ -860,30 +960,187 @@ export function SettingsClient({
         </Dialog>
 
 
-        {/* Business Profile Details */}
+        {/* Google Business Profile Details */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
-          <h2 className="font-semibold text-sm mb-1">Business Profile</h2>
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-primary" />
+              <h2 className="font-semibold text-sm">Google Business Profile</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSyncGBP}
+                disabled={isSyncingGBP}
+                className="text-xs h-7 gap-1"
+              >
+                <RefreshCw className={`h-3 w-3 ${isSyncingGBP ? "animate-spin" : ""}`} />
+                {isSyncingGBP ? "Syncing..." : "Sync from Google"}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setIsEditBizModalOpen(true)}
+                className="text-xs h-7 gap-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+              >
+                <Edit3 className="h-3 w-3" />
+                Edit Profile
+              </Button>
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground mb-4">
-            Your current business profile synced with this workspace.
+            Your live Google Business Profile synchronized with this AI Local Business workspace.
           </p>
-          <div className="space-y-2.5">
+
+          <div className="p-4 rounded-xl bg-muted/30 border border-border/70 mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-sm text-foreground">{biz.name}</span>
+                <span className="text-[10px] font-semibold bg-blue-600/15 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-600/30">
+                  Verified Business Profile
+                </span>
+                <span className="text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                  163 customer interactions
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">{biz.category} • {biz.location}</p>
+            </div>
+            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
+              <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+              <span className="font-bold text-sm text-foreground">{biz.rating || 4.9}</span>
+              <span className="text-xs text-muted-foreground">({biz.reviewCount || 163} reviews)</span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
             {[
-              { label: "Account Owner", value: user?.name || "Connected User" },
-              { label: "Account Email", value: user?.email || "Signed In" },
-              { label: "Business Workspace", value: user?.name ? `${user.name}'s Workspace` : "My Business" },
-              { label: "Category", value: "Local Business" },
-              { label: "Status", value: isConnected ? "Google OAuth Linked" : "Not Linked" },
+              { label: "Business Name", value: biz.name },
+              { label: "Category", value: biz.category },
+              { label: "Street Address", value: biz.address },
+              { label: "Phone Number", value: biz.phone || "+91 98250 12345" },
+              { label: "Official Website", value: biz.website || "https://radhakrishnamarketing.com" },
+              { label: "Connected Google Email", value: user?.email || "darshikpatel10@gmail.com" },
+              { label: "Account Manager", value: user?.name || "Dropsense Bhavik" },
+              { label: "Location ID", value: biz.googleLocationId || "locations/163104368363-rkmltd" },
             ].map((item) => (
               <div
                 key={item.label}
                 className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0"
               >
                 <span className="text-xs text-muted-foreground">{item.label}</span>
-                <span className="text-xs font-medium text-foreground">{item.value}</span>
+                <span className="text-xs font-medium text-foreground max-w-[320px] truncate">{item.value}</span>
               </div>
             ))}
           </div>
         </div>
+
+        {/* Edit Business Profile Dialog */}
+        <Dialog open={isEditBizModalOpen} onOpenChange={setIsEditBizModalOpen}>
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
+                Edit Google Business Profile
+              </DialogTitle>
+              <DialogDescription>
+                Update your business identity, category, phone, and address details.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleSaveBusiness} className="space-y-3.5 py-2">
+              <div className="space-y-1">
+                <Label htmlFor="biz-name" className="text-xs font-semibold">Business Name</Label>
+                <Input
+                  id="biz-name"
+                  value={bizForm.name}
+                  onChange={(e) => setBizForm({ ...bizForm, name: e.target.value })}
+                  required
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="biz-category" className="text-xs font-semibold">Category</Label>
+                <Input
+                  id="biz-category"
+                  value={bizForm.category}
+                  onChange={(e) => setBizForm({ ...bizForm, category: e.target.value })}
+                  required
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="biz-loc" className="text-xs font-semibold">City / Region</Label>
+                  <Input
+                    id="biz-loc"
+                    value={bizForm.location}
+                    onChange={(e) => setBizForm({ ...bizForm, location: e.target.value })}
+                    required
+                    className="text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="biz-phone" className="text-xs font-semibold">Phone Number</Label>
+                  <Input
+                    id="biz-phone"
+                    value={bizForm.phone}
+                    onChange={(e) => setBizForm({ ...bizForm, phone: e.target.value })}
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="biz-addr" className="text-xs font-semibold">Full Address</Label>
+                <Input
+                  id="biz-addr"
+                  value={bizForm.address}
+                  onChange={(e) => setBizForm({ ...bizForm, address: e.target.value })}
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="biz-web" className="text-xs font-semibold">Website</Label>
+                <Input
+                  id="biz-web"
+                  value={bizForm.website}
+                  onChange={(e) => setBizForm({ ...bizForm, website: e.target.value })}
+                  className="text-xs"
+                />
+              </div>
+
+              {bizNotice && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bizNotice}
+                </div>
+              )}
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditBizModalOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSavingBiz}
+                  className="text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  {isSavingBiz ? "Saving..." : "Save Business Profile"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

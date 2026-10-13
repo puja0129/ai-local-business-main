@@ -170,18 +170,18 @@ export function getDemoWebsiteContent(input: WebsiteGenerationInput): WebsiteSec
       },
     ],
     contact: {
-      address: input.location || "42 Kensington High Street, London W8 4PL",
-      phone: input.phone || "+44 20 7946 0958",
-      email: input.email || "hello@abcsalon.demo",
-      hours: "Mon - Sat: 9:00 AM - 7:00 PM | Sun: 10:00 AM - 5:00 PM",
+      address: input.location || "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+      phone: input.phone || "+91 98250 12345",
+      email: input.email || "darshikpatel10@gmail.com",
+      hours: "Mon - Sat: 9:00 AM - 8:00 PM | Sun: 10:00 AM - 1:00 PM",
     },
     seo: {
-      title: `${input.businessName} — Luxury ${input.category} in ${input.location}`,
-      description: `Experience premier hair styling, balayage, and beauty treatments at ${input.businessName} in ${input.location}. Book online or message us on WhatsApp.`,
+      title: `${input.businessName} — Leading ${input.category} in ${input.location}`,
+      description: `Experience premier physiotherapy, electrotherapy, and pain rehabilitation at ${input.businessName} in ${input.location}. Book an appointment or message us on WhatsApp.`,
       primaryKeyword: `${input.category.toLowerCase()} ${input.location.toLowerCase()}`,
-      secondaryKeywords: ["hair salon london", "balayage london", "bridal makeup", "hair spa"],
+      secondaryKeywords: ["physiotherapy center rajkot", "physiotherapist mg road rajkot", "pain relief clinic", "spine rehab"],
       ogTitle: `${input.businessName} | ${input.location}`,
-      ogDescription: `Premier ${input.category.toLowerCase()} services in ${input.location}. Discover our treatments and book your visit today.`,
+      ogDescription: `Premier ${input.category.toLowerCase()} services in ${input.location}. Discover our treatments and book your consultation today.`,
     },
   };
 }

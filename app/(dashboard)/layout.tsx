@@ -60,16 +60,16 @@ export default function DashboardLayout({
                   className="rounded-full border border-border"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-bold">
-                  {user?.name?.[0] || user?.email?.[0] || "U"}
+                <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
+                  {user?.name?.[0] || user?.email?.[0]?.toUpperCase() || "D"}
                 </div>
               )}
               <div className="hidden sm:flex flex-col text-left leading-tight pr-1">
                 <span className="text-xs font-semibold text-foreground max-w-[140px] truncate">
-                  {user?.name || "Demo User"}
+                  {user?.name || "Dropsense Bhavik"}
                 </span>
                 <span className="text-[10px] text-muted-foreground max-w-[140px] truncate">
-                  {user?.email || "demo@abcsalon.com"}
+                  {user?.email || "darshikpatel10@gmail.com"}
                 </span>
               </div>
             </div>

@@ -187,15 +187,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <button className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors text-left border border-border/60">
             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
               <span className="text-xs font-bold text-primary">
-                {business?.name?.[0] || "B"}
+                {business?.name?.[0] || "R"}
               </span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold truncate text-foreground">
-                {business?.name || "My Business"}
+                {business?.name || "Radha Krishna Marketing LTD"}
               </p>
               <p className="text-[10px] text-muted-foreground truncate">
-                {business?.location ? `${business.location} • ` : ""}{business?.rating ? `${business.rating} ★` : "Active"}
+                {business?.location || "Rajkot, Gujarat"} • {business?.rating ? `${business.rating} ★` : "4.9 ★"}
               </p>
             </div>
             <ChevronRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />

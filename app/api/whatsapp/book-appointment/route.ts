@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendWhatsAppTemplateMessage, sendWhatsAppTextMessage } from "@/lib/whatsapp/messages";
 import { buildBookingConfirmationTemplate } from "@/lib/whatsapp/templates";
 import { recordAuditLog } from "@/lib/services/audit-service";
-import { DEMO_BUSINESS } from "@/lib/demo-data";
+import { getStoredBusiness } from "@/lib/business-store";
 import type { WhatsAppAppointment } from "@/types";
 
 export async function POST(request: NextRequest) {
@@ -22,16 +22,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const phone = customerPhone || "+44 7700 900" + Math.floor(100 + Math.random() * 900);
+    const business = getStoredBusiness();
+    const phone = customerPhone || "+91 98250 12345";
 
     // Build confirmation template payload
     const templateData = {
       customerName,
-      businessName: DEMO_BUSINESS.name,
+      businessName: business.name || "Radha Krishna Marketing LTD",
       service,
       date,
       time,
-      location: DEMO_BUSINESS.location,
+      location: business.location || "Rajkot, Gujarat",
     };
 
     const templatePayload = buildBookingConfirmationTemplate(templateData);
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     };
 
     await recordAuditLog(
-      DEMO_BUSINESS.id,
+      business.id,
       "booking_created",
       "booking",
       appointment.id,

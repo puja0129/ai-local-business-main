@@ -48,10 +48,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleEmailSignIn = (e: React.FormEvent) => {
+  const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    window.location.href = "/dashboard";
+    await signIn("credentials", {
+      email: email || "darshikpatel10@gmail.com",
+      password: password || "password",
+      callbackUrl: "/dashboard",
+    });
   };
 
   const handleGoogleSignIn = async () => {

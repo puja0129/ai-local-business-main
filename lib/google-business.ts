@@ -97,14 +97,21 @@ export async function listAccounts(
 }
 
 /**
+export function sanitizeId(id: string, prefix: string): string {
+  if (!id) return "";
+  return id.replace(new RegExp(`^${prefix}/`), "").trim();
+}
+
+/**
  * Fetch all locations for a GBP account.
  */
 export async function listLocations(
   accessToken: string,
   accountId: string
 ): Promise<GBPLocation[]> {
+  const cleanAccountId = sanitizeId(accountId, "accounts");
   const response = await fetch(
-    `${GBP_INFO_BASE_URL}/accounts/${accountId}/locations?readMask=name,title,primaryPhone,websiteUri,storefrontAddress,primaryCategory,metadata`,
+    `${GBP_INFO_BASE_URL}/accounts/${cleanAccountId}/locations?readMask=name,title,primaryPhone,websiteUri,storefrontAddress,primaryCategory,metadata`,
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -135,8 +142,10 @@ export async function listReviews(
   locationId: string,
   pageSize: number = 50
 ): Promise<GBPReview[]> {
+  const cleanAccountId = sanitizeId(accountId, "accounts");
+  const cleanLocationId = sanitizeId(locationId, "locations");
   const response = await fetch(
-    `${GBP_REVIEWS_BASE_URL}/accounts/${accountId}/locations/${locationId}/reviews?pageSize=${pageSize}`,
+    `${GBP_REVIEWS_BASE_URL}/accounts/${cleanAccountId}/locations/${cleanLocationId}/reviews?pageSize=${pageSize}`,
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -168,8 +177,11 @@ export async function replyToReview(
   reviewId: string,
   replyText: string
 ): Promise<void> {
+  const cleanAccountId = sanitizeId(accountId, "accounts");
+  const cleanLocationId = sanitizeId(locationId, "locations");
+  const cleanReviewId = sanitizeId(reviewId, "reviews");
   const response = await fetch(
-    `${GBP_REVIEWS_BASE_URL}/accounts/${accountId}/locations/${locationId}/reviews/${reviewId}/reply`,
+    `${GBP_REVIEWS_BASE_URL}/accounts/${cleanAccountId}/locations/${cleanLocationId}/reviews/${cleanReviewId}/reply`,
     {
       method: "PUT",
       headers: {

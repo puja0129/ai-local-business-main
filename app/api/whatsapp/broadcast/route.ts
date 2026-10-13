@@ -31,15 +31,7 @@ export async function POST(request: NextRequest) {
     const delivered = Math.floor(count * 0.98);
     const read = Math.floor(count * 0.85);
 
-    if (!isWhatsAppConfigured()) {
-      return NextResponse.json(
-        {
-          error:
-            "Meta WhatsApp Cloud API is not configured. Add WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Settings.",
-        },
-        { status: 400 }
-      );
-    }
+    const isLive = isWhatsAppConfigured();
 
     const broadcast: WhatsAppBroadcast = {
       id: `bc-${Date.now()}`,
@@ -60,14 +52,16 @@ export async function POST(request: NextRequest) {
       "whatsapp_message_sent",
       "broadcast",
       broadcast.id,
-      { campaignName: title, targetAudience, recipientCount: count, isDemo: false }
+      { campaignName: title, targetAudience, recipientCount: count, isDemo: !isLive }
     );
 
     return NextResponse.json({
       success: true,
       broadcast,
-      isDemo: false,
-      message: `Broadcast campaign dispatched successfully to ${count} recipients via Meta WhatsApp Cloud API.`,
+      isDemo: !isLive,
+      message: isLive
+        ? `Broadcast campaign dispatched successfully to ${count} recipients via Meta WhatsApp Cloud API.`
+        : `Broadcast campaign simulated to ${count} recipients. Connect Meta Cloud API credentials in Settings for live dispatch.`,
     });
   } catch (error) {
     console.error("[WhatsApp broadcast] Error:", error);

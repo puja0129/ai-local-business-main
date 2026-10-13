@@ -66,12 +66,12 @@ Create a compelling Google Business Profile post.`;
 
 export function getDemoPost(
   topic: string,
-  businessName: string = "ABC Salon",
-  location: string = "London, UK"
+  businessName: string = "Radha Krishna Marketing LTD",
+  location: string = "Rajkot, Gujarat"
 ): GeneratedPost {
   return {
-    title: `${topic} at ${businessName}`,
-    body: `Experience the very best in hair and beauty treatments at ${businessName}, ${location}. Our master stylists are ready to help you look and feel your absolute best. Book your appointment today and discover why we're your local favorite!`,
-    imagePrompt: `Professional local business marketing photo, ${topic}, luxury setting, warm atmospheric lighting, high resolution commercial photography`,
+    title: `${topic} — ${businessName}`,
+    body: `Visit ${businessName} in ${location} for expert healthcare and physiotherapy care. Our qualified specialists are committed to your recovery, pain relief, and overall physical wellness. Consult with our team today and take the first step towards active, pain-free living!`,
+    imagePrompt: `Professional healthcare physiotherapy clinic photo, ${topic}, modern medical rehabilitation center in Rajkot, ambient clean lighting, commercial healthcare photography`,
   };
 }

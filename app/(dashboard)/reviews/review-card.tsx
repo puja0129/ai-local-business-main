@@ -42,7 +42,7 @@ const AVAILABLE_TONES: Array<{ value: ReviewTone; label: string; icon: string }>
   { value: "apologetic", label: "Apologetic & Humble", icon: "🙏" },
 ];
 
-const AVAILABLE_LANGUAGES = ["English", "Spanish", "French", "German", "Hindi", "Arabic"];
+const AVAILABLE_LANGUAGES = ["English", "Gujarati", "Hindi", "Spanish", "French", "German"];
 
 export function ReviewCard({
   review,
