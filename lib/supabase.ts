@@ -1,22 +1,28 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+// Browser & general client helper (dynamically reads environment)
+export function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey);
+}
 
 // Browser & general client (uses anon key — RLS enforced)
 export const supabase =
-  isSupabaseConfigured()
-    ? createClient(supabaseUrl, supabaseAnonKey)
+  typeof window !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     : (null as unknown as ReturnType<typeof createClient>);
 
 // Server-side admin client (uses service role — bypasses RLS)
 // ONLY use in server-side code (API routes, background workers)
 export function createAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  if (!url || !serviceKey) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set or NEXT_PUBLIC_SUPABASE_URL is missing");
   }
-  return createClient(supabaseUrl, serviceKey, {
+  return createClient(url, serviceKey, {
     auth: { persistSession: false },
   });
 }
@@ -56,7 +62,10 @@ export async function checkSupabaseHealth(): Promise<SupabaseHealthStatus> {
   }
 
   try {
-    const client = supabase || createClient(supabaseUrl, supabaseAnonKey);
+    const client = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
     // Ping with a lightweight query
     const { error } = await client.from("businesses").select("id").limit(1);
 

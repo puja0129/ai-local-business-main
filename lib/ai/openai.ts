@@ -5,15 +5,17 @@
 
 import OpenAI from "openai";
 
+let cachedApiKey: string | null = null;
 let openaiClient: OpenAI | null = null;
 
 export function getOpenAIClient(): OpenAI {
-  if (!openaiClient) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey || apiKey === "") {
-      throw new Error("OPENAI_API_KEY is not configured");
-    }
-    openaiClient = new OpenAI({ apiKey });
+  const currentKey = process.env.OPENAI_API_KEY;
+  if (!currentKey || currentKey.trim() === "") {
+    throw new Error("OPENAI_API_KEY is not configured");
+  }
+  if (!openaiClient || cachedApiKey !== currentKey) {
+    openaiClient = new OpenAI({ apiKey: currentKey });
+    cachedApiKey = currentKey;
   }
   return openaiClient;
 }

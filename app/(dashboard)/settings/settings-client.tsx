@@ -17,6 +17,8 @@ import {
   Plus,
   SlidersHorizontal,
   Lock,
+  Database,
+  Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,6 +123,95 @@ export function SettingsClient({
       setIsSubmittingWhatsApp(false);
     }
   };
+
+  // OpenAI Modal State & Handler
+  const [isOpenAIModalOpen, setIsOpenAIModalOpen] = useState(false);
+  const [isSubmittingOpenAI, setIsSubmittingOpenAI] = useState(false);
+  const [openaiKey, setOpenaiKey] = useState("");
+  const [openaiError, setOpenaiError] = useState<string | null>(null);
+  const [openaiSuccess, setOpenaiSuccess] = useState<string | null>(null);
+
+  const handleConnectOpenAI = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingOpenAI(true);
+    setOpenaiError(null);
+    setOpenaiSuccess(null);
+
+    try {
+      const res = await fetch("/api/openai/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: openaiKey }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to verify OpenAI API Key.");
+      }
+
+      setOpenaiSuccess(data.message || "Connected to OpenAI successfully!");
+      setOpenaiHealth({
+        status: "CONNECTED",
+        message: "Connected & Active: OpenAI API authenticated successfully (GPT-4o & DALL-E ready).",
+      });
+
+      setTimeout(() => {
+        setIsOpenAIModalOpen(false);
+        setOpenaiSuccess(null);
+      }, 1500);
+    } catch (err: any) {
+      setOpenaiError(err.message || "Connection failed.");
+    } finally {
+      setIsSubmittingOpenAI(false);
+    }
+  };
+
+  // Supabase Modal State & Handler
+  const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
+  const [isSubmittingSupabase, setIsSubmittingSupabase] = useState(false);
+  const [supabaseForm, setSupabaseForm] = useState({
+    url: "",
+    anonKey: "",
+    serviceRoleKey: "",
+  });
+  const [supabaseError, setSupabaseError] = useState<string | null>(null);
+  const [supabaseSuccess, setSupabaseSuccess] = useState<string | null>(null);
+
+  const handleConnectSupabase = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingSupabase(true);
+    setSupabaseError(null);
+    setSupabaseSuccess(null);
+
+    try {
+      const res = await fetch("/api/supabase/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(supabaseForm),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to verify Supabase configuration.");
+      }
+
+      setSupabaseSuccess(data.message || "Connected to Supabase successfully!");
+      setSupabaseHealth({
+        status: "CONNECTED",
+        message: "Connected & Active: Supabase PostgreSQL database reachable and responsive.",
+      });
+
+      setTimeout(() => {
+        setIsSupabaseModalOpen(false);
+        setSupabaseSuccess(null);
+      }, 1500);
+    } catch (err: any) {
+      setSupabaseError(err.message || "Connection failed.");
+    } finally {
+      setIsSubmittingSupabase(false);
+    }
+  };
+
 
   const [whatsappHealth, setWhatsappHealth] = useState<HealthInfo>(initialWhatsAppHealth);
   const [openaiHealth, setOpenaiHealth] = useState<HealthInfo>(initialOpenAIHealth);
@@ -515,40 +606,67 @@ export function SettingsClient({
               },
               {
                 name: "Meta WhatsApp Cloud API",
-                key: "WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID",
+                key: "WHATSAPP_ACCESS_TOKEN & PHONE_NUMBER_ID",
                 status: getStatusBadge(whatsappHealth.status).label,
                 badgeVariant: getStatusBadge(whatsappHealth.status).variant,
-                details: whatsappHealth.message,
+                details:
+                  whatsappHealth.status === "CONNECTED"
+                    ? whatsappHealth.message
+                    : "Connect Meta WhatsApp Cloud API credentials to enable automated messaging.",
+                actionLabel: whatsappHealth.status === "CONNECTED" ? "Update Keys" : "Connect",
+                onAction: () => setIsConnectModalOpen(true),
               },
               {
                 name: "OpenAI API (GPT-4o & DALL-E)",
                 key: "OPENAI_API_KEY",
                 status: getStatusBadge(openaiHealth.status).label,
                 badgeVariant: getStatusBadge(openaiHealth.status).variant,
-                details: openaiHealth.message,
+                details:
+                  openaiHealth.status === "CONNECTED"
+                    ? "OpenAI API authenticated and ready (GPT-4o & DALL-E active)."
+                    : "Connect your OpenAI API key to power review replies, post generator, and chatbot.",
+                actionLabel: openaiHealth.status === "CONNECTED" ? "Update Key" : "Connect",
+                onAction: () => setIsOpenAIModalOpen(true),
               },
               {
                 name: "Supabase (Database & Storage)",
                 key: "NEXT_PUBLIC_SUPABASE_URL & ANON_KEY",
                 status: getStatusBadge(supabaseHealth.status).label,
                 badgeVariant: getStatusBadge(supabaseHealth.status).variant,
-                details: supabaseHealth.message,
+                details:
+                  supabaseHealth.status === "CONNECTED"
+                    ? "Connected to Supabase PostgreSQL database and media storage."
+                    : "Connect your Supabase project for persistent cloud database and storage.",
+                actionLabel: supabaseHealth.status === "CONNECTED" ? "Update DB" : "Connect",
+                onAction: () => setIsSupabaseModalOpen(true),
               },
             ].map((item) => (
               <div
                 key={item.name}
-                className="p-3 rounded-lg bg-muted/40 border border-border/50 flex flex-col gap-1"
+                className="p-3 rounded-lg bg-muted/40 border border-border/50 flex flex-col gap-1.5"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-foreground">{item.name}</p>
                     <p className="text-[10px] text-muted-foreground font-mono">{item.key}</p>
                   </div>
-                  <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${item.badgeVariant}`}
-                  >
-                    {item.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${item.badgeVariant}`}
+                    >
+                      {item.status}
+                    </span>
+                    {(item as any).onAction && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(item as any).onAction}
+                        className="text-[11px] h-6 px-2.5 font-medium border-border/80 hover:bg-muted"
+                      >
+                        {(item as any).actionLabel}
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {item.details && (
                   <p className="text-[11px] text-muted-foreground/80 mt-0.5 border-t border-border/30 pt-1">
@@ -559,6 +677,187 @@ export function SettingsClient({
             ))}
           </div>
         </div>
+
+        {/* OpenAI Connection Modal */}
+        <Dialog open={isOpenAIModalOpen} onOpenChange={setIsOpenAIModalOpen}>
+          <DialogContent className="sm:max-w-[460px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                Connect OpenAI API
+              </DialogTitle>
+              <DialogDescription>
+                Provide your OpenAI API key to enable GPT-4o AI review replies, marketing post generator, and WhatsApp AI Concierge.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleConnectOpenAI} className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="openai-key" className="text-xs font-semibold">
+                  OpenAI API Key <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="openai-key"
+                  placeholder="sk-proj-..."
+                  value={openaiKey}
+                  onChange={(e) => setOpenaiKey(e.target.value)}
+                  required
+                  type="password"
+                  className="text-xs font-mono"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Get your key from{" "}
+                  <a
+                    href="https://platform.openai.com/api-keys"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    platform.openai.com/api-keys
+                  </a>
+                </p>
+              </div>
+
+              {openaiError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                  {openaiError}
+                </div>
+              )}
+
+              {openaiSuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {openaiSuccess}
+                </div>
+              )}
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsOpenAIModalOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmittingOpenAI}
+                  className="text-xs bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  {isSubmittingOpenAI ? "Verifying with OpenAI..." : "Verify & Connect OpenAI"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Supabase Connection Modal */}
+        <Dialog open={isSupabaseModalOpen} onOpenChange={setIsSupabaseModalOpen}>
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Database className="h-5 w-5 text-emerald-600" />
+                Connect Supabase Database
+              </DialogTitle>
+              <DialogDescription>
+                Connect your Supabase project for persistent cloud storage, review records, WhatsApp messages, and audit logs.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleConnectSupabase} className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="supabase-url" className="text-xs font-semibold">
+                  Supabase Project URL <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="supabase-url"
+                  placeholder="https://xyzcompany.supabase.co"
+                  value={supabaseForm.url}
+                  onChange={(e) => setSupabaseForm({ ...supabaseForm, url: e.target.value })}
+                  required
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="supabase-anon" className="text-xs font-semibold">
+                  Supabase Anon (Public) Key <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="supabase-anon"
+                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  value={supabaseForm.anonKey}
+                  onChange={(e) => setSupabaseForm({ ...supabaseForm, anonKey: e.target.value })}
+                  required
+                  type="password"
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="supabase-service" className="text-xs font-semibold">
+                  Service Role Key <span className="text-muted-foreground font-normal">(Optional, for server operations)</span>
+                </Label>
+                <Input
+                  id="supabase-service"
+                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  value={supabaseForm.serviceRoleKey}
+                  onChange={(e) => setSupabaseForm({ ...supabaseForm, serviceRoleKey: e.target.value })}
+                  type="password"
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                Find your project credentials in{" "}
+                <a
+                  href="https://supabase.com/dashboard"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Supabase Dashboard &gt; Project Settings &gt; API
+                </a>
+              </p>
+
+              {supabaseError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                  {supabaseError}
+                </div>
+              )}
+
+              {supabaseSuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {supabaseSuccess}
+                </div>
+              )}
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsSupabaseModalOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmittingSupabase}
+                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  {isSubmittingSupabase ? "Verifying with Supabase..." : "Verify & Connect Supabase"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
 
         {/* Business Profile Details */}
