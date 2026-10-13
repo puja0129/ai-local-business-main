@@ -3,33 +3,17 @@
 import { useState, Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Sparkles,
-  Star,
-  MessageSquare,
-  BarChart3,
-  Globe,
   ArrowRight,
-  FlaskConical,
   Lock,
   Mail,
-  CheckCircle2,
-  KeyRound,
   AlertCircle,
 } from "lucide-react";
-import Link from "next/link";
-
-const features = [
-  { icon: <Star className="h-4 w-4 text-amber-500" />, label: "AI Review Replies" },
-  { icon: <MessageSquare className="h-4 w-4 text-emerald-500" />, label: "WhatsApp AI Bot" },
-  { icon: <BarChart3 className="h-4 w-4 text-blue-500" />, label: "Profile Score" },
-  { icon: <Globe className="h-4 w-4 text-purple-500" />, label: "Website Generator" },
-];
 
 function AuthErrorBanner() {
   const searchParams = useSearchParams();
@@ -60,24 +44,19 @@ function AuthErrorBanner() {
 }
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("demo@abcsalon.com");
-  const [password, setPassword] = useState("demo123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleEmailSignIn = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Instant redirect to dashboard
     window.location.href = "/dashboard";
   };
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     await signIn("google", { callbackUrl: "/dashboard" });
-  };
-
-  const handleDemoBypass = () => {
-    window.location.href = "/dashboard";
   };
 
   return (
@@ -100,21 +79,6 @@ export default function LoginPage() {
             <AuthErrorBanner />
           </Suspense>
 
-          {/* Demo Credentials Box */}
-          <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-emerald-700" />
-                Demo Credentials (Pre-Configured)
-              </span>
-              <Badge variant="success" className="text-[10px] py-0">Ready</Badge>
-            </div>
-            <div className="text-[11px] text-emerald-800 space-y-0.5 font-mono">
-              <p>Email: <strong className="font-semibold">demo@abcsalon.com</strong></p>
-              <p>Password: <strong className="font-semibold">demo123</strong></p>
-            </div>
-          </div>
-
           {/* Email / Password Form */}
           <form onSubmit={handleEmailSignIn} className="space-y-3.5">
             <div className="space-y-1">
@@ -124,6 +88,7 @@ export default function LoginPage() {
                 <Input
                   type="email"
                   value={email}
+                  placeholder="name@business.com"
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-9 text-xs h-9"
                   required
@@ -138,6 +103,7 @@ export default function LoginPage() {
                 <Input
                   type="password"
                   value={password}
+                  placeholder="••••••••"
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-9 text-xs h-9"
                   required
@@ -157,7 +123,7 @@ export default function LoginPage() {
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-1.5">
-                  Sign In to Dashboard (ABC Salon)
+                  Sign In to Dashboard
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               )}
@@ -169,22 +135,11 @@ export default function LoginPage() {
             <span className="bg-card px-2 text-[10px] uppercase text-muted-foreground tracking-wider font-semibold">Or</span>
           </div>
 
-          {/* 1-Click Fast Demo Pass */}
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full border-emerald-300 bg-emerald-50/30 hover:bg-emerald-50 text-emerald-800 text-xs h-9 font-medium"
-            onClick={handleDemoBypass}
-          >
-            <FlaskConical className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
-            1-Click Quick Demo Login (No Password Needed)
-          </Button>
-
           {/* Google OAuth Option */}
           <Button
             type="button"
             variant="outline"
-            className="w-full text-xs h-9 text-muted-foreground hover:text-foreground"
+            className="w-full text-xs h-9 font-medium hover:bg-muted"
             onClick={handleGoogleSignIn}
           >
             <svg className="h-3.5 w-3.5 mr-2" viewBox="0 0 24 24">
@@ -195,18 +150,9 @@ export default function LoginPage() {
             </svg>
             Sign in with Google Account
           </Button>
-
-          {/* Feature Highlights mini grid */}
-          <div className="grid grid-cols-2 gap-1.5 pt-1">
-            {features.map((f) => (
-              <div key={f.label} className="flex items-center gap-1.5 p-1.5 rounded-lg bg-muted/40 text-[10px] text-muted-foreground">
-                {f.icon}
-                <span>{f.label}</span>
-              </div>
-            ))}
-          </div>
         </CardContent>
       </Card>
     </div>
   );
 }
+
