@@ -7,24 +7,24 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = await auth();
   const isConfigured = isGoogleOAuthConfigured();
-  const business = getStoredBusiness();
+  const userEmail = session?.user?.email || undefined;
+  const business = getStoredBusiness(userEmail);
 
-  // If user has active session, use it; otherwise use default verified business owner
-  const user = session?.user || {
-    name: "Dropsense Bhavik",
-    email: business.email || "darshikpatel10@gmail.com",
+  const user = session?.user || (userEmail ? {
+    name: session?.user?.name || userEmail.split("@")[0],
+    email: userEmail,
     image: null,
-  };
+  } : null);
 
   return NextResponse.json({
     user,
     hasLiveSession: !!session?.user,
-    isGoogleConnected: true,
+    isGoogleConnected: !!session?.user,
     isGoogleOAuthConfigured: isConfigured,
-    businessOwner: {
-      name: "Dropsense Bhavik",
-      email: "darshikpatel10@gmail.com",
+    businessOwner: user ? {
+      name: user.name || "Google User",
+      email: user.email || "",
       businessName: business.name,
-    },
+    } : null,
   });
 }

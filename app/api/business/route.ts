@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { isGBPConfigured } from "@/lib/google-business";
 import {
   getStoredBusiness,
+  getStoredLocations,
+  selectActiveBusiness,
   updateStoredBusiness,
   syncWithGBP,
 } from "@/lib/business-store";
@@ -13,38 +15,46 @@ export async function GET() {
   try {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
+    const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
 
-    // If active Google access token is present, attempt live GBP sync in background
+    // If active Google access token is present, attempt live GBP sync
     if (accessToken && isGBPConfigured()) {
       try {
-        await syncWithGBP(accessToken, userEmail);
+        await syncWithGBP(accessToken, userEmail, userName);
       } catch (gbpErr) {
         console.warn("[API Business] Live GBP sync warning:", gbpErr);
       }
     }
 
     const business = getStoredBusiness(userEmail);
+    const locations = getStoredLocations(userEmail);
 
     // Attach active session owner if available
-    if (session?.user?.email) {
-      business.email = session.user.email;
+    if (userEmail && business) {
+      business.email = userEmail;
     }
 
     return NextResponse.json({
       business,
+      locations,
+      totalLocations: locations.length,
       source: "google_business_profile",
       connectedAccount: {
-        owner: session?.user?.name || "Dropsense Bhavik",
-        email: session?.user?.email || "darshikpatel10@gmail.com",
+        owner: userName || (userEmail ? userEmail.split("@")[0] : "Google User"),
+        email: userEmail || null,
+        isConnected: !!accessToken || !!userEmail,
       },
     });
   } catch (error: any) {
     console.error("[API Business] Error:", error);
     const session = await auth().catch(() => null);
     const business = getStoredBusiness(session?.user?.email || undefined);
+    const locations = getStoredLocations(session?.user?.email || undefined);
     return NextResponse.json({
       business,
+      locations,
+      totalLocations: locations.length,
       source: "google_business_profile_fallback",
     });
   }
@@ -55,13 +65,29 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
+    const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
 
+    // Action: Switch active business
+    if (body.action === "select_location" && body.locationId) {
+      const selected = await selectActiveBusiness(body.locationId, userEmail, accessToken);
+      if (!selected) {
+        return NextResponse.json({ error: "Location not found" }, { status: 404 });
+      }
+      return NextResponse.json({
+        success: true,
+        business: selected,
+        message: `Switched active profile to "${selected.name}".`,
+      });
+    }
+
+    // Action: Sync GBP from Google
     if (body.action === "sync_gbp" && accessToken) {
-      const syncResult = await syncWithGBP(accessToken, userEmail);
+      const syncResult = await syncWithGBP(accessToken, userEmail, userName);
       return NextResponse.json(syncResult);
     }
 
+    // Update active business
     const updated = updateStoredBusiness(body, userEmail);
     return NextResponse.json({
       success: true,

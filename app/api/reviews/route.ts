@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import {
-  listAccounts,
-  listLocations,
-  listReviews,
-  mapGBPReview,
-  isGBPConfigured,
-} from "@/lib/google-business";
-import { getStoredReviews, getStoredBusiness } from "@/lib/business-store";
+import { isGBPConfigured } from "@/lib/google-business";
+import { getStoredReviews, getStoredBusiness, syncWithGBP } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,32 +9,20 @@ export async function GET() {
   try {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
+    const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
-    const business = getStoredBusiness(userEmail);
-    let storedReviews = getStoredReviews(userEmail);
 
-    // Attempt live GBP reviews sync if Google OAuth token is present
+    // Trigger sync if Google OAuth token is available
     if (accessToken && isGBPConfigured()) {
       try {
-        const accounts = await listAccounts(accessToken);
-        if (accounts.length > 0) {
-          const accountId = accounts[0].name.split("/").pop() || "";
-          const locations = await listLocations(accessToken, accountId);
-          if (locations.length > 0) {
-            const locationId = locations[0].name.split("/").pop() || "";
-            const gbpReviews = await listReviews(accessToken, accountId, locationId);
-            if (gbpReviews && gbpReviews.length > 0) {
-              const liveMapped = gbpReviews.map((r) => mapGBPReview(r, business.id));
-              const liveIds = new Set(liveMapped.map((r) => r.googleReviewId || r.id));
-              const remaining = storedReviews.filter((r) => !liveIds.has(r.googleReviewId || r.id));
-              storedReviews = [...liveMapped, ...remaining];
-            }
-          }
-        }
+        await syncWithGBP(accessToken, userEmail, userName);
       } catch (gbpErr) {
-        console.warn("[API Reviews] GBP live reviews fetch notice:", gbpErr);
+        console.warn("[API Reviews] Live GBP reviews sync notice:", gbpErr);
       }
     }
+
+    const business = getStoredBusiness(userEmail);
+    const storedReviews = getStoredReviews(userEmail);
 
     return NextResponse.json({
       reviews: storedReviews,
@@ -48,6 +30,7 @@ export async function GET() {
       isReal: true,
       businessId: business.id,
       businessName: business.name,
+      rating: business.rating,
     });
   } catch (error: any) {
     console.error("[API Reviews] Error:", error);

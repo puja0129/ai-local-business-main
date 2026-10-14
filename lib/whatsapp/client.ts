@@ -30,7 +30,7 @@ export function getWhatsAppConfig() {
     verifyToken:
       process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN ||
       process.env.WHATSAPP_VERIFY_TOKEN ||
-      "meta_verify_token_radha_krishna",
+      "meta_verify_token_secure",
     appSecret: process.env.WHATSAPP_APP_SECRET || "",
   };
 }

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Star,
@@ -21,6 +22,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { BusinessSwitcherModal } from "./business-switcher-modal";
+import type { Business } from "@/types";
 
 interface NavItem {
   label: string;
@@ -58,7 +61,6 @@ const navSections: NavSection[] = [
         label: "Reviews",
         href: "/reviews",
         icon: <Star className="h-4 w-4 text-amber-500" />,
-        badge: 17,
       },
       {
         label: "Posts",
@@ -66,58 +68,63 @@ const navSections: NavSection[] = [
         icon: <FileText className="h-4 w-4 text-blue-500" />,
       },
       {
-        label: "Media",
+        label: "Media Studio",
         href: "/media",
-        icon: <ImageIcon className="h-4 w-4 text-emerald-500" />,
+        icon: <ImageIcon className="h-4 w-4 text-purple-500" />,
       },
       {
         label: "Profile Score",
         href: "/profile-score",
-        icon: <BarChart3 className="h-4 w-4 text-purple-500" />,
-        badge: "82",
+        icon: <BarChart3 className="h-4 w-4 text-emerald-500" />,
+      },
+    ],
+  },
+  {
+    title: "AI & Marketing",
+    items: [
+      {
+        label: "Local Rankings",
+        href: "/rankings",
+        icon: <MapPin className="h-4 w-4 text-rose-500" />,
       },
       {
         label: "Competitors",
         href: "/competitors",
-        icon: <Users className="h-4 w-4 text-rose-500" />,
+        icon: <Users className="h-4 w-4 text-indigo-500" />,
       },
       {
-        label: "Rankings",
-        href: "/rankings",
-        icon: <MapPin className="h-4 w-4 text-indigo-500" />,
-      },
-    ],
-  },
-  {
-    title: "AI Tools",
-    items: [
-      {
-        label: "Auto-Pilot Hub",
+        label: "Automations",
         href: "/automations",
         icon: <Zap className="h-4 w-4 text-amber-500" />,
-        badge: "⚡",
       },
       {
-        label: "Website Generator",
-        href: "/website-generator",
-        icon: <Globe className="h-4 w-4 text-cyan-600" />,
+        label: "Local Website",
+        href: "/website",
+        icon: <Globe className="h-4 w-4 text-teal-500" />,
       },
     ],
   },
   {
-    title: "WhatsApp Suite",
+    title: "Customer Channels",
     items: [
       {
-        label: "WhatsApp Business",
+        label: "WhatsApp CRM",
         href: "/whatsapp",
-        icon: <MessageSquare className="h-4 w-4 text-emerald-600" />,
-        badge: "AI",
+        icon: <MessageSquare className="h-4 w-4 text-emerald-500" />,
+      },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      {
+        label: "Settings & APIs",
+        href: "/settings",
+        icon: <Settings className="h-4 w-4" />,
       },
     ],
   },
 ];
-
-import { useState, useEffect } from "react";
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -126,18 +133,59 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const [business, setBusiness] = useState<{ name: string; location: string; rating: number } | null>(null);
+  const router = useRouter();
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [locations, setLocations] = useState<Business[]>([]);
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+
+  const fetchBusinessData = async () => {
+    try {
+      const res = await fetch("/api/business");
+      const data = await res.json();
+      if (data.business) setBusiness(data.business);
+      if (data.locations) setLocations(data.locations);
+      if (data.connectedAccount?.email) setUserEmail(data.connectedAccount.email);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   useEffect(() => {
-    fetch("/api/business")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.business) {
-          setBusiness(data.business);
-        }
-      })
-      .catch(() => {});
+    fetchBusinessData();
   }, []);
+
+  const handleSelectLocation = async (locationId: string) => {
+    try {
+      const res = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "select_location", locationId }),
+      });
+      const data = await res.json();
+      if (data.business) {
+        setBusiness(data.business);
+        // Refresh page so all client components load the new location data
+        router.refresh();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync_gbp" }),
+      });
+      await fetchBusinessData();
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -182,23 +230,32 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           )}
         </div>
 
-        {/* Business selector */}
+        {/* Business selector button */}
         <div className="px-3 pt-3 pb-2">
-          <button className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors text-left border border-border/60">
-            <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <span className="text-xs font-bold text-primary">
-                {business?.name?.[0] || "R"}
-              </span>
+          <button
+            onClick={() => setIsSwitcherOpen(true)}
+            title="Click to switch Google Business Profile"
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-all text-left border border-border/60 hover:border-primary/40 group"
+          >
+            <div className="w-7 h-7 rounded-full bg-primary/10 group-hover:bg-primary/20 text-primary flex items-center justify-center flex-shrink-0 font-bold text-xs transition-colors">
+              {business?.name?.[0] || "B"}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold truncate text-foreground">
-                {business?.name || "Radha Krishna Marketing LTD"}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-bold truncate text-foreground">
+                  {business?.name || "Business Profile"}
+                </p>
+                {locations.length > 1 && (
+                  <span className="text-[9px] bg-primary/15 text-primary font-bold px-1 rounded">
+                    {locations.length}
+                  </span>
+                )}
+              </div>
               <p className="text-[10px] text-muted-foreground truncate">
-                {business?.location || "Rajkot, Gujarat"} • {business?.rating ? `${business.rating} ★` : "4.9 ★"}
+                {business?.category || "Local Business"}{business?.location ? ` • ${business.location}` : ""}
               </p>
             </div>
-            <ChevronRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <ChevronRight className="h-3 w-3 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />
           </button>
         </div>
 
@@ -221,29 +278,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors",
                         isActive(item.href)
                           ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                        item.comingSoon && "opacity-60 cursor-default"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                       )}
                     >
                       {item.icon}
                       <span className="flex-1">{item.label}</span>
                       {item.badge !== undefined && (
-                        <span
-                          className={cn(
-                            "text-[10px] px-1.5 py-0.2 rounded-full font-bold",
-                            isActive(item.href)
-                              ? "bg-primary-foreground/20 text-primary-foreground"
-                              : item.badge === "AI"
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                              : "bg-red-500/15 text-red-600 dark:text-red-400"
-                          )}
+                        <Badge
+                          variant="secondary"
+                          className="text-[10px] h-4 px-1.5 ml-auto"
                         >
                           {item.badge}
-                        </span>
-                      )}
-                      {item.comingSoon && (
-                        <Badge variant="secondary" className="text-[9px] py-0 px-1.5">
-                          Soon
                         </Badge>
                       )}
                     </Link>
@@ -253,23 +298,18 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
           ))}
         </nav>
-
-        {/* Settings */}
-        <div className="px-3 pb-4 border-t border-border pt-3">
-          <Link
-            href="/settings"
-            className={cn(
-              "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors",
-              pathname === "/settings"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-          >
-            <Settings className="h-4 w-4" />
-            <span>Settings & Integrations</span>
-          </Link>
-        </div>
       </aside>
+
+      {/* Switcher Modal */}
+      <BusinessSwitcherModal
+        isOpen={isSwitcherOpen}
+        onClose={() => setIsSwitcherOpen(false)}
+        locations={locations}
+        activeLocationId={business?.id}
+        userEmail={userEmail}
+        onSelectLocation={handleSelectLocation}
+        onRefresh={handleRefresh}
+      />
     </>
   );
 }

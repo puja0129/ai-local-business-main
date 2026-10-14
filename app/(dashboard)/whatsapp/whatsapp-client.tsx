@@ -77,18 +77,32 @@ export function WhatsAppClient() {
   }>({
     configured: false,
     displayPhone: "+91 98250 12345",
-    verifiedName: "Radha Krishna Marketing LTD",
+    verifiedName: "Business Assistant",
     status: "CONNECTED",
   });
+  const [businessName, setBusinessName] = useState("My Business");
   const [waCredentials, setWaCredentials] = useState({
     accessToken: "",
     phoneNumberId: "",
     wabaId: "",
-    verifyToken: "meta_verify_token_radha_krishna",
+    verifyToken: "meta_verify_token_secure",
   });
 
-  // Fetch connection status on load
+  // Fetch connection status and business info on load
   useEffect(() => {
+    fetch("/api/business")
+      .then((res) => res.json())
+      .then((bizData) => {
+        if (bizData.business?.name) {
+          setBusinessName(bizData.business.name);
+          setConnectionStatus((prev) => ({
+            ...prev,
+            verifiedName: prev.configured ? prev.verifiedName : bizData.business.name,
+          }));
+        }
+      })
+      .catch((err) => console.warn("[WhatsApp Client] Business load notice:", err));
+
     fetch("/api/whatsapp/connect")
       .then((res) => res.json())
       .then((data) => {
@@ -96,7 +110,7 @@ export function WhatsAppClient() {
           setConnectionStatus({
             configured: true,
             displayPhone: data.health?.displayPhoneNumber || "+91 98250 12345",
-            verifiedName: data.health?.verifiedName || "Radha Krishna Marketing LTD",
+            verifiedName: data.health?.verifiedName || "Business Assistant",
             status: data.health?.status || "CONNECTED",
           });
           setAccount((prev) => ({
@@ -128,7 +142,7 @@ export function WhatsAppClient() {
       setConnectionStatus({
         configured: true,
         displayPhone: data.details?.displayPhoneNumber || waCredentials.phoneNumberId,
-        verifiedName: data.details?.verifiedName || "Radha Krishna Marketing LTD",
+        verifiedName: data.details?.verifiedName || businessName || "Business Assistant",
         status: "CONNECTED",
       });
       setAccount((p) => ({
@@ -431,7 +445,7 @@ export function WhatsAppClient() {
     const item: WhatsAppCatalogItem = {
       id: `cat-${Date.now()}`,
       title: newCatalogItem.title,
-      description: newCatalogItem.description || "Specialized physiotherapy therapy at Radha Krishna Marketing LTD.",
+      description: newCatalogItem.description || `Specialized services at ${businessName}.`,
       price: newCatalogItem.price,
       currency: "INR",
       category: newCatalogItem.category,
@@ -441,7 +455,7 @@ export function WhatsAppClient() {
     };
     setCatalog((prev) => [item, ...prev]);
     setShowAddCatalog(false);
-    setNewCatalogItem({ title: "", price: "500.00", category: "Physiotherapy", description: "" });
+    setNewCatalogItem({ title: "", price: "500.00", category: "Services", description: "" });
     triggerNotice(`${item.title} added to catalog.`);
   };
 
@@ -469,7 +483,7 @@ export function WhatsAppClient() {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog for Radha Krishna Marketing LTD.
+            Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog for {businessName}.
           </p>
         </div>
 
@@ -571,7 +585,7 @@ export function WhatsAppClient() {
                 <Input
                   value={waCredentials.verifyToken}
                   onChange={(e) => setWaCredentials((p) => ({ ...p, verifyToken: e.target.value }))}
-                  placeholder="meta_verify_token_radha_krishna"
+                  placeholder="meta_verify_token_secure"
                   className="h-8 text-xs bg-background"
                 />
               </div>
@@ -1370,7 +1384,7 @@ export function WhatsAppClient() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Business Profile Verified Name</span>
-                  <span className="font-medium text-foreground">{connectionStatus.verifiedName || "Radha Krishna Marketing LTD"}</span>
+                  <span className="font-medium text-foreground">{connectionStatus.verifiedName || businessName}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Inbound Webhook Endpoint URL</span>
@@ -1378,7 +1392,7 @@ export function WhatsAppClient() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Webhook Verification Token</span>
-                  <span className="font-mono font-medium text-foreground">meta_verify_token_radha_krishna</span>
+                  <span className="font-mono font-medium text-foreground">meta_verify_token_secure</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-muted-foreground">API Credentials Security</span>
@@ -1467,7 +1481,7 @@ export function WhatsAppClient() {
                   <li>Visit the Meta Developers Portal at <code>developers.facebook.com</code>.</li>
                   <li>In your App Dashboard, navigate to <strong>WhatsApp &gt; API Setup</strong>.</li>
                   <li>Copy your <strong>Phone Number ID</strong> and <strong>Access Token</strong> (or create a permanent System User token in Business Settings).</li>
-                  <li>Set your webhook callback URL to: <code>https://your-domain.com/api/whatsapp/webhook</code> with token: <code>meta_verify_token_radha_krishna</code>.</li>
+                  <li>Set your webhook callback URL to: <code>https://your-domain.com/api/whatsapp/webhook</code> with token: <code>meta_verify_token_secure</code>.</li>
                 </ol>
               </div>
             </CardContent>

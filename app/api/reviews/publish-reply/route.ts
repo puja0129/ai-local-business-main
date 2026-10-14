@@ -27,15 +27,30 @@ export async function POST(request: NextRequest) {
     const business = getStoredBusiness(userEmail);
     let publishedLiveToGoogle = false;
 
-    // If live GBP token is available and reviewGoogleId is in GBP format
-    if (accessToken && isGBPConfigured() && reviewGoogleId) {
+    // If live GBP token is available, dispatch live reply to Google
+    if (accessToken && isGBPConfigured()) {
       try {
-        const parts = reviewGoogleId.split("/");
-        if (parts.length >= 6) {
-          const accountId = parts[1];
-          const locationId = parts[3];
-          const reviewGBPId = parts[5];
-          await replyToReview(accessToken, accountId, locationId, reviewGBPId, replyText);
+        let acc = "";
+        let loc = "";
+        let rev = "";
+
+        if (reviewGoogleId && reviewGoogleId.includes("/")) {
+          const parts = reviewGoogleId.split("/");
+          if (parts.length >= 6) {
+            acc = parts[1];
+            loc = parts[3];
+            rev = parts[5];
+          }
+        }
+
+        if ((!acc || !loc) && business.googleAccountId && business.googleLocationId) {
+          acc = business.googleAccountId.replace(/^accounts\//, "");
+          loc = business.googleLocationId.replace(/^locations\//, "");
+          rev = reviewGoogleId || reviewId;
+        }
+
+        if (acc && loc && rev) {
+          await replyToReview(accessToken, acc, loc, rev, replyText);
           publishedLiveToGoogle = true;
         }
       } catch (apiError) {

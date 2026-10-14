@@ -28,11 +28,11 @@ export async function POST(request: NextRequest) {
     // Build confirmation template payload
     const templateData = {
       customerName,
-      businessName: business.name || "Radha Krishna Marketing LTD",
+      businessName: business.name || "Our Business",
       service,
       date,
       time,
-      location: business.location || "Rajkot, Gujarat",
+      location: business.location || "",
     };
 
     const templatePayload = buildBookingConfirmationTemplate(templateData);

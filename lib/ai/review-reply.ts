@@ -20,13 +20,13 @@ export async function generateReviewReply(
 ): Promise<{ reply: string; isDemo: boolean; model: string }> {
   const tone = input.tone ?? "professional";
   const language = input.language ?? "English";
-  const businessName = input.businessName || "Radha Krishna Marketing LTD";
+  const businessName = input.businessName || "Our Business";
 
   if (isOpenAIConfigured()) {
     try {
       const client = getOpenAIClient();
 
-      const systemPrompt = `You are the business owner and clinic director for "${businessName}", a local ${input.businessCategory || "Physiotherapy center"}.
+      const systemPrompt = `You are the business owner and manager for "${businessName}", a local ${input.businessCategory || "business"}.
 Write a genuine, personalized reply to a Google Business Profile review.
 
 Selected Tone: ${tone.toUpperCase()}
@@ -94,7 +94,7 @@ export function getDemoReviewReply(
   reviewerName: string,
   rating: number,
   tone: ReviewTone = "professional",
-  businessName: string = "Radha Krishna Marketing LTD",
+  businessName: string = "Our Business",
   language: string = "English"
 ): string {
   const name = reviewerName || "valued customer";
@@ -142,10 +142,10 @@ export function getDemoReviewReply(
     // 1-2 stars
     switch (tone) {
       case "short":
-        return `Dear ${name}, we sincerely apologize for failing to meet your expectations during your visit. Please contact our clinic desk directly at info@radhakrishnamarketing.com or +91 98250 12345 so we can personally resolve this for you.`;
+        return `Dear ${name}, we sincerely apologize for failing to meet your expectations during your visit. Please contact our team directly so we can personally resolve this for you. — ${businessName}`;
       case "apologetic":
       default:
-        return `Dear ${name}, we are deeply sorry to hear about your experience. This falls far below the standard of care and quality we strive to deliver at ${businessName}. We value your feedback and would like to personally address your concerns. Please reach out to our clinic director directly so we can make this right. — Management, ${businessName}`;
+        return `Dear ${name}, we are deeply sorry to hear about your experience. This falls far below the standard of quality we strive to deliver at ${businessName}. We value your feedback and would like to personally address your concerns. Please reach out to our management directly so we can make this right. — Management, ${businessName}`;
     }
   }
 }

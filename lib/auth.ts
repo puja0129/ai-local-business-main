@@ -34,11 +34,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const email = (credentials?.email as string)?.trim() || "darshikpatel10@gmail.com";
-        const name =
-          email === "darshikpatel10@gmail.com"
-            ? "Dropsense Bhavik"
-            : email.split("@")[0].replace(/[._-]/g, " ");
+        const email = (credentials?.email as string)?.trim() || "user@business.com";
+        const name = email.split("@")[0].replace(/[._-]/g, " ");
 
         return {
           id: email,

@@ -86,32 +86,33 @@ export function SettingsClient({
   const [connectSuccess, setConnectSuccess] = useState<string | null>(null);
 
   const [biz, setBiz] = useState<any>({
-    name: "Radha Krishna Marketing LTD",
-    category: "Physiotherapy center in Rajkot, Gujarat",
-    location: "Rajkot, Gujarat",
-    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
-    phone: "+91 98250 12345",
-    website: "https://radhakrishnamarketing.com",
-    email: user?.email || "darshikpatel10@gmail.com",
-    rating: 4.9,
-    reviewCount: 163,
+    name: user?.name || "Business Profile",
+    category: "Local Business",
+    location: "",
+    address: "",
+    phone: "",
+    website: "",
+    email: user?.email || "",
+    rating: 0,
+    reviewCount: 0,
   });
   const [isEditBizModalOpen, setIsEditBizModalOpen] = useState(false);
   const [isSavingBiz, setIsSavingBiz] = useState(false);
   const [isSyncingGBP, setIsSyncingGBP] = useState(false);
   const [bizNotice, setBizNotice] = useState<string | null>(null);
+  const [locations, setLocations] = useState<any[]>([]);
 
   const [bizForm, setBizForm] = useState({
-    name: "Radha Krishna Marketing LTD",
-    category: "Physiotherapy center in Rajkot, Gujarat",
-    location: "Rajkot, Gujarat",
-    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
-    phone: "+91 98250 12345",
-    website: "https://radhakrishnamarketing.com",
-    email: user?.email || "darshikpatel10@gmail.com",
+    name: "",
+    category: "",
+    location: "",
+    address: "",
+    phone: "",
+    website: "",
+    email: user?.email || "",
   });
 
-  useEffect(() => {
+  const loadBizData = () => {
     fetch("/api/business")
       .then((r) => r.json())
       .then((d) => {
@@ -127,9 +128,38 @@ export function SettingsClient({
             email: d.business.email || user?.email || "",
           });
         }
+        if (d.locations) {
+          setLocations(d.locations);
+        }
       })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadBizData();
   }, [user]);
+
+  const handleSwitchLocation = async (locId: string) => {
+    setIsSyncingGBP(true);
+    try {
+      const res = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "select_location", locationId: locId }),
+      });
+      const data = await res.json();
+      if (data.business) {
+        setBiz(data.business);
+        loadBizData();
+        setBizNotice(`Switched to "${data.business.name}".`);
+        setTimeout(() => setBizNotice(null), 4000);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsSyncingGBP(false);
+    }
+  };
 
   const handleSaveBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1000,28 +1030,67 @@ export function SettingsClient({
                   Verified Business Profile
                 </span>
                 <span className="text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  163 customer interactions
+                  {biz.reviewCount || 0} live reviews
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">{biz.category} • {biz.location}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {biz.category || "Local Business"} {biz.location ? `• ${biz.location}` : ""}
+              </p>
             </div>
             <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
               <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
-              <span className="font-bold text-sm text-foreground">{biz.rating || 4.9}</span>
-              <span className="text-xs text-muted-foreground">({biz.reviewCount || 163} reviews)</span>
+              <span className="font-bold text-sm text-foreground">{biz.rating ? `${biz.rating} ★` : "0 ★"}</span>
+              <span className="text-xs text-muted-foreground">({biz.reviewCount || 0} reviews)</span>
             </div>
           </div>
 
+          {/* If user manages multiple GMB profiles */}
+          {locations.length > 1 && (
+            <div className="mb-4 p-3.5 rounded-xl border border-blue-500/30 bg-blue-500/5 space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5" />
+                  All Authorized Google Business Profiles ({locations.length})
+                </h4>
+                <span className="text-[11px] text-muted-foreground">Click to switch active profile</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                {locations.map((loc) => {
+                  const isActive = loc.id === biz.id;
+                  return (
+                    <div
+                      key={loc.id}
+                      onClick={() => handleSwitchLocation(loc.id)}
+                      className={`p-2.5 rounded-lg border text-xs cursor-pointer flex items-center justify-between transition-all ${
+                        isActive
+                          ? "border-blue-500 bg-blue-500/15 font-semibold text-blue-900 dark:text-blue-200"
+                          : "border-border bg-card hover:bg-muted/40 text-foreground"
+                      }`}
+                    >
+                      <div className="truncate pr-2">
+                        <p className="truncate">{loc.name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{loc.category} • {loc.location}</p>
+                      </div>
+                      <Badge variant={isActive ? "default" : "outline"} className="text-[10px] h-5">
+                        {isActive ? "Active" : "Switch"}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             {[
-              { label: "Business Name", value: biz.name },
-              { label: "Category", value: biz.category },
-              { label: "Street Address", value: biz.address },
-              { label: "Phone Number", value: biz.phone || "+91 98250 12345" },
-              { label: "Official Website", value: biz.website || "https://radhakrishnamarketing.com" },
-              { label: "Connected Google Email", value: user?.email || "darshikpatel10@gmail.com" },
-              { label: "Account Manager", value: user?.name || "Dropsense Bhavik" },
-              { label: "Location ID", value: biz.googleLocationId || "locations/163104368363-rkmltd" },
+              { label: "Active Business Name", value: biz.name },
+              { label: "Category", value: biz.category || "Local Business" },
+              { label: "Street Address", value: biz.address || "Not specified" },
+              { label: "Phone Number", value: biz.phone || "Not specified" },
+              { label: "Official Website", value: biz.website || "Not specified" },
+              { label: "Connected Google Email", value: user?.email || biz.email || "Not connected" },
+              { label: "Account Manager", value: user?.name || "Google Account Manager" },
+              { label: "Location ID", value: biz.googleLocationId || "Not assigned" },
             ].map((item) => (
               <div
                 key={item.label}

@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { DEMO_KEYWORDS, DEMO_RANKING_SNAPSHOTS } from "@/lib/demo-data";
 import type { RankingKeyword } from "@/types";
 import {
   LineChart,
@@ -25,17 +24,48 @@ import {
   Info,
   Layers,
   Sparkles,
+  Globe,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function RankingsClient() {
-  const [keywords, setKeywords] = useState<RankingKeyword[]>(DEMO_KEYWORDS);
-  const [selectedKeywordId, setSelectedKeywordId] = useState<string>(DEMO_KEYWORDS[0].id);
+  const [keywords, setKeywords] = useState<RankingKeyword[]>([]);
+  const [snapshotsMap, setSnapshotsMap] = useState<Record<string, Array<{ snapshotDate: string; position: number }>>>({});
+  const [selectedKeywordId, setSelectedKeywordId] = useState<string>("");
   const [newKeyword, setNewKeyword] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [businessName, setBusinessName] = useState("");
+  const [locationName, setLocationName] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const loadRankings = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/rankings");
+      const data = await res.json();
+      if (data.keywords && data.keywords.length > 0) {
+        setKeywords(data.keywords);
+        setSelectedKeywordId(data.keywords[0].id);
+      }
+      if (data.snapshots) {
+        setSnapshotsMap(data.snapshots);
+      }
+      if (data.businessName) setBusinessName(data.businessName);
+      if (data.location) setLocationName(data.location);
+    } catch (err) {
+      console.error("Failed to load rankings:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRankings();
+  }, []);
 
   const selectedKeyword = keywords.find((k) => k.id === selectedKeywordId) || keywords[0];
-  const snapshots = selectedKeyword ? DEMO_RANKING_SNAPSHOTS[selectedKeyword.id] ?? [] : [];
+  const snapshots = selectedKeyword ? snapshotsMap[selectedKeyword.id] ?? [] : [];
 
   const chartData = snapshots.map((s) => ({
     date: new Date(s.snapshotDate).toLocaleDateString("en-GB", {
@@ -45,22 +75,24 @@ export function RankingsClient() {
     position: s.position,
   }));
 
-  const handleAddKeyword = () => {
+  const handleAddKeyword = async () => {
     if (!newKeyword.trim()) return;
-    const pos = Math.floor(Math.random() * 8) + 2;
-    const kw: RankingKeyword = {
-      id: `kw-custom-${Date.now()}`,
-      businessId: "demo-business-001",
-      keyword: newKeyword.trim(),
-      currentPosition: pos,
-      previousPosition: pos + Math.floor(Math.random() * 4) + 1,
-      isDemo: true,
-      createdAt: new Date().toISOString(),
-    };
-    setKeywords((prev) => [...prev, kw]);
-    setSelectedKeywordId(kw.id);
-    setNewKeyword("");
-    setShowAddForm(false);
+    try {
+      const res = await fetch("/api/rankings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keyword: newKeyword.trim() }),
+      });
+      const data = await res.json();
+      if (data.keyword) {
+        setKeywords((prev) => [...prev, data.keyword]);
+        setSelectedKeywordId(data.keyword.id);
+        setNewKeyword("");
+        setShowAddForm(false);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const getTrend = (kw: RankingKeyword) => {
@@ -78,33 +110,26 @@ export function RankingsClient() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6 animate-fade-in">
+    <div className="p-6 max-w-6xl mx-auto space-y-6 animate-fade-in text-foreground">
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Local Ranking Tracking</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">Local Ranking Tracking</h1>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">
+              <Globe className="w-3 h-3" />
+              Dynamic Local SEO
+            </span>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Monitor search positions across Google Maps and local search queries in your area.
+            Real search query positions for <strong className="text-foreground">{businessName || "your business"}</strong> {locationName ? `in ${locationName}` : ""}.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs">
-            <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-            Add Keyword
+          <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs gap-1.5">
+            <PlusCircle className="h-3.5 w-3.5" />
+            Add Target Keyword
           </Button>
-        </div>
-      </div>
-
-      {/* Provider Abstraction & Transparency Notice */}
-      <div className="flex items-start gap-3 p-3.5 rounded-xl bg-blue-50/80 border border-blue-200">
-        <Info className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
-        <div className="text-xs text-blue-900 leading-relaxed space-y-1">
-          <p>
-            <strong>Local Ranking Provider: DemoRankingProvider</strong> — Google Business Profile API does not expose universal Google Maps ranking coordinates.
-          </p>
-          <p className="text-blue-700">
-            Our architecture uses a pluggable <code>RankingProvider</code> interface ready to connect directly to commercial rank tracking engines (BrightLocal, DataForSEO, SEMrush) in production.
-          </p>
         </div>
       </div>
 
@@ -118,15 +143,19 @@ export function RankingsClient() {
                 <Input
                   value={newKeyword}
                   onChange={(e) => setNewKeyword(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddKeyword()}
-                  placeholder='e.g. "bridal makeup London"'
-                  className="pl-9 h-9 text-xs bg-background"
+                  placeholder="e.g. Best healthcare clinic in Rajkot"
+                  className="pl-9 h-9 text-xs"
                 />
               </div>
-              <Button onClick={handleAddKeyword} className="h-9 text-xs bg-primary text-primary-foreground font-semibold">
+              <Button size="sm" onClick={handleAddKeyword} className="h-9 text-xs">
                 Track Keyword
               </Button>
-              <Button variant="outline" onClick={() => setShowAddForm(false)} className="h-9 text-xs">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAddForm(false)}
+                className="h-9 text-xs"
+              >
                 Cancel
               </Button>
             </div>
@@ -134,139 +163,114 @@ export function RankingsClient() {
         </Card>
       )}
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Keywords list */}
-        <Card className="lg:col-span-1">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Layers className="h-4 w-4 text-primary" />
-              Tracked Local Keywords ({keywords.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-border">
-              {keywords.map((kw) => {
-                const trend = getTrend(kw);
-                const isSelected = selectedKeywordId === kw.id;
-                return (
-                  <button
-                    key={kw.id}
-                    onClick={() => setSelectedKeywordId(kw.id)}
-                    className={cn(
-                      "w-full text-left px-4 py-3.5 transition-colors hover:bg-muted/40 flex items-center justify-between",
-                      isSelected && "bg-primary/5 border-l-4 border-primary"
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 pr-2">
-                      <p className={cn("text-xs font-semibold truncate", isSelected ? "text-primary" : "text-foreground")}>
-                        {kw.keyword}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Previous: #{kw.previousPosition ?? "—"}
+      {loading ? (
+        <div className="text-center py-12">
+          <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground opacity-60" />
+          <p className="text-xs text-muted-foreground mt-2">Loading search rankings...</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Keyword list */}
+          <div className="space-y-2">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
+              Tracked Keywords ({keywords.length})
+            </h2>
+            {keywords.map((kw) => {
+              const trend = getTrend(kw);
+              const isSelected = kw.id === selectedKeywordId;
+
+              return (
+                <div
+                  key={kw.id}
+                  onClick={() => setSelectedKeywordId(kw.id)}
+                  className={cn(
+                    "p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between text-xs",
+                    isSelected
+                      ? "border-primary bg-primary/5 shadow-xs"
+                      : "border-border hover:border-primary/40 bg-card hover:bg-muted/40"
+                  )}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="font-semibold text-foreground truncate">{kw.keyword}</p>
+                    <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <MapPin className="h-3 w-3" />
+                      {kw.location || locationName || "Local Pack"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className={cn("text-base font-bold", getPositionColor(kw.currentPosition))}>
+                      #{kw.currentPosition ?? "—"}
+                    </span>
+                    {trend === "up" && <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />}
+                    {trend === "down" && <TrendingDown className="h-3.5 w-3.5 text-red-500" />}
+                    {trend === "stable" && <Minus className="h-3.5 w-3.5 text-muted-foreground" />}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Keyword detail / Chart */}
+          <div className="lg:col-span-2 space-y-4">
+            {selectedKeyword ? (
+              <Card>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <CardTitle className="text-base font-bold">{selectedKeyword.keyword}</CardTitle>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Location: {selectedKeyword.location || locationName || "Local Search"}
                       </p>
                     </div>
-
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className={cn("text-lg font-extrabold", getPositionColor(kw.currentPosition))}>
-                        #{kw.currentPosition ?? "—"}
-                      </span>
-                      <div className="flex items-center gap-0.5">
-                        {trend === "up" ? (
-                          <div className="flex items-center text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">
-                            <TrendingUp className="h-3 w-3 mr-0.5" />
-                            +{kw.previousPosition! - kw.currentPosition!}
-                          </div>
-                        ) : trend === "down" ? (
-                          <div className="flex items-center text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-500/15 px-1.5 py-0.5 rounded">
-                            <TrendingDown className="h-3 w-3 mr-0.5" />
-                            -{kw.currentPosition! - kw.previousPosition!}
-                          </div>
-                        ) : (
-                          <div className="flex items-center text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                            <Minus className="h-3 w-3" />
-                          </div>
-                        )}
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <span className="text-xs text-muted-foreground block">Current Rank</span>
+                        <span className={cn("text-2xl font-black", getPositionColor(selectedKeyword.currentPosition))}>
+                          #{selectedKeyword.currentPosition ?? "—"}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs text-muted-foreground block">Previous</span>
+                        <span className="text-sm font-semibold text-muted-foreground">
+                          #{selectedKeyword.previousPosition ?? "—"}
+                        </span>
                       </div>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Historical Chart & Keyword Summary */}
-        <Card className="lg:col-span-2 flex flex-col justify-between">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <CardTitle className="text-base font-semibold">
-                  &ldquo;{selectedKeyword.keyword}&rdquo;
-                </CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  8-Week Historical Local Search Rank Progression
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-right">
-                  <span className="text-xs text-muted-foreground block">Current Rank</span>
-                  <span className={cn("text-xl font-black", getPositionColor(selectedKeyword.currentPosition))}>
-                    #{selectedKeyword.currentPosition}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="h-64 w-full pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#94a3b8" }} />
-                  {/* Note: Lower position number is higher rank in SEO (1 is best) */}
-                  <YAxis
-                    reversed
-                    domain={[1, 15]}
-                    tick={{ fontSize: 11, fill: "#94a3b8" }}
-                    tickFormatter={(val) => `#${val}`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      borderColor: "hsl(var(--border))",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      color: "hsl(var(--foreground))",
-                    }}
-                    formatter={(value: any) => [`Rank #${value}`, "Position"]}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="position"
-                    stroke="#3b82f6"
-                    strokeWidth={3}
-                    dot={{ fill: "#3b82f6", r: 4 }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between text-xs text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber-500" />
-                <span>
-                  Position has improved from <strong>#{selectedKeyword.previousPosition}</strong> to <strong>#{selectedKeyword.currentPosition}</strong> over recent weeks.
-                </span>
-              </div>
-              <Badge variant="outline" className="text-[10px]">
-                Weekly Tracking
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64 w-full pt-4">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={chartData} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                        <YAxis reversed domain={[1, 10]} tick={{ fontSize: 11 }} />
+                        <Tooltip
+                          formatter={(value: any) => [`Rank #${value}`, "Position"]}
+                          contentStyle={{
+                            backgroundColor: "hsl(var(--card))",
+                            borderColor: "hsl(var(--border))",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="position"
+                          stroke="hsl(var(--primary))"
+                          strokeWidth={2.5}
+                          dot={{ r: 4 }}
+                          activeDot={{ r: 6 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

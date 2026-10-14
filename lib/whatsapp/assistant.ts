@@ -27,11 +27,11 @@ type AssistantRequest = Pick<
 export function createWhatsAppAssistantReply(input: AssistantRequest) {
   const business = getStoredBusiness();
   return processWhatsAppQuery({
-    businessName: business.name || "Radha Krishna Marketing LTD",
-    businessCategory: business.category || "Physiotherapy center",
-    location: business.location || "Rajkot, Gujarat",
-    phone: business.phone || "+91 98250 12345",
-    openingHours: "Mon - Sat: 9:00 AM - 8:00 PM | Sun: 10:00 AM - 1:00 PM",
+    businessName: business.name || "Our Business",
+    businessCategory: business.category || "Local Business",
+    location: business.location || "",
+    phone: business.phone || "",
+    openingHours: "Mon - Sat: 9:00 AM - 6:00 PM",
     services: WHATSAPP_PHYSIO_SERVICES,
     customerName: input.customerName,
     incomingMessage: input.incomingMessage,
