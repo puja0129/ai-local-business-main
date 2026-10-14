@@ -190,7 +190,49 @@
           }
         ]
       },
-      "media": {},
+      "media": {
+        "loc-163104368363-rkmltd": [
+          {
+            "id": "media-d01",
+            "businessId": "loc-163104368363-rkmltd",
+            "fileName": "Office Exterior - Nakshatra 9 Rajkot",
+            "fileUrl": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 245000,
+            "status": "published",
+            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d01",
+            "isDemo": false,
+            "createdAt": "2026-03-10T10:00:00Z"
+          },
+          {
+            "id": "media-d02",
+            "businessId": "loc-163104368363-rkmltd",
+            "fileName": "Consulting Conference Room",
+            "fileUrl": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=800&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 310000,
+            "status": "published",
+            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d02",
+            "isDemo": false,
+            "createdAt": "2026-03-12T14:30:00Z"
+          },
+          {
+            "id": "media-d03",
+            "businessId": "loc-163104368363-rkmltd",
+            "fileName": "Client Strategy Session",
+            "fileUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 198000,
+            "status": "published",
+            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d03",
+            "isDemo": false,
+            "createdAt": "2026-03-15T11:00:00Z"
+          }
+        ]
+      },
       "lastSyncedAt": "2026-10-14T07:02:04.003Z"
     }
   }

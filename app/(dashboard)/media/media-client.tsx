@@ -51,8 +51,8 @@ export function MediaClient() {
   const [userEmail, setUserEmail] = useState("");
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [business, setBusiness] = useState<{ id?: string; name: string; category: string; location: string }>({
-    name: "My Business",
-    category: "Local Business",
+    name: "Connecting to Google...",
+    category: "Google Business Profile",
     location: "",
   });
   const [loading, setLoading] = useState(true);

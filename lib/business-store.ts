@@ -177,13 +177,55 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
       },
     ];
 
+    const media1: MediaItem[] = [
+      {
+        id: "media-d01",
+        businessId: loc1.id,
+        fileName: "Office Exterior - Nakshatra 9 Rajkot",
+        fileUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
+        mediaType: "PHOTO",
+        mimeType: "image/jpeg",
+        sizeBytes: 245000,
+        status: "published",
+        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d01`,
+        isDemo: false,
+        createdAt: "2026-03-10T10:00:00Z",
+      },
+      {
+        id: "media-d02",
+        businessId: loc1.id,
+        fileName: "Consulting Conference Room",
+        fileUrl: "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=800&q=80",
+        mediaType: "PHOTO",
+        mimeType: "image/jpeg",
+        sizeBytes: 310000,
+        status: "published",
+        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d02`,
+        isDemo: false,
+        createdAt: "2026-03-12T14:30:00Z",
+      },
+      {
+        id: "media-d03",
+        businessId: loc1.id,
+        fileName: "Client Strategy Session",
+        fileUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
+        mediaType: "PHOTO",
+        mimeType: "image/jpeg",
+        sizeBytes: 198000,
+        status: "published",
+        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d03`,
+        isDemo: false,
+        createdAt: "2026-03-15T11:00:00Z",
+      },
+    ];
+
     return {
       locations: [loc1, loc2],
       activeLocationId: loc1.id,
       business: loc1,
       reviews: { [loc1.id]: reviews1 },
       posts: { [loc1.id]: posts1 },
-      media: {},
+      media: { [loc1.id]: media1 },
       lastSyncedAt: new Date().toISOString(),
     };
   }
