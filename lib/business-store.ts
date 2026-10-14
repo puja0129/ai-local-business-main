@@ -62,12 +62,12 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
     const loc1: Business = {
       id: "loc-163104368363-rkmltd",
       userId: "darshikpatel10@gmail.com",
-      name: "Radhe Krishna Marketing Agency",
+      name: "Radha Krishna Marketing LTD",
       category: "Marketing Agency",
       location: "Rajkot, Gujarat",
       address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
       phone: "+91 98250 12345",
-      website: "https://radhekrishnamarketing.com",
+      website: "https://radhakrishnamarketing.com",
       email: "darshikpatel10@gmail.com",
       description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
       googleLocationId: "locations/163104368363-rkmltd",
@@ -77,26 +77,6 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
       photoCount: 38,
       isDemo: false,
       createdAt: "2024-01-15T10:00:00Z",
-    };
-
-    const loc2: Business = {
-      id: "loc-163104368363-physio",
-      userId: "darshikpatel10@gmail.com",
-      name: "Radhe Krishna Healthcare & Physiotherapy",
-      category: "Physiotherapy Center",
-      location: "Rajkot, Gujarat",
-      address: "311 Nakshatra 9, MG Rd, Rajkot, Gujarat 360001",
-      phone: "+91 98250 12345",
-      website: "https://radhekrishnamarketing.com/clinic",
-      email: "darshikpatel10@gmail.com",
-      description: "Specialized rehabilitation, electrotherapy, cervical and back pain relief in Rajkot.",
-      googleLocationId: "locations/163104368363-physio",
-      googleAccountId: "accounts/163104368363",
-      rating: 4.8,
-      reviewCount: 84,
-      photoCount: 22,
-      isDemo: false,
-      createdAt: "2024-02-01T10:00:00Z",
     };
 
     const reviews1: Review[] = [
@@ -153,7 +133,7 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
         title: "Free Digital Growth & Local SEO Audit in Rajkot",
         body: "Want to rank #1 on Google Search and Maps in Rajkot? Visit our office at 311 Nakshatra 9, MG Rd this week for a comprehensive local business audit!",
         ctaType: "BOOK",
-        ctaUrl: "https://radhekrishnamarketing.com/book",
+        ctaUrl: "https://radhakrishnamarketing.com/book",
         imageUrl: null,
         status: "published",
         publishedAt: "2026-04-01T09:00:00Z",
@@ -168,7 +148,7 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
         title: "New Omnichannel WhatsApp & GBP Automation Services",
         body: "We are thrilled to launch automated AI reply and WhatsApp CRM integrations for businesses across Gujarat. Connect with our team today!",
         ctaType: "LEARN_MORE",
-        ctaUrl: "https://radhekrishnamarketing.com/services",
+        ctaUrl: "https://radhakrishnamarketing.com/services",
         imageUrl: null,
         status: "published",
         publishedAt: "2026-03-25T10:00:00Z",
@@ -220,7 +200,7 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
     ];
 
     return {
-      locations: [loc1, loc2],
+      locations: [loc1],
       activeLocationId: loc1.id,
       business: loc1,
       reviews: { [loc1.id]: reviews1 },
@@ -329,9 +309,8 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
     saveMultiStore(store);
   } else if (
     key === "darshikpatel10@gmail.com" &&
-    (store.businesses[key].locations.length === 0 ||
-      store.businesses[key].business.name.includes("Dropsense") ||
-      store.businesses[key].business.name === "User")
+    (store.businesses[key].locations.length !== 1 ||
+      (store.businesses[key].business.name as string) !== "Radha Krishna Marketing LTD")
   ) {
     store.businesses[key] = getInitialDataForAccount(key, userName);
     saveMultiStore(store);
