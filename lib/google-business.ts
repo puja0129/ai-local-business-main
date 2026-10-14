@@ -159,6 +159,7 @@ export async function listAccounts(accessToken: string): Promise<GBPAccount[]> {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!response.ok) {
@@ -195,6 +196,7 @@ export async function listLocations(
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
+    signal: AbortSignal.timeout(5000),
   });
 
   // If specific account returned error or empty, try wildcard fallback
@@ -205,6 +207,7 @@ export async function listLocations(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(5000),
     });
   }
 
@@ -361,6 +364,7 @@ export async function listReviews(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(5000),
     }
   );
 
@@ -404,6 +408,7 @@ export async function replyToReview(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ comment: replyText }),
+      signal: AbortSignal.timeout(5000),
     }
   );
 
@@ -436,6 +441,7 @@ export async function listMedia(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(5000),
     }
   );
 
@@ -477,6 +483,7 @@ export async function createMedia(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(mediaData),
+      signal: AbortSignal.timeout(6000),
     }
   );
 
@@ -511,6 +518,7 @@ export async function listLocalPosts(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(5000),
     }
   );
 
@@ -562,6 +570,7 @@ export async function createLocalPost(
         languageCode: "en",
         ...post,
       }),
+      signal: AbortSignal.timeout(6000),
     }
   );
 

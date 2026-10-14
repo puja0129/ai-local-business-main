@@ -12,15 +12,6 @@ export async function GET() {
     const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
 
-    // Trigger sync if Google OAuth token is available
-    if (accessToken && isGBPConfigured()) {
-      try {
-        await syncWithGBP(accessToken, userEmail, userName);
-      } catch (gbpErr) {
-        console.warn("[API Reviews] Live GBP reviews sync notice:", gbpErr);
-      }
-    }
-
     const business = getStoredBusiness(userEmail);
     const storedReviews = getStoredReviews(userEmail);
 

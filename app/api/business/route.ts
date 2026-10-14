@@ -11,24 +11,29 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
     const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
 
-    // If active Google access token is present, attempt live GBP sync
-    if (accessToken && isGBPConfigured()) {
+    const { searchParams } = new URL(request.url);
+    const forceSync = searchParams.get("sync") === "true";
+
+    let locations = getStoredLocations(userEmail);
+
+    // Only attempt live GBP sync if explicitly requested or if user has no locations yet
+    if ((forceSync || locations.length === 0) && accessToken && isGBPConfigured()) {
       try {
         await syncWithGBP(accessToken, userEmail, userName);
+        locations = getStoredLocations(userEmail);
       } catch (gbpErr) {
         console.warn("[API Business] Live GBP sync warning:", gbpErr);
       }
     }
 
     const business = getStoredBusiness(userEmail);
-    const locations = getStoredLocations(userEmail);
 
     // Attach active session owner if available
     if (userEmail && business) {
