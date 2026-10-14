@@ -364,7 +364,7 @@ export async function listReviews(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(10000),
     }
   );
 

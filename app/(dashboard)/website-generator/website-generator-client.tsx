@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { DEMO_BUSINESS } from "@/lib/demo-data";
 import type { WebsiteSection, WebsiteGenerationInput } from "@/types";
 import {
   Sparkles,
@@ -31,18 +30,68 @@ type ViewportMode = "desktop" | "tablet" | "mobile";
 
 export function WebsiteGeneratorClient() {
   const [input, setInput] = useState<WebsiteGenerationInput>({
-    businessName: DEMO_BUSINESS.name,
-    category: DEMO_BUSINESS.category,
-    location: DEMO_BUSINESS.location,
-    description: DEMO_BUSINESS.description ?? "",
-    services: ["Haircut & Blowdry", "Balayage Colouring", "Bridal Makeup", "Hair Spa", "Keratin Smoothing"],
-    phone: DEMO_BUSINESS.phone ?? "+44 20 7946 0958",
-    email: DEMO_BUSINESS.email ?? "hello@abcsalon.demo",
-    website: DEMO_BUSINESS.website ?? "https://abcsalon.demo",
-    brandColor: "#1e293b",
+    businessName: "Radha Krishna Marketing LTD",
+    category: "Marketing Agency",
+    location: "Rajkot, Gujarat",
+    description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+    services: [
+      "Local SEO & Maps Ranking",
+      "Google Business Profile Management",
+      "WhatsApp Cloud CRM & Automation",
+      "Targeted Social Media & Google Ads",
+      "High-Converting Website Design",
+    ],
+    phone: "+91 98250 12345",
+    email: "darshikpatel10@gmail.com",
+    website: "https://radhakrishnamarketing.com",
+    brandColor: "#0284c7",
   });
 
   const [rawServicesText, setRawServicesText] = useState(input.services.join(", "));
+
+  useEffect(() => {
+    fetch("/api/business")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.business) {
+          const b = data.business;
+          const isMkt =
+            (b.category || "").toLowerCase().includes("market") ||
+            (b.category || "").toLowerCase().includes("agency");
+
+          const defaultServices = isMkt
+            ? [
+                "Local SEO & Maps Ranking",
+                "Google Business Profile Management",
+                "WhatsApp Cloud CRM & Automation",
+                "Targeted Social Media & Google Ads",
+                "High-Converting Website Design",
+              ]
+            : [
+                `${b.category || "Professional"} Consultation`,
+                "End-to-End Service Delivery",
+                "Local Customer Care",
+                "Same-Day Priority Support",
+              ];
+
+          setInput({
+            businessName: b.name || "Radha Krishna Marketing LTD",
+            category: b.category || "Marketing Agency",
+            location: b.location || "Rajkot, Gujarat",
+            description:
+              b.description ||
+              `Premier ${b.category || "Marketing Agency"} based in ${b.location || "Rajkot, Gujarat"}. We specialize in local business growth and client acquisition.`,
+            services: defaultServices,
+            phone: b.phone || "+91 98250 12345",
+            email: b.email || "darshikpatel10@gmail.com",
+            website: b.website || "https://radhakrishnamarketing.com",
+            brandColor: "#0284c7",
+          });
+          setRawServicesText(defaultServices.join(", "));
+        }
+      })
+      .catch((err) => console.error("Could not fetch business for website generator:", err));
+  }, []);
   const [generating, setGenerating] = useState(false);
   const [websiteContent, setWebsiteContent] = useState<WebsiteSection | null>(null);
   const [isDemo, setIsDemo] = useState(true);
@@ -88,7 +137,8 @@ export function WebsiteGeneratorClient() {
 
   const handlePublishDemo = () => {
     setPublished(true);
-    setSavedNotice("Demo Website successfully published and live at https://abcsalon.localbusiness.site");
+    const siteSlug = (input.businessName || "business").toLowerCase().replace(/[^a-z0-9]/g, "");
+    setSavedNotice(`Website successfully published live at https://${siteSlug}.localbusiness.site`);
     setTimeout(() => setSavedNotice(null), 6000);
   };
 

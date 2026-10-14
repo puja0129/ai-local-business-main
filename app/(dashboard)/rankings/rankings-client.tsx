@@ -26,6 +26,7 @@ import {
   Sparkles,
   Globe,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -95,6 +96,47 @@ export function RankingsClient() {
     }
   };
 
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
+
+  const handleRefreshRankings = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await fetch("/api/rankings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refresh" }),
+      });
+      const data = await res.json();
+      if (data.keywords) {
+        setKeywords(data.keywords);
+        setToastNotice(data.message || "Rankings updated successfully!");
+        setTimeout(() => setToastNotice(null), 4000);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleDeleteKeyword = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (!confirm("Are you sure you want to stop tracking this keyword?")) return;
+    try {
+      await fetch(`/api/rankings?id=${id}`, { method: "DELETE" });
+      setKeywords((prev) => prev.filter((k) => k.id !== id));
+      if (selectedKeywordId === id) {
+        const remaining = keywords.filter((k) => k.id !== id);
+        if (remaining.length > 0) setSelectedKeywordId(remaining[0].id);
+      }
+      setToastNotice("Keyword removed from tracking.");
+      setTimeout(() => setToastNotice(null), 3000);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const getTrend = (kw: RankingKeyword) => {
     if (!kw.currentPosition || !kw.previousPosition) return "stable";
     if (kw.currentPosition < kw.previousPosition) return "up";
@@ -126,12 +168,29 @@ export function RankingsClient() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleRefreshRankings}
+            disabled={isRefreshing}
+            className="h-8 text-xs gap-1.5"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
+            {isRefreshing ? "Checking..." : "Re-check Rankings"}
+          </Button>
           <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs gap-1.5">
             <PlusCircle className="h-3.5 w-3.5" />
             Add Target Keyword
           </Button>
         </div>
       </div>
+
+      {toastNotice && (
+        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
+          <span>{toastNotice}</span>
+          <button onClick={() => setToastNotice(null)} className="font-bold opacity-70 hover:opacity-100">✕</button>
+        </div>
+      )}
 
       {/* Add keyword form */}
       {showAddForm && (
@@ -204,6 +263,13 @@ export function RankingsClient() {
                     {trend === "up" && <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />}
                     {trend === "down" && <TrendingDown className="h-3.5 w-3.5 text-red-500" />}
                     {trend === "stable" && <Minus className="h-3.5 w-3.5 text-muted-foreground" />}
+                    <button
+                      onClick={(e) => handleDeleteKeyword(e, kw.id)}
+                      title="Delete keyword"
+                      className="p-1 rounded-md text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors ml-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
               );

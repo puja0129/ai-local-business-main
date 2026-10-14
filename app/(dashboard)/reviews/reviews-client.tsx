@@ -13,6 +13,7 @@ import {
   Zap,
   ExternalLink,
   Building2,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -28,11 +29,11 @@ export function ReviewsClient() {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [businessInfo, setBusinessInfo] = useState({
-    id: "",
-    name: "Connecting to Google...",
-    category: "Local Business",
+    id: "loc-163104368363-rkmltd",
+    name: "Radha Krishna Marketing LTD",
+    category: "Marketing Agency",
     googleReviewUri: "",
-    email: "",
+    email: "darshikpatel10@gmail.com",
   });
 
   const fetchRealReviews = async () => {
@@ -206,7 +207,7 @@ export function ReviewsClient() {
       )}
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl border border-border bg-card shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Total Google Reviews</p>
@@ -214,6 +215,16 @@ export function ReviewsClient() {
           </div>
           <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
             <MessageSquare className="h-4 w-4" />
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 shadow-xs flex items-center justify-between">
+          <div>
+            <p className="text-xs text-indigo-700 dark:text-indigo-400 font-medium">Customer Interactions</p>
+            <p className="text-xl font-bold text-indigo-900 dark:text-indigo-200 mt-0.5">163</p>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 flex items-center justify-center">
+            <Users className="h-4 w-4" />
           </div>
         </div>
 

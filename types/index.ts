@@ -32,6 +32,7 @@ export interface Business {
   rating: number;
   reviewCount: number;
   photoCount: number;
+  customerInteractions?: number;
   isDemo: boolean;
   createdAt: string;
 }

@@ -1029,19 +1029,31 @@ export function SettingsClient({
                 <span className="text-[10px] font-semibold bg-blue-600/15 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-600/30">
                   Verified Business Profile
                 </span>
-                <span className="text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  {biz.reviewCount || 0} live reviews
-                </span>
+                {biz.reviewCount && biz.reviewCount > 0 ? (
+                  <span className="text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                    {biz.reviewCount} live reviews
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-400 px-2 py-0.5 rounded-full border border-sky-500/30">
+                    New Profile · 0 reviews
+                  </span>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {biz.category || "Local Business"} {biz.location ? `• ${biz.location}` : ""}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
-              <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
-              <span className="font-bold text-sm text-foreground">{biz.rating ? `${biz.rating} ★` : "0 ★"}</span>
-              <span className="text-xs text-muted-foreground">({biz.reviewCount || 0} reviews)</span>
-            </div>
+            {biz.reviewCount && biz.reviewCount > 0 ? (
+              <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
+                <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                <span className="font-bold text-sm text-foreground">{biz.rating ? `${biz.rating} ★` : "0 ★"}</span>
+                <span className="text-xs text-muted-foreground">({biz.reviewCount} reviews)</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg text-xs font-medium text-sky-700 dark:text-sky-300">
+                New Profile · No reviews yet
+              </div>
+            )}
           </div>
 
           {/* If user manages multiple GMB profiles */}

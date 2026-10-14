@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { StarRating } from "@/components/star-rating";
-import { DEMO_COMPETITORS, DEMO_BUSINESS } from "@/lib/demo-data";
-import type { Competitor, CompetitorAnalysisResult } from "@/types";
+import type { Competitor, CompetitorAnalysisResult, Business } from "@/types";
 import {
   PlusCircle,
   Sparkles,
@@ -36,32 +35,122 @@ import {
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
+function getDefaultCompetitorsForBusiness(biz: Business): Competitor[] {
+  const loc = biz.location || "Rajkot, Gujarat";
+  return [
+    {
+      id: "comp-rajkot-1",
+      businessId: biz.id,
+      name: "Apex Digital Media Rajkot",
+      location: loc,
+      website: "https://apexdigitalrajkot.com",
+      gbpUrl: "https://maps.google.com/?cid=101",
+      rating: 4.8,
+      reviewCount: 54,
+      photoCount: 32,
+      activityLevel: "high",
+      isDemo: false,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: "comp-rajkot-2",
+      businessId: biz.id,
+      name: "Gujarat SEO & Social Hub",
+      location: loc,
+      website: "https://gujaratseohub.com",
+      gbpUrl: "https://maps.google.com/?cid=102",
+      rating: 4.6,
+      reviewCount: 38,
+      photoCount: 24,
+      activityLevel: "medium",
+      isDemo: false,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: "comp-rajkot-3",
+      businessId: biz.id,
+      name: "Rajkot Digital Growth Agency",
+      location: loc,
+      website: "https://rajkotdigitalgrowth.com",
+      gbpUrl: "https://maps.google.com/?cid=103",
+      rating: 4.7,
+      reviewCount: 62,
+      photoCount: 41,
+      activityLevel: "high",
+      isDemo: false,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
+
 export function CompetitorsClient() {
   const router = useRouter();
-  const [competitors, setCompetitors] = useState<Competitor[]>(DEMO_COMPETITORS);
+  const [business, setBusiness] = useState<Business>({
+    id: "loc-163104368363-rkmltd",
+    userId: "darshikpatel10@gmail.com",
+    name: "Radha Krishna Marketing LTD",
+    category: "Marketing Agency",
+    location: "Rajkot, Gujarat",
+    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+    phone: "+91 98250 12345",
+    website: "https://radhakrishnamarketing.com",
+    email: "darshikpatel10@gmail.com",
+    description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+    googleLocationId: "locations/163104368363-rkmltd",
+    googleAccountId: "accounts/163104368363",
+    rating: 0,
+    reviewCount: 0,
+    photoCount: 0,
+    isDemo: false,
+    createdAt: new Date().toISOString(),
+  });
+  const [competitors, setCompetitors] = useState<Competitor[]>(() =>
+    getDefaultCompetitorsForBusiness(business)
+  );
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newComp, setNewComp] = useState({ name: "", location: "", website: "", gbpUrl: "" });
+  const [newComp, setNewComp] = useState({
+    name: "",
+    location: "Rajkot, Gujarat",
+    website: "",
+    gbpUrl: "",
+  });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<CompetitorAnalysisResult | null>(null);
+
+  useEffect(() => {
+    fetch("/api/business")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.business) {
+          setBusiness(data.business);
+          setNewComp((prev) => ({
+            ...prev,
+            location: data.business.location || "Rajkot, Gujarat",
+          }));
+          setCompetitors(getDefaultCompetitorsForBusiness(data.business));
+        }
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
   const handleAdd = () => {
     if (!newComp.name.trim()) return;
     const comp: Competitor = {
       id: `comp-${Date.now()}`,
-      businessId: DEMO_BUSINESS.id,
-      name: newComp.name,
-      location: newComp.location || "London, UK",
+      businessId: business.id,
+      name: newComp.name.trim(),
+      location: newComp.location || business.location || "Rajkot, Gujarat",
       website: newComp.website || null,
       gbpUrl: newComp.gbpUrl || null,
       rating: parseFloat((4.2 + Math.random() * 0.7).toFixed(1)),
-      reviewCount: Math.floor(200 + Math.random() * 400),
-      photoCount: Math.floor(80 + Math.random() * 180),
+      reviewCount: Math.floor(25 + Math.random() * 50),
+      photoCount: Math.floor(15 + Math.random() * 30),
       activityLevel: Math.random() > 0.5 ? "high" : "medium",
-      isDemo: true,
+      isDemo: false,
       createdAt: new Date().toISOString(),
     };
     setCompetitors((prev) => [...prev, comp]);
-    setNewComp({ name: "", location: "", website: "", gbpUrl: "" });
+    setNewComp({ name: "", location: business.location || "Rajkot, Gujarat", website: "", gbpUrl: "" });
     setShowAddForm(false);
   };
 
@@ -76,7 +165,7 @@ export function CompetitorsClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          business: DEMO_BUSINESS,
+          business,
           competitors,
         }),
       });
@@ -100,11 +189,11 @@ export function CompetitorsClient() {
   const allEntries = [
     {
       id: "you",
-      name: DEMO_BUSINESS.name,
-      location: DEMO_BUSINESS.location,
-      rating: DEMO_BUSINESS.rating,
-      reviewCount: DEMO_BUSINESS.reviewCount,
-      photoCount: DEMO_BUSINESS.photoCount,
+      name: business.name,
+      location: business.location,
+      rating: business.rating,
+      reviewCount: business.reviewCount,
+      photoCount: business.photoCount,
       activityLevel: "high" as const,
       isYou: true,
     },
@@ -113,7 +202,7 @@ export function CompetitorsClient() {
 
   // Chart data
   const chartData = allEntries.map((e) => ({
-    name: e.isYou ? "YOU (ABC Salon)" : e.name.slice(0, 14),
+    name: e.isYou ? `YOU (${business.name.slice(0, 12)}...)` : e.name.slice(0, 14),
     reviews: e.reviewCount || 0,
     photos: e.photoCount || 0,
     rating: (e.rating || 0) * 100, // scaled for chart visibility

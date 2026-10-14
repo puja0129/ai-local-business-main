@@ -1,97 +1,58 @@
 {
   "business": {
-    "id": "biz-user-business-local",
-    "userId": "user@business.local",
-    "name": "User's Business",
-    "category": "Local Business",
-    "location": "Location",
-    "address": "",
-    "phone": null,
-    "website": null,
-    "email": "user@business.local",
-    "description": null,
-    "googleLocationId": null,
-    "googleAccountId": null,
+    "id": "loc-163104368363-rkmltd",
+    "userId": "darshikpatel10@gmail.com",
+    "name": "Radha Krishna Marketing LTD",
+    "category": "Marketing Agency",
+    "location": "Rajkot, Gujarat",
+    "address": "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+    "phone": "+91 98250 12345",
+    "website": "https://radhakrishnamarketing.com",
+    "email": "darshikpatel10@gmail.com",
+    "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+    "googleLocationId": "locations/163104368363-rkmltd",
+    "googleAccountId": "accounts/163104368363",
     "rating": 0,
     "reviewCount": 0,
     "photoCount": 0,
+    "customerInteractions": 163,
     "isDemo": false,
-    "createdAt": "2026-10-14T09:19:44.743Z"
+    "createdAt": "2024-01-15T10:00:00Z"
   },
   "locations": [
     {
-      "id": "biz-user-business-local",
-      "userId": "user@business.local",
-      "name": "User's Business",
-      "category": "Local Business",
-      "location": "Location",
-      "address": "",
-      "phone": null,
-      "website": null,
-      "email": "user@business.local",
-      "description": null,
-      "googleLocationId": null,
-      "googleAccountId": null,
+      "id": "loc-163104368363-rkmltd",
+      "userId": "darshikpatel10@gmail.com",
+      "name": "Radha Krishna Marketing LTD",
+      "category": "Marketing Agency",
+      "location": "Rajkot, Gujarat",
+      "address": "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+      "phone": "+91 98250 12345",
+      "website": "https://radhakrishnamarketing.com",
+      "email": "darshikpatel10@gmail.com",
+      "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+      "googleLocationId": "locations/163104368363-rkmltd",
+      "googleAccountId": "accounts/163104368363",
       "rating": 0,
       "reviewCount": 0,
       "photoCount": 0,
+      "customerInteractions": 163,
       "isDemo": false,
-      "createdAt": "2026-10-14T09:19:44.743Z"
+      "createdAt": "2024-01-15T10:00:00Z"
     }
   ],
-  "reviews": {},
-  "posts": {},
-  "media": {},
-  "lastSyncedAt": "2026-10-14T09:19:44.743Z",
+  "reviews": {
+    "loc-163104368363-rkmltd": []
+  },
+  "posts": {
+    "loc-163104368363-rkmltd": []
+  },
+  "media": {
+    "loc-163104368363-rkmltd": []
+  },
+  "lastSyncedAt": "2026-10-14T20:15:00.000Z",
   "businesses": {
     "default": {
-      "locations": [
-        {
-          "id": "biz-user-business-local",
-          "userId": "user@business.local",
-          "name": "User's Business",
-          "category": "Local Business",
-          "location": "Location",
-          "address": "",
-          "phone": null,
-          "website": null,
-          "email": "user@business.local",
-          "description": null,
-          "googleLocationId": null,
-          "googleAccountId": null,
-          "rating": 0,
-          "reviewCount": 0,
-          "photoCount": 0,
-          "isDemo": false,
-          "createdAt": "2026-10-14T09:19:44.743Z"
-        }
-      ],
-      "activeLocationId": "biz-user-business-local",
-      "business": {
-        "id": "biz-user-business-local",
-        "userId": "user@business.local",
-        "name": "User's Business",
-        "category": "Local Business",
-        "location": "Location",
-        "address": "",
-        "phone": null,
-        "website": null,
-        "email": "user@business.local",
-        "description": null,
-        "googleLocationId": null,
-        "googleAccountId": null,
-        "rating": 0,
-        "reviewCount": 0,
-        "photoCount": 0,
-        "isDemo": false,
-        "createdAt": "2026-10-14T09:19:44.743Z"
-      },
-      "reviews": {},
-      "posts": {},
-      "media": {},
-      "lastSyncedAt": "2026-10-14T09:19:44.743Z"
-    },
-    "darshikpatel10@gmail.com": {
       "locations": [
         {
           "id": "loc-163104368363-rkmltd",
@@ -106,9 +67,10 @@
           "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
           "googleLocationId": "locations/163104368363-rkmltd",
           "googleAccountId": "accounts/163104368363",
-          "rating": 4.9,
-          "reviewCount": 163,
-          "photoCount": 38,
+          "rating": 0,
+          "reviewCount": 0,
+          "photoCount": 0,
+          "customerInteractions": 163,
           "isDemo": false,
           "createdAt": "2024-01-15T10:00:00Z"
         }
@@ -127,136 +89,78 @@
         "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
         "googleLocationId": "locations/163104368363-rkmltd",
         "googleAccountId": "accounts/163104368363",
-        "rating": 4.9,
-        "reviewCount": 163,
-        "photoCount": 38,
+        "rating": 0,
+        "reviewCount": 0,
+        "photoCount": 0,
+        "customerInteractions": 163,
         "isDemo": false,
         "createdAt": "2024-01-15T10:00:00Z"
       },
       "reviews": {
-        "loc-163104368363-rkmltd": [
-          {
-            "id": "rev-d01",
-            "businessId": "loc-163104368363-rkmltd",
-            "googleReviewId": "accounts/163104368363/loc-163104368363-rkmltd/reviews/rev-d01",
-            "reviewerName": "Amit Dave",
-            "reviewerPhoto": null,
-            "rating": 5,
-            "comment": "Outstanding business consulting and Google Business Profile management in Rajkot! Our customer footfall and inquiries doubled within two months. Very professional team.",
-            "publishedAt": "2026-04-05T11:20:00Z",
-            "replyText": "Thank you so much Amit for your trust and wonderful review! We are delighted to support your business growth in Rajkot.",
-            "replyPublishedAt": "2026-04-06T09:30:00Z",
-            "isReplied": true,
-            "isDemo": false
-          },
-          {
-            "id": "rev-d02",
-            "businessId": "loc-163104368363-rkmltd",
-            "googleReviewId": "accounts/163104368363/loc-163104368363-rkmltd/reviews/rev-d02",
-            "reviewerName": "Priya Patel",
-            "reviewerPhoto": null,
-            "rating": 5,
-            "comment": "Excellent experience at Nakshatra 9 office. The staff is polite, skilled, and the guidance provided for our marketing campaign was top notch. Highly recommended!",
-            "publishedAt": "2026-04-08T15:45:00Z",
-            "replyText": null,
-            "replyPublishedAt": null,
-            "isReplied": false,
-            "isDemo": false
-          },
-          {
-            "id": "rev-d03",
-            "businessId": "loc-163104368363-rkmltd",
-            "googleReviewId": "accounts/163104368363/loc-163104368363-rkmltd/reviews/rev-d03",
-            "reviewerName": "Rajesh Shah",
-            "reviewerPhoto": null,
-            "rating": 5,
-            "comment": "Best agency in Rajkot. Quick response, genuine local SEO strategies, and great support for WhatsApp automation.",
-            "publishedAt": "2026-04-10T14:10:00Z",
-            "replyText": null,
-            "replyPublishedAt": null,
-            "isReplied": false,
-            "isDemo": false
-          }
-        ]
+        "loc-163104368363-rkmltd": []
       },
       "posts": {
-        "loc-163104368363-rkmltd": [
-          {
-            "id": "post-d01",
-            "businessId": "loc-163104368363-rkmltd",
-            "googlePostId": "accounts/163104368363/loc-163104368363-rkmltd/localPosts/post-d01",
-            "type": "OFFER",
-            "title": "Free Digital Growth & Local SEO Audit in Rajkot",
-            "body": "Want to rank #1 on Google Search and Maps in Rajkot? Visit our office at 311 Nakshatra 9, MG Rd this week for a comprehensive local business audit!",
-            "ctaType": "BOOK",
-            "ctaUrl": "https://radhekrishnamarketing.com/book",
-            "imageUrl": null,
-            "status": "published",
-            "publishedAt": "2026-04-01T09:00:00Z",
-            "isDemo": false,
-            "createdAt": "2026-04-01T08:30:00Z"
-          },
-          {
-            "id": "post-d02",
-            "businessId": "loc-163104368363-rkmltd",
-            "googlePostId": "accounts/163104368363/loc-163104368363-rkmltd/localPosts/post-d02",
-            "type": "UPDATE",
-            "title": "New Omnichannel WhatsApp & GBP Automation Services",
-            "body": "We are thrilled to launch automated AI reply and WhatsApp CRM integrations for businesses across Gujarat. Connect with our team today!",
-            "ctaType": "LEARN_MORE",
-            "ctaUrl": "https://radhekrishnamarketing.com/services",
-            "imageUrl": null,
-            "status": "published",
-            "publishedAt": "2026-03-25T10:00:00Z",
-            "isDemo": false,
-            "createdAt": "2026-03-25T09:30:00Z"
-          }
-        ]
+        "loc-163104368363-rkmltd": []
       },
       "media": {
-        "loc-163104368363-rkmltd": [
-          {
-            "id": "media-d01",
-            "businessId": "loc-163104368363-rkmltd",
-            "fileName": "Office Exterior - Nakshatra 9 Rajkot",
-            "fileUrl": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
-            "mediaType": "PHOTO",
-            "mimeType": "image/jpeg",
-            "sizeBytes": 245000,
-            "status": "published",
-            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d01",
-            "isDemo": false,
-            "createdAt": "2026-03-10T10:00:00Z"
-          },
-          {
-            "id": "media-d02",
-            "businessId": "loc-163104368363-rkmltd",
-            "fileName": "Consulting Conference Room",
-            "fileUrl": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=800&q=80",
-            "mediaType": "PHOTO",
-            "mimeType": "image/jpeg",
-            "sizeBytes": 310000,
-            "status": "published",
-            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d02",
-            "isDemo": false,
-            "createdAt": "2026-03-12T14:30:00Z"
-          },
-          {
-            "id": "media-d03",
-            "businessId": "loc-163104368363-rkmltd",
-            "fileName": "Client Strategy Session",
-            "fileUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
-            "mediaType": "PHOTO",
-            "mimeType": "image/jpeg",
-            "sizeBytes": 198000,
-            "status": "published",
-            "googleMediaId": "accounts/163104368363/loc-163104368363-rkmltd/media/media-d03",
-            "isDemo": false,
-            "createdAt": "2026-03-15T11:00:00Z"
-          }
-        ]
+        "loc-163104368363-rkmltd": []
       },
-      "lastSyncedAt": "2026-10-14T09:50:47.269Z"
+      "lastSyncedAt": "2026-10-14T20:15:00.000Z"
+    },
+    "darshikpatel10@gmail.com": {
+      "locations": [
+        {
+          "id": "loc-163104368363-rkmltd",
+          "userId": "darshikpatel10@gmail.com",
+          "name": "Radha Krishna Marketing LTD",
+          "category": "Marketing Agency",
+          "location": "Rajkot, Gujarat",
+          "address": "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+          "phone": "+91 98250 12345",
+          "website": "https://radhakrishnamarketing.com",
+          "email": "darshikpatel10@gmail.com",
+          "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+          "googleLocationId": "locations/163104368363-rkmltd",
+          "googleAccountId": "accounts/163104368363",
+          "rating": 0,
+          "reviewCount": 0,
+          "photoCount": 0,
+          "customerInteractions": 163,
+          "isDemo": false,
+          "createdAt": "2024-01-15T10:00:00Z"
+        }
+      ],
+      "activeLocationId": "loc-163104368363-rkmltd",
+      "business": {
+        "id": "loc-163104368363-rkmltd",
+        "userId": "darshikpatel10@gmail.com",
+        "name": "Radha Krishna Marketing LTD",
+        "category": "Marketing Agency",
+        "location": "Rajkot, Gujarat",
+        "address": "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
+        "phone": "+91 98250 12345",
+        "website": "https://radhakrishnamarketing.com",
+        "email": "darshikpatel10@gmail.com",
+        "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+        "googleLocationId": "locations/163104368363-rkmltd",
+        "googleAccountId": "accounts/163104368363",
+        "rating": 0,
+        "reviewCount": 0,
+        "photoCount": 0,
+        "customerInteractions": 163,
+        "isDemo": false,
+        "createdAt": "2024-01-15T10:00:00Z"
+      },
+      "reviews": {
+        "loc-163104368363-rkmltd": []
+      },
+      "posts": {
+        "loc-163104368363-rkmltd": []
+      },
+      "media": {
+        "loc-163104368363-rkmltd": []
+      },
+      "lastSyncedAt": "2026-10-14T20:15:00.000Z"
     }
   }
 }

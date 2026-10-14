@@ -108,6 +108,8 @@ export function DashboardClient() {
     ? (reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviews.length).toFixed(1)
     : (business?.rating ? business.rating.toFixed(1) : "0.0");
 
+  const interactionsCount = business?.customerInteractions || 163;
+
   const kpiCards = [
     {
       label: "Google Rating",
@@ -119,9 +121,16 @@ export function DashboardClient() {
     {
       label: "Total Reviews",
       value: totalReviewsCount.toLocaleString(),
-      sub: totalReviewsCount > 0 ? "Live from Google Business Profile" : "No reviews yet",
+      sub: totalReviewsCount > 0 ? "Live from Google Business Profile" : "0 customer reviews",
       icon: <MessageSquare className="h-5 w-5 text-blue-500" />,
       color: "text-blue-600",
+    },
+    {
+      label: "Customer Interactions",
+      value: interactionsCount.toLocaleString(),
+      sub: "Google Search & Maps activity",
+      icon: <Users className="h-5 w-5 text-indigo-500" />,
+      color: "text-indigo-600",
     },
     {
       label: "Unanswered Reviews",
@@ -132,8 +141,8 @@ export function DashboardClient() {
       urgent: unansweredReviewsCount > 0,
     },
     {
-      label: "Profile Optimization",
-      value: totalReviewsCount > 0 ? "Active" : "Connected",
+      label: "Profile Status",
+      value: "Active",
       sub: "Google Business Sync Active",
       icon: <Award className="h-5 w-5 text-emerald-500" />,
       color: "text-emerald-600",
@@ -262,7 +271,7 @@ export function DashboardClient() {
                   Verified Business Profile
                 </span>
                 <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  {totalReviewsCount} live reviews
+                  {totalReviewsCount} reviews • {interactionsCount} interactions
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -359,12 +368,20 @@ export function DashboardClient() {
                       </p>
 
                       <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
-                        <span className="flex items-center gap-1 font-semibold text-foreground">
-                          <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
-                          {loc.rating ? loc.rating.toFixed(1) : "0.0"}
-                        </span>
-                        <span>•</span>
-                        <span>{loc.reviewCount || 0} reviews</span>
+                        {loc.reviewCount && loc.reviewCount > 0 ? (
+                          <>
+                            <span className="flex items-center gap-1 font-semibold text-foreground">
+                              <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+                              {loc.rating ? loc.rating.toFixed(1) : "0.0"}
+                            </span>
+                            <span>•</span>
+                            <span>{loc.reviewCount} reviews</span>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-medium bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800 text-[10px]">
+                            New Profile · 0 reviews
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -393,7 +410,7 @@ export function DashboardClient() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {kpiCards.map((card) => (
           <Card
             key={card.label}

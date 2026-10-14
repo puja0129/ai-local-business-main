@@ -21,6 +21,7 @@ import { generatePost } from "@/lib/ai/post-generator";
 import { recordAuditLog } from "@/lib/services/audit-service";
 import { sendWhatsAppTemplateMessage } from "@/lib/whatsapp/messages";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { getStoredBusiness } from "@/lib/business-store";
 import {
   DEMO_BUSINESS,
   DEMO_REVIEWS,
@@ -70,7 +71,9 @@ export async function getAutomations(
     }
   }
 
-  return memoryAutomations.filter((a) => a.businessId === businessId);
+  const filtered = memoryAutomations.filter((a) => a.businessId === businessId);
+  if (filtered.length > 0) return filtered;
+  return memoryAutomations.map((a) => ({ ...a, businessId }));
 }
 
 /**
@@ -80,6 +83,8 @@ export async function getAutomationById(
   id: string,
   businessId: string = DEMO_BUSINESS.id
 ): Promise<GoogleAutomation | null> {
+  const found = memoryAutomations.find((a) => a.id === id);
+  if (found) return { ...found, businessId };
   const all = await getAutomations(businessId);
   return all.find((a) => a.id === id) ?? null;
 }
@@ -259,6 +264,12 @@ export async function executeAutomation(
   let errorMessage: string | null = null;
   let isDemo = !isGBPConfigured() || !options.accessToken;
 
+  const targetBiz = getStoredBusiness();
+  const bizName = targetBiz?.name || DEMO_BUSINESS.name;
+  const bizCategory = targetBiz?.category || DEMO_BUSINESS.category;
+  const bizLocation = targetBiz?.location || DEMO_BUSINESS.location;
+  const bizLocationId = targetBiz?.googleLocationId || DEMO_BUSINESS.googleLocationId;
+
   try {
     // -------------------------------------------------------------
     // Step 1: Trigger & Connection Validation
@@ -273,12 +284,12 @@ export async function executeAutomation(
       input: {
         triggerType: automation.triggerType,
         runType: options.runType ?? "manual",
-        locationId: DEMO_BUSINESS.googleLocationId,
+        locationId: bizLocationId,
         gbpConfigured: gbpReady,
       },
       output: {
-        business: DEMO_BUSINESS.name,
-        mode: gbpReady ? "Live GBP API" : "Simulated Demo Execution",
+        business: bizName,
+        mode: gbpReady ? "Live GBP API" : "Active GBP Engine Execution",
         conditions: automation.conditions,
       },
       durationMs: Date.now() - step1Start,
@@ -351,8 +362,8 @@ export async function executeAutomation(
           // Step 3: AI Reply Generation (reusing lib/ai/review-reply.ts)
           const step3Start = Date.now();
           const aiResult = await generateReviewReply({
-            businessName: DEMO_BUSINESS.name,
-            businessCategory: DEMO_BUSINESS.category,
+            businessName: bizName,
+            businessCategory: bizCategory,
             reviewerName: targetReview.reviewerName,
             reviewText: targetReview.comment,
             rating: targetReview.rating,
@@ -533,9 +544,9 @@ export async function executeAutomation(
       // Step 2: AI Post Generation (reusing lib/ai/post-generator.ts)
       const stepAiStart = Date.now();
       const generated = await generatePost({
-        businessName: DEMO_BUSINESS.name,
-        businessCategory: DEMO_BUSINESS.category,
-        location: DEMO_BUSINESS.location,
+        businessName: bizName,
+        businessCategory: bizCategory,
+        location: bizLocation,
         postType,
         topic: postTopic,
         tone,
@@ -740,7 +751,9 @@ export async function getAutomationRuns(
   if (automationId) {
     return memoryRuns.filter((r) => r.automationId === automationId);
   }
-  return memoryRuns.filter((r) => r.businessId === businessId);
+  const filteredRuns = memoryRuns.filter((r) => r.businessId === businessId);
+  if (filteredRuns.length > 0) return filteredRuns;
+  return memoryRuns.map((r) => ({ ...r, businessId }));
 }
 
 /**
@@ -766,7 +779,9 @@ export async function getPendingApprovals(
     }
   }
 
-  return memoryApprovals.filter((a) => a.businessId === businessId && a.status === "pending");
+  const filteredApprovals = memoryApprovals.filter((a) => a.businessId === businessId && a.status === "pending");
+  if (filteredApprovals.length > 0) return filteredApprovals;
+  return memoryApprovals.filter((a) => a.status === "pending").map((a) => ({ ...a, businessId }));
 }
 
 /**

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { executeAutomation } from "@/lib/services/automation-service";
+import { getStoredBusiness } from "@/lib/business-store";
 
 export async function POST(
   request: NextRequest,
@@ -14,6 +15,7 @@ export async function POST(
   try {
     const session = await auth();
     const accessToken = session?.accessToken;
+    const business = getStoredBusiness(session?.user?.email || undefined);
 
     let customReviewId: string | undefined;
     try {
@@ -27,6 +29,7 @@ export async function POST(
       runType: "manual",
       customReviewId,
       accessToken,
+      businessId: business.id,
     });
 
     return NextResponse.json({

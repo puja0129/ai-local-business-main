@@ -174,12 +174,20 @@ export function BusinessSwitcherModal({
                       )}
 
                       <div className="flex items-center gap-3 pt-1 text-[11px] text-muted-foreground">
-                        <span className="flex items-center gap-1 text-amber-500 font-semibold">
-                          <Star className="h-3 w-3 fill-amber-500" />
-                          {loc.rating ? `${loc.rating} ★` : "0 ★"}
-                        </span>
-                        <span>•</span>
-                        <span>{loc.reviewCount || 0} reviews</span>
+                        {loc.reviewCount && loc.reviewCount > 0 ? (
+                          <>
+                            <span className="flex items-center gap-1 text-amber-500 font-semibold">
+                              <Star className="h-3 w-3 fill-amber-500" />
+                              {loc.rating ? `${loc.rating} ★` : "0 ★"}
+                            </span>
+                            <span>•</span>
+                            <span>{loc.reviewCount} reviews</span>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-medium bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800 text-[10px]">
+                            New Profile · 0 reviews
+                          </span>
+                        )}
                         {loc.phone && (
                           <>
                             <span>•</span>

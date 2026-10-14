@@ -5,12 +5,23 @@ import { getStoredReviews, getStoredBusiness, syncWithGBP } from "@/lib/business
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
     const userName = session?.user?.name || undefined;
     const accessToken = (session as any)?.accessToken;
+
+    const { searchParams } = new URL(request.url);
+    const forceSync = searchParams.get("sync") === "true";
+
+    if (forceSync && accessToken && isGBPConfigured()) {
+      try {
+        await syncWithGBP(accessToken, userEmail, userName);
+      } catch (e) {
+        console.warn("[API Reviews] On-demand sync warning:", e);
+      }
+    }
 
     const business = getStoredBusiness(userEmail);
     const storedReviews = getStoredReviews(userEmail);

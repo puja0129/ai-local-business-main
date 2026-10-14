@@ -9,20 +9,20 @@ import {
   getAutomations,
   createAutomation,
 } from "@/lib/services/automation-service";
-import { DEMO_BUSINESS } from "@/lib/demo-data";
+import { getStoredBusiness } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
-    // Use tenant context or fallback to demo business
-    const businessId = DEMO_BUSINESS.id;
-    const automations = await getAutomations(businessId);
+    const business = getStoredBusiness(session?.user?.email || undefined);
+    const automations = await getAutomations(business.id);
 
     return NextResponse.json({
       success: true,
       automations,
+      businessName: business.name,
       isDemo: !session?.accessToken,
     });
   } catch (error) {
@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+    const business = getStoredBusiness(session?.user?.email || undefined);
     const body = await request.json();
     const { name, description, triggerType, conditions, actions, status = "active" } = body;
 
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     const newAutomation = await createAutomation({
-      businessId: DEMO_BUSINESS.id,
+      businessId: business.id,
       name,
       description: description || null,
       triggerType,

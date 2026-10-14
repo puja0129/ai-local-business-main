@@ -5,13 +5,16 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getPendingApprovals } from "@/lib/services/automation-service";
-import { DEMO_BUSINESS } from "@/lib/demo-data";
+import { auth } from "@/lib/auth";
+import { getStoredBusiness } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const approvals = await getPendingApprovals(DEMO_BUSINESS.id);
+    const session = await auth();
+    const business = getStoredBusiness(session?.user?.email || undefined);
+    const approvals = await getPendingApprovals(business.id);
     return NextResponse.json({ success: true, approvals });
   } catch (error) {
     console.error("[api/automations/approvals] Error:", error);

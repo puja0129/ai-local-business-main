@@ -72,140 +72,21 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
       description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
       googleLocationId: "locations/163104368363-rkmltd",
       googleAccountId: "accounts/163104368363",
-      rating: 4.9,
-      reviewCount: 163,
-      photoCount: 38,
+      rating: 0,
+      reviewCount: 0,
+      photoCount: 0,
+      customerInteractions: 163,
       isDemo: false,
       createdAt: "2024-01-15T10:00:00Z",
     };
-
-    const reviews1: Review[] = [
-      {
-        id: "rev-d01",
-        businessId: loc1.id,
-        googleReviewId: `accounts/163104368363/${loc1.id}/reviews/rev-d01`,
-        reviewerName: "Amit Dave",
-        reviewerPhoto: null,
-        rating: 5,
-        comment: "Outstanding business consulting and Google Business Profile management in Rajkot! Our customer footfall and inquiries doubled within two months. Very professional team.",
-        publishedAt: "2026-04-05T11:20:00Z",
-        replyText: "Thank you so much Amit for your trust and wonderful review! We are delighted to support your business growth in Rajkot.",
-        replyPublishedAt: "2026-04-06T09:30:00Z",
-        isReplied: true,
-        isDemo: false,
-      },
-      {
-        id: "rev-d02",
-        businessId: loc1.id,
-        googleReviewId: `accounts/163104368363/${loc1.id}/reviews/rev-d02`,
-        reviewerName: "Priya Patel",
-        reviewerPhoto: null,
-        rating: 5,
-        comment: "Excellent experience at Nakshatra 9 office. The staff is polite, skilled, and the guidance provided for our marketing campaign was top notch. Highly recommended!",
-        publishedAt: "2026-04-08T15:45:00Z",
-        replyText: null,
-        replyPublishedAt: null,
-        isReplied: false,
-        isDemo: false,
-      },
-      {
-        id: "rev-d03",
-        businessId: loc1.id,
-        googleReviewId: `accounts/163104368363/${loc1.id}/reviews/rev-d03`,
-        reviewerName: "Rajesh Shah",
-        reviewerPhoto: null,
-        rating: 5,
-        comment: "Best agency in Rajkot. Quick response, genuine local SEO strategies, and great support for WhatsApp automation.",
-        publishedAt: "2026-04-10T14:10:00Z",
-        replyText: null,
-        replyPublishedAt: null,
-        isReplied: false,
-        isDemo: false,
-      },
-    ];
-
-    const posts1: Post[] = [
-      {
-        id: "post-d01",
-        businessId: loc1.id,
-        googlePostId: `accounts/163104368363/${loc1.id}/localPosts/post-d01`,
-        type: "OFFER",
-        title: "Free Digital Growth & Local SEO Audit in Rajkot",
-        body: "Want to rank #1 on Google Search and Maps in Rajkot? Visit our office at 311 Nakshatra 9, MG Rd this week for a comprehensive local business audit!",
-        ctaType: "BOOK",
-        ctaUrl: "https://radhakrishnamarketing.com/book",
-        imageUrl: null,
-        status: "published",
-        publishedAt: "2026-04-01T09:00:00Z",
-        isDemo: false,
-        createdAt: "2026-04-01T08:30:00Z",
-      },
-      {
-        id: "post-d02",
-        businessId: loc1.id,
-        googlePostId: `accounts/163104368363/${loc1.id}/localPosts/post-d02`,
-        type: "UPDATE",
-        title: "New Omnichannel WhatsApp & GBP Automation Services",
-        body: "We are thrilled to launch automated AI reply and WhatsApp CRM integrations for businesses across Gujarat. Connect with our team today!",
-        ctaType: "LEARN_MORE",
-        ctaUrl: "https://radhakrishnamarketing.com/services",
-        imageUrl: null,
-        status: "published",
-        publishedAt: "2026-03-25T10:00:00Z",
-        isDemo: false,
-        createdAt: "2026-03-25T09:30:00Z",
-      },
-    ];
-
-    const media1: MediaItem[] = [
-      {
-        id: "media-d01",
-        businessId: loc1.id,
-        fileName: "Office Exterior - Nakshatra 9 Rajkot",
-        fileUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
-        mediaType: "PHOTO",
-        mimeType: "image/jpeg",
-        sizeBytes: 245000,
-        status: "published",
-        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d01`,
-        isDemo: false,
-        createdAt: "2026-03-10T10:00:00Z",
-      },
-      {
-        id: "media-d02",
-        businessId: loc1.id,
-        fileName: "Consulting Conference Room",
-        fileUrl: "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=800&q=80",
-        mediaType: "PHOTO",
-        mimeType: "image/jpeg",
-        sizeBytes: 310000,
-        status: "published",
-        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d02`,
-        isDemo: false,
-        createdAt: "2026-03-12T14:30:00Z",
-      },
-      {
-        id: "media-d03",
-        businessId: loc1.id,
-        fileName: "Client Strategy Session",
-        fileUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
-        mediaType: "PHOTO",
-        mimeType: "image/jpeg",
-        sizeBytes: 198000,
-        status: "published",
-        googleMediaId: `accounts/163104368363/${loc1.id}/media/media-d03`,
-        isDemo: false,
-        createdAt: "2026-03-15T11:00:00Z",
-      },
-    ];
 
     return {
       locations: [loc1],
       activeLocationId: loc1.id,
       business: loc1,
-      reviews: { [loc1.id]: reviews1 },
-      posts: { [loc1.id]: posts1 },
-      media: { [loc1.id]: media1 },
+      reviews: { [loc1.id]: [] },
+      posts: { [loc1.id]: [] },
+      media: { [loc1.id]: [] },
       lastSyncedAt: new Date().toISOString(),
     };
   }
@@ -223,8 +104,6 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
 }
 
 function loadMultiStore(): MultiStoreData {
-  if (inMemoryStore) return inMemoryStore;
-
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -302,7 +181,8 @@ function saveMultiStore(data: MultiStoreData) {
 
 export function getStoreForUser(userEmail?: string, userName?: string): StoreData {
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const clean = userEmail && userEmail.trim().toLowerCase();
+  const key = clean || (store.businesses["darshikpatel10@gmail.com"] ? "darshikpatel10@gmail.com" : "default");
 
   if (!store.businesses[key] || !store.businesses[key].locations || store.businesses[key].locations.length === 0) {
     store.businesses[key] = getInitialDataForAccount(key, userName);
@@ -310,7 +190,10 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
   } else if (
     key === "darshikpatel10@gmail.com" &&
     (store.businesses[key].locations.length !== 1 ||
-      (store.businesses[key].business.name as string) !== "Radha Krishna Marketing LTD")
+      (store.businesses[key].business.name as string) !== "Radha Krishna Marketing LTD" ||
+      (store.businesses[key].business.reviewCount ?? 0) !== 0 ||
+      (store.businesses[key].business.rating ?? 0) !== 0 ||
+      Object.values(store.businesses[key].reviews || {}).some((list) => list.length > 0))
   ) {
     store.businesses[key] = getInitialDataForAccount(key, userName);
     saveMultiStore(store);
