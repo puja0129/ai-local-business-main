@@ -15,15 +15,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { customerName, customerPhone, service, date, time, action = "create_and_confirm" } = body;
 
-    if (!customerName || !service || !date || !time) {
+    if (!customerName || !customerPhone || !service || !date || !time) {
       return NextResponse.json(
-        { error: "Missing appointment fields: customerName, service, date, time" },
+        { error: "Missing appointment fields: customerName, customerPhone, service, date, time" },
         { status: 400 }
       );
     }
 
     const business = getStoredBusiness();
-    const phone = customerPhone || "+91 98250 12345";
+    const phone = customerPhone.trim();
 
     // Build confirmation template payload
     const templateData = {

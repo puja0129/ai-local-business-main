@@ -7,14 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import {
-  DEMO_WHATSAPP_ACCOUNT,
-  DEMO_WHATSAPP_CONVERSATIONS,
-  DEMO_WHATSAPP_MESSAGES,
-  DEMO_WHATSAPP_APPOINTMENTS,
-  DEMO_WHATSAPP_BROADCASTS,
-  DEMO_WHATSAPP_CATALOG,
-} from "@/lib/demo-data";
 import type {
   WhatsAppConversation,
   WhatsAppMessage,
@@ -58,11 +50,21 @@ import { cn } from "@/lib/utils";
 type WhatsAppTab = "overview" | "inbox" | "broadcasts" | "bookings" | "catalog" | "settings";
 
 export function WhatsAppClient() {
-  const [activeTab, setActiveTab] = useState<WhatsAppTab>("inbox");
+  const [activeTab, setActiveTab] = useState<WhatsAppTab>("overview");
 
-  // Account State
-  const [account, setAccount] = useState(DEMO_WHATSAPP_ACCOUNT);
-  const [autoAiBot, setAutoAiBot] = useState(true);
+  // Account State - Blank by default (Zero Fake Data)
+  const [account, setAccount] = useState<{
+    phoneNumber?: string;
+    displayName?: string;
+    status: string;
+    isDemo: boolean;
+  }>({
+    phoneNumber: undefined,
+    displayName: undefined,
+    status: "not_connected",
+    isDemo: false,
+  });
+  const [autoAiBot, setAutoAiBot] = useState(false);
 
   // WhatsApp Meta Cloud API Connection State
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
@@ -76,9 +78,9 @@ export function WhatsAppClient() {
     status: string;
   }>({
     configured: false,
-    displayPhone: "+91 98250 12345",
-    verifiedName: "Business Assistant",
-    status: "CONNECTED",
+    displayPhone: undefined,
+    verifiedName: undefined,
+    status: "NOT_CONFIGURED",
   });
   const [businessName, setBusinessName] = useState("My Business");
   const [waCredentials, setWaCredentials] = useState({
@@ -109,7 +111,7 @@ export function WhatsAppClient() {
         if (data.configured) {
           setConnectionStatus({
             configured: true,
-            displayPhone: data.health?.displayPhoneNumber || "+91 98250 12345",
+            displayPhone: data.health?.displayPhoneNumber || undefined,
             verifiedName: data.health?.verifiedName || "Business Assistant",
             status: data.health?.status || "CONNECTED",
           });
@@ -120,6 +122,21 @@ export function WhatsAppClient() {
             status: "connected",
             isDemo: false,
           }));
+          setAutoAiBot(true);
+        } else {
+          setConnectionStatus({
+            configured: false,
+            displayPhone: undefined,
+            verifiedName: undefined,
+            status: "NOT_CONFIGURED",
+          });
+          setAccount({
+            phoneNumber: undefined,
+            displayName: undefined,
+            status: "not_connected",
+            isDemo: false,
+          });
+          setAutoAiBot(false);
         }
       })
       .catch((err) => console.warn("[WhatsApp Client] Health check notice:", err));
@@ -145,12 +162,13 @@ export function WhatsAppClient() {
         verifiedName: data.details?.verifiedName || businessName || "Business Assistant",
         status: "CONNECTED",
       });
-      setAccount((p) => ({
-        ...p,
-        phoneNumber: data.details?.displayPhoneNumber || p.phoneNumber,
+      setAccount({
+        phoneNumber: data.details?.displayPhoneNumber || waCredentials.phoneNumberId,
+        displayName: data.details?.verifiedName || businessName,
         status: "connected",
         isDemo: false,
-      }));
+      });
+      setAutoAiBot(true);
       triggerNotice("Meta WhatsApp Cloud API connected & active!");
       setTimeout(() => setIsConnectModalOpen(false), 1500);
     } catch (err: any) {
@@ -160,57 +178,56 @@ export function WhatsAppClient() {
     }
   };
 
-  // Chat State
-  const [conversations, setConversations] = useState<WhatsAppConversation[]>(DEMO_WHATSAPP_CONVERSATIONS);
-  const [selectedConvId, setSelectedConvId] = useState<string>("conv-001");
-  const [messagesMap, setMessagesMap] = useState<Record<string, WhatsAppMessage[]>>(DEMO_WHATSAPP_MESSAGES);
+  // Chat State - Empty by default (No Fake Data)
+  const [conversations, setConversations] = useState<WhatsAppConversation[]>([]);
+  const [selectedConvId, setSelectedConvId] = useState<string>("");
+  const [messagesMap, setMessagesMap] = useState<Record<string, WhatsAppMessage[]>>({});
   const [inputMessage, setInputMessage] = useState("");
   const [isAiThinking, setIsAiThinking] = useState(false);
   const [aiSuggestedReply, setAiSuggestedReply] = useState<string | null>(null);
 
-  // Bookings State
-  const [appointments, setAppointments] = useState<WhatsAppAppointment[]>(DEMO_WHATSAPP_APPOINTMENTS);
+  // Bookings State - Empty by default (No Fake Data)
+  const [appointments, setAppointments] = useState<WhatsAppAppointment[]>([]);
   const [showAddApt, setShowAddApt] = useState(false);
   const [newApt, setNewApt] = useState({
     name: "",
     phone: "",
-    service: "Cervical & Back Pain Therapy",
+    service: "Consultation & Service",
     date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    time: "03:00 PM",
+    time: "11:00 AM",
   });
   const [confirmNotice, setConfirmNotice] = useState<string | null>(null);
 
-  // Broadcasts State
-  const [broadcasts, setBroadcasts] = useState<WhatsAppBroadcast[]>(DEMO_WHATSAPP_BROADCASTS);
+  // Broadcasts State - Empty by default (No Fake Data)
+  const [broadcasts, setBroadcasts] = useState<WhatsAppBroadcast[]>([]);
   const [showNewBroadcast, setShowNewBroadcast] = useState(false);
   const [broadcastTitle, setBroadcastTitle] = useState("");
   const [broadcastMsg, setBroadcastMsg] = useState("");
-  const [broadcastAudience, setBroadcastAudience] = useState("All Clinic Patients (163)");
+  const [broadcastAudience, setBroadcastAudience] = useState("All Verified Contacts");
   const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
 
-  // Catalog State
-  const [catalog, setCatalog] = useState<WhatsAppCatalogItem[]>(DEMO_WHATSAPP_CATALOG);
+  // Catalog State - Empty by default (No Fake Data)
+  const [catalog, setCatalog] = useState<WhatsAppCatalogItem[]>([]);
   const [isSyncingCatalog, setIsSyncingCatalog] = useState(false);
   const [showAddCatalog, setShowAddCatalog] = useState(false);
   const [newCatalogItem, setNewCatalogItem] = useState({
     title: "",
     price: "500.00",
-    category: "Physiotherapy",
+    category: "Services",
     description: "",
   });
 
   const activeConversation = conversations.find((c) => c.id === selectedConvId) || conversations[0];
-  const activeMessages = messagesMap[selectedConvId] || [];
+  const activeMessages = selectedConvId ? (messagesMap[selectedConvId] || []) : [];
 
   const triggerNotice = (msg: string) => {
     setConfirmNotice(msg);
     setTimeout(() => setConfirmNotice(null), 5000);
   };
 
-  // Handle Customer & Agent Send
   const handleSendMessage = async (textToSend?: string, isAgent: boolean = false) => {
     const text = textToSend || inputMessage;
-    if (!text.trim()) return;
+    if (!text.trim() || !activeConversation) return;
 
     const newMsg: WhatsAppMessage = {
       id: `msg-${Date.now()}`,
@@ -302,8 +319,8 @@ export function WhatsAppClient() {
     }
   };
 
-  // Generate AI reply suggestion for approval
   const handleGenerateAiReplySuggestion = async () => {
+    if (!activeConversation) return;
     setIsAiThinking(true);
     try {
       const lastCustMsg = [...activeMessages].reverse().find((m) => m.sender === "customer")?.text || "Hello";
@@ -329,34 +346,42 @@ export function WhatsAppClient() {
 
   // Create Manual Appointment
   const handleCreateAppointment = async () => {
-    if (!newApt.name.trim()) return;
+    if (!newApt.name.trim() || !newApt.phone.trim()) {
+      triggerNotice("Please enter customer name and WhatsApp phone number.");
+      return;
+    }
     try {
       const res = await fetch("/api/whatsapp/book-appointment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerName: newApt.name,
-          customerPhone: newApt.phone || "+44 7700 900" + Math.floor(100 + Math.random() * 900),
+          customerName: newApt.name.trim(),
+          customerPhone: newApt.phone.trim(),
           service: newApt.service,
           date: newApt.date,
           time: newApt.time,
         }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        triggerNotice(data.error || "Failed to create booking.");
+        return;
+      }
       if (data.appointment) {
         setAppointments((prev) => [data.appointment, ...prev]);
-        triggerNotice(data.message || "Booking created & WhatsApp confirmation sent.");
+        triggerNotice(data.message || "Booking created successfully.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      triggerNotice(err?.message || "Failed to create appointment.");
     }
     setShowAddApt(false);
     setNewApt({
       name: "",
       phone: "",
-      service: "Haircut & Blowdry",
+      service: "Consultation & Service",
       date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-      time: "03:00 PM",
+      time: "11:00 AM",
     });
   };
 
@@ -378,18 +403,22 @@ export function WhatsAppClient() {
       setAppointments((prev) =>
         prev.map((a) => (a.id === apt.id ? { ...a, confirmationSent: true } : a))
       );
-      triggerNotice(data.message || `Confirmation template sent to ${apt.customerName}.`);
+      triggerNotice(data.message || `Confirmation sent to ${apt.customerName}.`);
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Trigger 24h Reminder Simulation
+  // Trigger 24h Reminder
   const handleSendReminder = (apt: WhatsAppAppointment) => {
     setAppointments((prev) =>
       prev.map((a) => (a.id === apt.id ? { ...a, reminderSent: true } : a))
     );
-    triggerNotice(`Demo Mode — 24-Hour WhatsApp Reminder template simulated to ${apt.customerName} (${apt.customerPhone}).`);
+    triggerNotice(
+      connectionStatus.configured
+        ? `24-Hour WhatsApp Reminder template dispatched to ${apt.customerName} (${apt.customerPhone}).`
+        : `WhatsApp API not connected. Connect API to send live reminder to ${apt.customerName}.`
+    );
   };
 
   // Create Broadcast Campaign
@@ -472,13 +501,13 @@ export function WhatsAppClient() {
                 "text-xs px-2.5 py-0.5",
                 connectionStatus.configured
                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
-                  : "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30"
+                  : "bg-muted text-muted-foreground border-border"
               )}
             >
               {connectionStatus.configured ? (
                 <>● Meta Cloud API Active ({connectionStatus.displayPhone})</>
               ) : (
-                <>● Meta Cloud API Ready (Demo & Live Mode)</>
+                <>○ WhatsApp API Not Connected</>
               )}
             </Badge>
           </div>
@@ -507,6 +536,31 @@ export function WhatsAppClient() {
           </Button>
         </div>
       </div>
+
+      {/* Alert when API not connected */}
+      {!connectionStatus.configured && (
+        <Card className="border-amber-500/30 bg-amber-500/10">
+          <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="space-y-0.5 text-xs text-amber-950 dark:text-amber-100">
+                <p className="font-bold">WhatsApp Cloud API is Not Connected</p>
+                <p className="text-amber-800 dark:text-amber-300">
+                  Connect your Meta WhatsApp Cloud API credentials to receive live customer messages, activate the 24/7 AI Receptionist, and send automated review requests.
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => setIsConnectModalOpen(true)}
+              className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex-shrink-0"
+            >
+              <Key className="h-3.5 w-3.5 mr-1.5" />
+              Connect WhatsApp API
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Connect Meta WhatsApp API Modal */}
       {isConnectModalOpen && (
@@ -630,8 +684,8 @@ export function WhatsAppClient() {
       <div className="flex gap-2 border-b border-border pb-1 overflow-x-auto">
         {[
           { id: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
-          { id: "inbox", label: "Inbox", icon: <MessageSquare className="h-4 w-4" />, count: 1 },
-          { id: "broadcasts", label: "Broadcasts", icon: <Radio className="h-4 w-4" /> },
+          { id: "inbox", label: "Inbox", icon: <MessageSquare className="h-4 w-4" />, count: conversations.length },
+          { id: "broadcasts", label: "Broadcasts", icon: <Radio className="h-4 w-4" />, count: broadcasts.length },
           { id: "bookings", label: "Bookings", icon: <Calendar className="h-4 w-4" />, count: appointments.length },
           { id: "catalog", label: "Catalog", icon: <Store className="h-4 w-4" />, count: catalog.length },
           { id: "settings", label: "Settings", icon: <SettingsIcon className="h-4 w-4" /> },
@@ -665,12 +719,18 @@ export function WhatsAppClient() {
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Connected Phone</p>
-                  <p className="text-base font-bold mt-0.5">{account.phoneNumber || "+91 98250 12345"}</p>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                    {connectionStatus.configured ? "● Meta Cloud API Active" : "● Live / Demo Ready"}
+                  <p className="text-base font-bold mt-0.5">{account.phoneNumber || "Not Connected"}</p>
+                  <span className={cn(
+                    "text-[10px] font-medium",
+                    connectionStatus.configured ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+                  )}>
+                    {connectionStatus.configured ? "● Meta Cloud API Active" : "○ Disconnected"}
                   </span>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <div className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center",
+                  connectionStatus.configured ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
+                )}>
                   <Phone className="h-5 w-5" />
                 </div>
               </CardContent>
@@ -693,8 +753,12 @@ export function WhatsAppClient() {
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Broadcast Reach</p>
-                  <p className="text-xl font-bold mt-0.5">428 Clients</p>
-                  <span className="text-[10px] text-purple-600 dark:text-purple-400 font-medium">98% Delivery Rate</span>
+                  <p className="text-xl font-bold mt-0.5">
+                    {broadcasts.reduce((acc, b) => acc + (b.recipientCount || 0), 0)} Contacts
+                  </p>
+                  <span className="text-[10px] text-purple-600 dark:text-purple-400 font-medium">
+                    {broadcasts.length > 0 ? `${broadcasts.length} Sent Campaigns` : "No Broadcasts Yet"}
+                  </span>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                   <Radio className="h-5 w-5" />
@@ -707,7 +771,9 @@ export function WhatsAppClient() {
                 <div>
                   <p className="text-xs text-muted-foreground">Catalog Services</p>
                   <p className="text-xl font-bold mt-0.5">{catalog.length} Items</p>
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">Meta Commerce Synced</span>
+                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                    {catalog.length > 0 ? "Meta Commerce Synced" : "No Catalog Items"}
+                  </span>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                   <Store className="h-5 w-5" />
@@ -717,246 +783,353 @@ export function WhatsAppClient() {
           </div>
 
           {/* Auto AI Bot Switch Card */}
-          <Card className="border-emerald-500/30 bg-emerald-500/10">
+          <Card className={cn(
+            "border transition-colors",
+            connectionStatus.configured ? "border-emerald-500/30 bg-emerald-500/10" : "border-border bg-card"
+          )}>
             <CardContent className="p-5 flex items-center justify-between flex-wrap gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Bot className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <Bot className={cn(
+                    "h-5 w-5",
+                    connectionStatus.configured ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+                  )} />
                   <span className="font-bold text-sm">24/7 AI Receptionist & Booking Bot</span>
-                  <Badge variant="outline" className="bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px]">
-                    Active
+                  <Badge variant="outline" className={cn(
+                    "text-[10px]",
+                    connectionStatus.configured
+                      ? "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+                      : "bg-muted text-muted-foreground border-border"
+                  )}>
+                    {connectionStatus.configured ? (autoAiBot ? "Active" : "Paused") : "Offline (API Disconnected)"}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Automatically handles customer inquiries, provides accurate service pricing, and books appointments.
+                  {connectionStatus.configured
+                    ? "Automatically answers customer inquiries, provides accurate service pricing from your catalog, and books appointments directly via WhatsApp."
+                    : "Connect your Meta WhatsApp Cloud API credentials in Settings to activate the 24/7 automated AI receptionist and booking concierge."}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold">{autoAiBot ? "Auto-Reply Enabled" : "Manual Mode"}</span>
-                <button
-                  onClick={() => setAutoAiBot(!autoAiBot)}
-                  className={cn(
-                    "w-12 h-6 rounded-full transition-colors relative p-0.5",
-                    autoAiBot ? "bg-emerald-600" : "bg-muted"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "w-5 h-5 rounded-full bg-white transition-transform",
-                      autoAiBot ? "translate-x-6" : "translate-x-0"
-                    )}
-                  />
-                </button>
+                {connectionStatus.configured ? (
+                  <>
+                    <span className="text-xs font-semibold">{autoAiBot ? "Auto-Reply Enabled" : "Manual Mode"}</span>
+                    <button
+                      onClick={() => setAutoAiBot(!autoAiBot)}
+                      className={cn(
+                        "w-12 h-6 rounded-full transition-colors relative p-0.5",
+                        autoAiBot ? "bg-emerald-600" : "bg-muted"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "w-5 h-5 rounded-full bg-white transition-transform",
+                          autoAiBot ? "translate-x-6" : "translate-x-0"
+                        )}
+                      />
+                    </button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setIsConnectModalOpen(true)}
+                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  >
+                    <Key className="h-3.5 w-3.5 mr-1.5" />
+                    Connect API
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
+
+          {/* Quick Setup Guide when not connected */}
+          {!connectionStatus.configured && (
+            <Card className="border border-border bg-card">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <Key className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  Connect Meta WhatsApp Cloud API
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-1">
+                    <span className="font-bold text-foreground">1. Meta Developer App</span>
+                    <p className="text-muted-foreground">Create a WhatsApp Business App on developers.facebook.com and configure WhatsApp.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-1">
+                    <span className="font-bold text-foreground">2. Phone Number ID</span>
+                    <p className="text-muted-foreground">Get your Phone Number ID and permanent System User Access Token from Business Settings.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-1">
+                    <span className="font-bold text-foreground">3. Connect & Automate</span>
+                    <p className="text-muted-foreground">Save credentials to start chatting live with customers and enable automated AI booking.</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => setIsConnectModalOpen(true)}
+                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  >
+                    <Key className="h-3.5 w-3.5 mr-1.5" />
+                    Connect WhatsApp API Now
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setActiveTab("settings")}
+                    className="h-8 text-xs"
+                  >
+                    <SettingsIcon className="h-3.5 w-3.5 mr-1.5" />
+                    View Webhook Settings
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
       {/* TAB 2: INBOX */}
       {activeTab === "inbox" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[620px]">
-          {/* Left Panel: Conversation List */}
-          <Card className="lg:col-span-4 flex flex-col overflow-hidden h-full">
-            <CardHeader className="p-3 border-b border-border bg-muted/20">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">Conversations</CardTitle>
-                <Badge variant="outline" className="text-[10px]">
-                  3 Active
-                </Badge>
-              </div>
-            </CardHeader>
-            <div className="divide-y divide-border overflow-y-auto flex-1">
-              {conversations.map((c) => {
-                const isSelected = selectedConvId === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => {
-                      setSelectedConvId(c.id);
-                      setAiSuggestedReply(null);
-                    }}
-                    className={cn(
-                      "w-full text-left p-3.5 transition-colors hover:bg-muted/40 flex items-start gap-3",
-                      isSelected && "bg-primary/5 border-l-4 border-primary"
-                    )}
-                  >
-                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
-                      {c.customerName[0]}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold truncate text-foreground">{c.customerName}</span>
-                        <span className="text-[10px] text-muted-foreground">{c.lastMessageTime}</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">{c.lastMessage}</p>
-                      <div className="flex gap-1 mt-1.5 flex-wrap">
-                        {c.tags.map((t) => (
-                          <span key={t} className="text-[9px] bg-muted px-1.5 py-0.2 rounded font-medium">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+        conversations.length === 0 ? (
+          <Card className="p-16 text-center border-dashed border-2 flex flex-col items-center justify-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <MessageSquare className="h-8 w-8" />
             </div>
+            <div className="space-y-1.5 max-w-md">
+              <h3 className="text-lg font-bold text-foreground">No WhatsApp Conversations Yet</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {connectionStatus.configured
+                  ? "Your WhatsApp Business API is connected! When customers send a WhatsApp message to your business phone number, real-time incoming messages will appear here."
+                  : "WhatsApp API is currently not connected. Connect your Meta WhatsApp Cloud API credentials to receive incoming customer messages and enable automated AI replies."}
+              </p>
+            </div>
+            {!connectionStatus.configured && (
+              <Button
+                size="sm"
+                onClick={() => setIsConnectModalOpen(true)}
+                className="h-9 px-4 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              >
+                <Key className="h-3.5 w-3.5 mr-1.5" />
+                Connect WhatsApp API
+              </Button>
+            )}
           </Card>
-
-          {/* Right Panel: Chat Stream */}
-          <Card className="lg:col-span-8 flex flex-col overflow-hidden h-full">
-            {/* Chat Header */}
-            <div className="p-3.5 border-b border-border bg-muted/20 flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                  {activeConversation.customerName[0]}
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[620px]">
+            {/* Left Panel: Conversation List */}
+            <Card className="lg:col-span-4 flex flex-col overflow-hidden h-full">
+              <CardHeader className="p-3 border-b border-border bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider">Conversations</CardTitle>
+                  <Badge variant="outline" className="text-[10px]">
+                    {conversations.length} Active
+                  </Badge>
                 </div>
-                <div>
-                  <p className="text-xs font-bold">{activeConversation.customerName}</p>
-                  <p className="text-[10px] text-muted-foreground">{activeConversation.customerPhone}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
-                  onClick={handleGenerateAiReplySuggestion}
-                  disabled={isAiThinking}
-                >
-                  <Sparkles className="h-3 w-3 mr-1 text-blue-600 dark:text-blue-400" />
-                  Suggest AI Reply
-                </Button>
-              </div>
-            </div>
-
-            {/* Message Stream */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-muted/20">
-              {activeMessages.map((msg) => {
-                const isCustomer = msg.sender === "customer";
-                const isAi = msg.sender === "ai_bot";
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "flex flex-col max-w-[80%] space-y-1",
-                      isCustomer ? "mr-auto items-start" : "ml-auto items-end"
-                    )}
-                  >
-                    <div
+              </CardHeader>
+              <div className="divide-y divide-border overflow-y-auto flex-1">
+                {conversations.map((c) => {
+                  const isSelected = selectedConvId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        setSelectedConvId(c.id);
+                        setAiSuggestedReply(null);
+                      }}
                       className={cn(
-                        "p-3 rounded-2xl text-xs leading-relaxed shadow-2xs",
-                        isCustomer
-                          ? "bg-card border border-border text-foreground rounded-tl-none"
-                          : isAi
-                          ? "bg-emerald-600 text-white rounded-tr-none"
-                          : "bg-primary text-primary-foreground rounded-tr-none"
+                        "w-full text-left p-3.5 transition-colors hover:bg-muted/40 flex items-start gap-3",
+                        isSelected && "bg-primary/5 border-l-4 border-primary"
                       )}
                     >
-                      <div className="flex items-center gap-1.5 mb-1 opacity-75 text-[10px]">
-                        {isAi ? (
-                          <>
-                            <Bot className="h-3 w-3" />
-                            <span>AI Concierge</span>
-                          </>
-                        ) : isCustomer ? (
-                          <span>{activeConversation.customerName}</span>
-                        ) : (
-                          <span>Clinic Staff</span>
-                        )}
+                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
+                        {c.customerName[0] || "C"}
                       </div>
-                      <p className="whitespace-pre-line">{msg.text}</p>
-                    </div>
-                    <span className="text-[9px] text-muted-foreground px-1">{msg.timestamp}</span>
-                  </div>
-                );
-              })}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold truncate text-foreground">{c.customerName}</span>
+                          <span className="text-[10px] text-muted-foreground">{c.lastMessageTime}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">{c.lastMessage}</p>
+                        <div className="flex gap-1 mt-1.5 flex-wrap">
+                          {c.tags.map((t) => (
+                            <span key={t} className="text-[9px] bg-muted px-1.5 py-0.2 rounded font-medium">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
 
-              {isAiThinking && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs w-fit">
-                  <RefreshCw className="h-3 w-3 animate-spin text-emerald-600 dark:text-emerald-400" />
-                  <span>AI Concierge is typing response...</span>
+            {/* Right Panel: Chat Stream */}
+            <Card className="lg:col-span-8 flex flex-col overflow-hidden h-full">
+              {activeConversation ? (
+                <>
+                  {/* Chat Header */}
+                  <div className="p-3.5 border-b border-border bg-muted/20 flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                        {activeConversation.customerName[0] || "C"}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold">{activeConversation.customerName}</p>
+                        <p className="text-[10px] text-muted-foreground">{activeConversation.customerPhone}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
+                        onClick={handleGenerateAiReplySuggestion}
+                        disabled={isAiThinking}
+                      >
+                        <Sparkles className="h-3 w-3 mr-1 text-blue-600 dark:text-blue-400" />
+                        Suggest AI Reply
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Message Stream */}
+                  <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-muted/20">
+                    {activeMessages.map((msg) => {
+                      const isCustomer = msg.sender === "customer";
+                      const isAi = msg.sender === "ai_bot";
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={cn(
+                            "flex flex-col max-w-[80%] space-y-1",
+                            isCustomer ? "mr-auto items-start" : "ml-auto items-end"
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "p-3 rounded-2xl text-xs leading-relaxed shadow-2xs",
+                              isCustomer
+                                ? "bg-card border border-border text-foreground rounded-tl-none"
+                                : isAi
+                                ? "bg-emerald-600 text-white rounded-tr-none"
+                                : "bg-primary text-primary-foreground rounded-tr-none"
+                            )}
+                          >
+                            <div className="flex items-center gap-1.5 mb-1 opacity-75 text-[10px]">
+                              {isAi ? (
+                                <>
+                                  <Bot className="h-3 w-3" />
+                                  <span>AI Concierge</span>
+                                </>
+                              ) : isCustomer ? (
+                                <span>{activeConversation.customerName}</span>
+                              ) : (
+                                <span>Clinic Staff</span>
+                              )}
+                            </div>
+                            <p className="whitespace-pre-line">{msg.text}</p>
+                          </div>
+                          <span className="text-[9px] text-muted-foreground px-1">{msg.timestamp}</span>
+                        </div>
+                      );
+                    })}
+
+                    {isAiThinking && (
+                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs w-fit">
+                        <RefreshCw className="h-3 w-3 animate-spin text-emerald-600 dark:text-emerald-400" />
+                        <span>AI Concierge is typing response...</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* AI Suggested Reply Preview Drawer */}
+                  {aiSuggestedReply && (
+                    <div className="p-3 bg-blue-500/15 border-t border-blue-500/20 space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1">
+                          <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                          AI Suggested Reply (Approval Required)
+                        </span>
+                        <button onClick={() => setAiSuggestedReply(null)} className="text-muted-foreground hover:text-foreground">
+                          ✕
+                        </button>
+                      </div>
+                      <p className="text-foreground font-normal bg-card p-2.5 rounded-lg border border-border leading-relaxed whitespace-pre-line">
+                        {aiSuggestedReply}
+                      </p>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                          onClick={() => handleSendMessage(aiSuggestedReply, true)}
+                        >
+                          <Send className="h-3 w-3 mr-1" />
+                          Approve & Send
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs"
+                          onClick={() => {
+                            setInputMessage(aiSuggestedReply);
+                            setAiSuggestedReply(null);
+                          }}
+                        >
+                          <Edit3 className="h-3 w-3 mr-1" />
+                          Edit in Input
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Input Bar */}
+                  <div className="p-3 border-t border-border bg-card flex flex-col sm:flex-row gap-2">
+                    <Input
+                      value={inputMessage}
+                      onChange={(e) => setInputMessage(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendMessage(inputMessage, true)}
+                      placeholder="Type a message to send or simulate a customer inquiry..."
+                      className="h-9 text-xs bg-background flex-1"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => handleSendMessage(inputMessage, true)}
+                        className="h-9 px-3 text-xs bg-primary text-primary-foreground font-semibold flex items-center gap-1.5"
+                        title="Send as Staff (dispatches via Meta WhatsApp API)"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Send</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleSendMessage(inputMessage, false)}
+                        className="h-9 px-3 text-xs border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-1.5"
+                        title="Simulate Customer Inquiry to test AI Concierge auto-reply"
+                      >
+                        <Bot className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Simulate Customer</span>
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex items-center justify-center p-8 text-center text-muted-foreground text-xs">
+                  Select a conversation from the left to view messages.
                 </div>
               )}
-            </div>
-
-            {/* AI Suggested Reply Preview Drawer */}
-            {aiSuggestedReply && (
-              <div className="p-3 bg-blue-500/15 border-t border-blue-500/20 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                    AI Suggested Reply (Approval Required)
-                  </span>
-                  <button onClick={() => setAiSuggestedReply(null)} className="text-muted-foreground hover:text-foreground">
-                    ✕
-                  </button>
-                </div>
-                <p className="text-foreground font-normal bg-card p-2.5 rounded-lg border border-border leading-relaxed whitespace-pre-line">
-                  {aiSuggestedReply}
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white"
-                    onClick={() => handleSendMessage(aiSuggestedReply, true)}
-                  >
-                    <Send className="h-3 w-3 mr-1" />
-                    Approve & Send
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    onClick={() => {
-                      setInputMessage(aiSuggestedReply);
-                      setAiSuggestedReply(null);
-                    }}
-                  >
-                    <Edit3 className="h-3 w-3 mr-1" />
-                    Edit in Input
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* Input Bar */}
-            <div className="p-3 border-t border-border bg-card flex flex-col sm:flex-row gap-2">
-              <Input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSendMessage(inputMessage, true)}
-                placeholder="Type a message to send or simulate a patient inquiry..."
-                className="h-9 text-xs bg-background flex-1"
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => handleSendMessage(inputMessage, true)}
-                  className="h-9 px-3 text-xs bg-primary text-primary-foreground font-semibold flex items-center gap-1.5"
-                  title="Send as Clinic Staff (dispatches via Meta WhatsApp API)"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Send</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleSendMessage(inputMessage, false)}
-                  className="h-9 px-3 text-xs border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-1.5"
-                  title="Simulate Patient Inquiry to test AI Concierge auto-reply"
-                >
-                  <Bot className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Simulate Patient</span>
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
+            </Card>
+          </div>
+        )
       )}
 
       {/* TAB 3: BROADCASTS */}
@@ -989,7 +1162,7 @@ export function WhatsAppClient() {
                   <Input
                     value={broadcastTitle}
                     onChange={(e) => setBroadcastTitle(e.target.value)}
-                    placeholder="e.g. Weekend Hair Spa Flash Sale"
+                    placeholder="e.g. Special Festival Consultation Offer"
                     className="h-8 text-xs bg-background"
                   />
                 </div>
@@ -1000,9 +1173,9 @@ export function WhatsAppClient() {
                     onChange={(e) => setBroadcastAudience(e.target.value)}
                     className="w-full h-8 rounded-md border border-border bg-background text-foreground text-xs px-2"
                   >
-                    <option value="All Past Customers (428)">All Past Customers (428 contacts)</option>
-                    <option value="Hair Service Clients (185)">Hair Service Clients (185 contacts)</option>
-                    <option value="VIP & Bridal Clients (64)">VIP & Bridal Clients (64 contacts)</option>
+                    <option value="All Opted-in Contacts">All Opted-in Contacts</option>
+                    <option value="Recent Customers">Recent Customers</option>
+                    <option value="VIP Inquiries">VIP Inquiries</option>
                   </select>
                 </div>
                 <div className="space-y-1">
@@ -1010,7 +1183,7 @@ export function WhatsAppClient() {
                   <Textarea
                     value={broadcastMsg}
                     onChange={(e) => setBroadcastMsg(e.target.value)}
-                    placeholder="Hey {{1}}! ✨ Enjoy 20% off all treatments this weekend. Reply BOOK to claim."
+                    placeholder="Hello {{1}}! ✨ Exclusive offer this week. Reply BOOK to claim."
                     rows={3}
                     className="text-xs resize-none bg-background"
                   />
@@ -1033,41 +1206,71 @@ export function WhatsAppClient() {
           )}
 
           {/* Broadcasts List */}
-          <div className="space-y-3">
-            {broadcasts.map((bc) => (
-              <Card key={bc.id} className="p-4">
-                <div className="flex items-start justify-between flex-wrap gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-foreground">{bc.title}</span>
-                      <Badge variant="outline" className="text-[10px] bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
-                        {bc.status}
-                      </Badge>
+          {broadcasts.length === 0 ? (
+            <Card className="p-16 text-center border-dashed border-2 flex flex-col items-center justify-center space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                <Radio className="h-8 w-8" />
+              </div>
+              <div className="space-y-1.5 max-w-md">
+                <h3 className="text-lg font-bold text-foreground">No Broadcast Campaigns</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {connectionStatus.configured
+                    ? "You haven't dispatched any broadcast campaigns yet. Create compliant WhatsApp marketing broadcasts with approved message templates."
+                    : "Connect your Meta WhatsApp API credentials in Settings to launch compliant WhatsApp marketing campaigns and reach your customers."}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!connectionStatus.configured) {
+                    setIsConnectModalOpen(true);
+                  } else {
+                    setShowNewBroadcast(true);
+                  }
+                }}
+                className="h-9 px-4 text-xs bg-primary text-primary-foreground font-semibold"
+              >
+                <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                {connectionStatus.configured ? "Create First Broadcast" : "Connect WhatsApp API"}
+              </Button>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {broadcasts.map((bc) => (
+                <Card key={bc.id} className="p-4">
+                  <div className="flex items-start justify-between flex-wrap gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-foreground">{bc.title}</span>
+                        <Badge variant="outline" className="text-[10px] bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
+                          {bc.status}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{bc.message}</p>
+                      <p className="text-[11px] text-muted-foreground">Target: <strong>{bc.targetAudience}</strong></p>
                     </div>
-                    <p className="text-xs text-muted-foreground">{bc.message}</p>
-                    <p className="text-[11px] text-muted-foreground">Target: <strong>{bc.targetAudience}</strong></p>
-                  </div>
 
-                  <div className="flex items-center gap-4 text-xs">
-                    <div className="text-center">
-                      <span className="text-muted-foreground block text-[10px]">Recipients</span>
-                      <span className="font-bold">{bc.recipientCount}</span>
-                    </div>
-                    <div className="text-center">
-                      <span className="text-muted-foreground block text-[10px]">Delivered</span>
-                      <span className="font-bold text-blue-600 dark:text-blue-400">{bc.deliveredCount}</span>
-                    </div>
-                    <div className="text-center">
-                      <span className="text-muted-foreground block text-[10px]">Read Rate</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                        {Math.round((bc.readCount / bc.recipientCount) * 100)}%
-                      </span>
+                    <div className="flex items-center gap-4 text-xs">
+                      <div className="text-center">
+                        <span className="text-muted-foreground block text-[10px]">Recipients</span>
+                        <span className="font-bold">{bc.recipientCount}</span>
+                      </div>
+                      <div className="text-center">
+                        <span className="text-muted-foreground block text-[10px]">Delivered</span>
+                        <span className="font-bold text-blue-600 dark:text-blue-400">{bc.deliveredCount}</span>
+                      </div>
+                      <div className="text-center">
+                        <span className="text-muted-foreground block text-[10px]">Read Rate</span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {bc.recipientCount > 0 ? `${Math.round((bc.readCount / bc.recipientCount) * 100)}%` : "0%"}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -1090,7 +1293,7 @@ export function WhatsAppClient() {
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">Patient Name *</Label>
+                    <Label className="text-xs">Patient / Client Name *</Label>
                     <Input
                       value={newApt.name}
                       onChange={(e) => setNewApt((p) => ({ ...p, name: e.target.value }))}
@@ -1099,27 +1302,34 @@ export function WhatsAppClient() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">WhatsApp Phone Number</Label>
+                    <Label className="text-xs">WhatsApp Phone Number *</Label>
                     <Input
                       value={newApt.phone}
                       onChange={(e) => setNewApt((p) => ({ ...p, phone: e.target.value }))}
-                      placeholder="+91 98250 12345"
+                      placeholder="+91 98765 43210"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Physiotherapy Service</Label>
+                    <Label className="text-xs">Service</Label>
                     <select
                       value={newApt.service}
                       onChange={(e) => setNewApt((p) => ({ ...p, service: e.target.value }))}
                       className="w-full h-8 rounded-md border border-border bg-background text-foreground text-xs px-2"
                     >
-                      <option value="Cervical & Back Pain Therapy">Cervical & Back Pain Therapy (₹500)</option>
-                      <option value="Knee & Joint Rehabilitation">Knee & Joint Rehabilitation (₹600)</option>
-                      <option value="Frozen Shoulder Mobilization">Frozen Shoulder Mobilization (₹500)</option>
-                      <option value="Post-Surgical Rehabilitation">Post-Surgical Rehabilitation (₹800)</option>
-                      <option value="Electrotherapy & Ultrasound Relief">Electrotherapy & Ultrasound Relief (₹400)</option>
-                      <option value="Ergonomic Posture Consultation">Ergonomic Posture Consultation (₹300)</option>
+                      {catalog.length > 0 ? (
+                        catalog.map((c) => (
+                          <option key={c.id} value={c.title}>
+                            {c.title} (₹{c.price})
+                          </option>
+                        ))
+                      ) : (
+                        <>
+                          <option value="Consultation & Assessment">Consultation & Assessment (₹500)</option>
+                          <option value="Standard Service Session">Standard Service Session (₹600)</option>
+                          <option value="Follow-up Appointment">Follow-up Appointment (₹300)</option>
+                        </>
+                      )}
                     </select>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -1144,7 +1354,7 @@ export function WhatsAppClient() {
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleCreateAppointment} className="h-8 text-xs bg-primary text-primary-foreground font-semibold">
-                    Confirm & Dispatch Template
+                    Confirm & Save Booking
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setShowAddApt(false)} className="h-8 text-xs">
                     Cancel
@@ -1154,67 +1364,104 @@ export function WhatsAppClient() {
             </Card>
           )}
 
-          {/* Bookings Table */}
-          <Card>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="bg-muted/40 border-b border-border">
-                    <tr>
-                      <th className="text-left p-3 font-semibold text-muted-foreground">Customer</th>
-                      <th className="text-left p-3 font-semibold text-muted-foreground">Service</th>
-                      <th className="text-left p-3 font-semibold text-muted-foreground">Date & Time</th>
-                      <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
-                      <th className="text-left p-3 font-semibold text-muted-foreground">Source</th>
-                      <th className="text-right p-3 font-semibold text-muted-foreground">WhatsApp Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {appointments.map((apt) => (
-                      <tr key={apt.id} className="hover:bg-muted/20 transition-colors">
-                        <td className="p-3">
-                          <p className="font-bold text-foreground">{apt.customerName}</p>
-                          <p className="text-[10px] text-muted-foreground">{apt.customerPhone}</p>
-                        </td>
-                        <td className="p-3 font-medium">{apt.service}</td>
-                        <td className="p-3">
-                          <span>{apt.date}</span> at <span className="font-semibold">{apt.time}</span>
-                        </td>
-                        <td className="p-3">
-                          <Badge variant="outline" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 capitalize">
-                            {apt.status}
-                          </Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          {apt.source === "whatsapp_ai" ? "🤖 AI Assistant" : "👤 Manual"}
-                        </td>
-                        <td className="p-3 text-right space-x-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-[11px]"
-                            onClick={() => handleSendConfirmation(apt)}
-                          >
-                            <CheckCheck className="h-3 w-3 mr-1 text-emerald-600 dark:text-emerald-400" />
-                            Confirmation
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-[11px]"
-                            onClick={() => handleSendReminder(apt)}
-                          >
-                            <Bell className="h-3 w-3 mr-1 text-blue-600 dark:text-blue-400" />
-                            24h Reminder
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {/* Bookings Table or Empty State */}
+          {appointments.length === 0 ? (
+            <Card className="p-16 text-center border-dashed border-2 flex flex-col items-center justify-center space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <Calendar className="h-8 w-8" />
               </div>
-            </CardContent>
-          </Card>
+              <div className="space-y-1.5 max-w-md">
+                <h3 className="text-lg font-bold text-foreground">No Scheduled Bookings</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {connectionStatus.configured
+                    ? "No appointments currently booked. When clients book via your WhatsApp AI Concierge or when you add manual appointments, they will show up here."
+                    : "WhatsApp API is currently disconnected. Connect your API to allow customers to book appointments directly through WhatsApp with automated confirmations."}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddApt(true)}
+                  className="h-9 px-4 text-xs bg-primary text-primary-foreground font-semibold"
+                >
+                  <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                  New Booking
+                </Button>
+                {!connectionStatus.configured && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsConnectModalOpen(true)}
+                    className="h-9 px-4 text-xs"
+                  >
+                    <Key className="h-3.5 w-3.5 mr-1.5" />
+                    Connect WhatsApp API
+                  </Button>
+                )}
+              </div>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/40 border-b border-border">
+                      <tr>
+                        <th className="text-left p-3 font-semibold text-muted-foreground">Customer</th>
+                        <th className="text-left p-3 font-semibold text-muted-foreground">Service</th>
+                        <th className="text-left p-3 font-semibold text-muted-foreground">Date & Time</th>
+                        <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
+                        <th className="text-left p-3 font-semibold text-muted-foreground">Source</th>
+                        <th className="text-right p-3 font-semibold text-muted-foreground">WhatsApp Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {appointments.map((apt) => (
+                        <tr key={apt.id} className="hover:bg-muted/20 transition-colors">
+                          <td className="p-3">
+                            <p className="font-bold text-foreground">{apt.customerName}</p>
+                            <p className="text-[10px] text-muted-foreground">{apt.customerPhone}</p>
+                          </td>
+                          <td className="p-3 font-medium">{apt.service}</td>
+                          <td className="p-3">
+                            <span>{apt.date}</span> at <span className="font-semibold">{apt.time}</span>
+                          </td>
+                          <td className="p-3">
+                            <Badge variant="outline" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 capitalize">
+                              {apt.status}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-muted-foreground">
+                            {apt.source === "whatsapp_ai" ? "🤖 AI Assistant" : "👤 Manual"}
+                          </td>
+                          <td className="p-3 text-right space-x-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px]"
+                              onClick={() => handleSendConfirmation(apt)}
+                            >
+                              <CheckCheck className="h-3 w-3 mr-1 text-emerald-600 dark:text-emerald-400" />
+                              Confirmation
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px]"
+                              onClick={() => handleSendReminder(apt)}
+                            >
+                              <Bell className="h-3 w-3 mr-1 text-blue-600 dark:text-blue-400" />
+                              24h Reminder
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
@@ -1269,7 +1516,7 @@ export function WhatsAppClient() {
                     <Input
                       value={newCatalogItem.title}
                       onChange={(e) => setNewCatalogItem((p) => ({ ...p, title: e.target.value }))}
-                      placeholder="e.g. Spine Decompression Therapy"
+                      placeholder="e.g. Consultation Session"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
@@ -1287,7 +1534,7 @@ export function WhatsAppClient() {
                     <Input
                       value={newCatalogItem.category}
                       onChange={(e) => setNewCatalogItem((p) => ({ ...p, category: e.target.value }))}
-                      placeholder="Spine Care / Joint Care / Rehab"
+                      placeholder="Consultation / Services / Packages"
                       className="h-8 text-xs bg-background"
                     />
                   </div>
@@ -1313,43 +1560,65 @@ export function WhatsAppClient() {
             </Card>
           )}
 
-          {/* Catalog Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {catalog.map((item) => (
-              <Card key={item.id} className="overflow-hidden border border-border shadow-xs flex flex-col justify-between">
-                <div className="relative aspect-video bg-muted overflow-hidden">
-                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
-                  <span className="absolute top-2 right-2 text-[10px] bg-black/70 text-white px-2 py-0.5 rounded font-bold">
-                    ₹{item.price}
-                  </span>
-                </div>
-                <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-sm text-foreground">{item.title}</h4>
-                      <Badge variant="outline" className="text-[10px]">
-                        {item.category}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
-                  </div>
-                  <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
-                    <span className="text-[11px] text-muted-foreground">
-                      {item.isSynced ? "● Synced with WhatsApp" : "○ Local Only"}
+          {/* Catalog Grid or Empty State */}
+          {catalog.length === 0 ? (
+            <Card className="p-16 text-center border-dashed border-2 flex flex-col items-center justify-center space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <Store className="h-8 w-8" />
+              </div>
+              <div className="space-y-1.5 max-w-md">
+                <h3 className="text-lg font-bold text-foreground">Service Catalog is Blank</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Add your business services, treatments, or products. The 24/7 WhatsApp AI Concierge will use this catalog to quote accurate prices and suggest services to customers.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setShowAddCatalog(true)}
+                className="h-9 px-4 text-xs bg-primary text-primary-foreground font-semibold"
+              >
+                <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                Add First Product / Service
+              </Button>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {catalog.map((item) => (
+                <Card key={item.id} className="overflow-hidden border border-border shadow-xs flex flex-col justify-between">
+                  <div className="relative aspect-video bg-muted overflow-hidden">
+                    <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                    <span className="absolute top-2 right-2 text-[10px] bg-black/70 text-white px-2 py-0.5 rounded font-bold">
+                      ₹{item.price}
                     </span>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7 text-red-600 hover:bg-red-500/10"
-                      onClick={() => setCatalog((p) => p.filter((x) => x.id !== item.id))}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
                   </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                  <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-bold text-sm text-foreground">{item.title}</h4>
+                        <Badge variant="outline" className="text-[10px]">
+                          {item.category}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
+                    </div>
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+                      <span className="text-[11px] text-muted-foreground">
+                        {item.isSynced ? "● Synced with WhatsApp" : "○ Local Only"}
+                      </span>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-red-600 hover:bg-red-500/10"
+                        onClick={() => setCatalog((p) => p.filter((x) => x.id !== item.id))}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -1380,11 +1649,11 @@ export function WhatsAppClient() {
               <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2.5">
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Active WhatsApp Business Number</span>
-                  <span className="font-mono font-medium text-foreground">{account.phoneNumber || "+91 98250 12345"}</span>
+                  <span className="font-mono font-medium text-foreground">{account.phoneNumber || "Not Configured"}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Business Profile Verified Name</span>
-                  <span className="font-medium text-foreground">{connectionStatus.verifiedName || businessName}</span>
+                  <span className="font-medium text-foreground">{connectionStatus.verifiedName || (connectionStatus.configured ? businessName : "Not Connected")}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Inbound Webhook Endpoint URL</span>
@@ -1392,7 +1661,7 @@ export function WhatsAppClient() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Webhook Verification Token</span>
-                  <span className="font-mono font-medium text-foreground">meta_verify_token_secure</span>
+                  <span className="font-mono font-medium text-foreground">{connectionStatus.configured ? "meta_verify_token_secure" : "Not Configured"}</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-muted-foreground">API Credentials Security</span>

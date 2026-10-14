@@ -21,17 +21,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const recipientMap: Record<string, number> = {
-      "All Past Customers (428)": 428,
-      "Hair Service Clients (185)": 185,
-      "VIP & Bridal Clients (64)": 64,
-    };
-
-    const count = recipientMap[targetAudience] || 250;
-    const delivered = Math.floor(count * 0.98);
-    const read = Math.floor(count * 0.85);
-
     const isLive = isWhatsAppConfigured();
+    if (!isLive) {
+      return NextResponse.json(
+        { error: "WhatsApp Cloud API is not connected. Connect your Meta credentials in Settings to dispatch broadcasts." },
+        { status: 400 }
+      );
+    }
+
+    const count = 0;
+    const delivered = 0;
+    const read = 0;
 
     const broadcast: WhatsAppBroadcast = {
       id: `bc-${Date.now()}`,

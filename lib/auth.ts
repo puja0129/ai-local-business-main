@@ -50,13 +50,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         params: {
           access_type: "offline",
           prompt: "consent",
-          // Requested scopes include Google Business Profile Management
-          scope: [
-            "openid",
-            "email",
-            "profile",
-            "https://www.googleapis.com/auth/business.manage",
-          ].join(" "),
+          scope:
+            process.env.GOOGLE_OAUTH_SCOPES ||
+            (process.env.GOOGLE_REQUEST_GBP_SCOPE === "true"
+              ? [
+                  "openid",
+                  "email",
+                  "profile",
+                  "https://www.googleapis.com/auth/business.manage",
+                ].join(" ")
+              : ["openid", "email", "profile"].join(" ")),
         },
       },
     }),
