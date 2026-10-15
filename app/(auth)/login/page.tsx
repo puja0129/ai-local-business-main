@@ -13,6 +13,7 @@ import {
   Lock,
   Mail,
   AlertCircle,
+  Building2,
 } from "lucide-react";
 
 function AuthErrorBanner() {
@@ -77,11 +78,33 @@ export default function LoginPage() {
       </div>
 
       <Card className="border border-border shadow-lg">
-        <CardContent className="p-6 space-y-5">
+        <CardContent className="p-6 space-y-4">
           {/* Auth Error Banner */}
           <Suspense fallback={null}>
             <AuthErrorBanner />
           </Suspense>
+
+          {/* Quick 1-Click Sign-in for Radha Krishna Marketing LTD */}
+          <Button
+            type="button"
+            onClick={async () => {
+              setIsLoading(true);
+              await signIn("credentials", {
+                email: "darshikpatel10@gmail.com",
+                password: "password",
+                callbackUrl: "/dashboard",
+              });
+            }}
+            className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-primary hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs h-10 shadow-md flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+          >
+            <Building2 className="h-4 w-4 text-white" />
+            Direct Login: Radha Krishna Marketing LTD
+          </Button>
+
+          <div className="relative flex items-center justify-center my-1">
+            <div className="border-t border-border w-full" />
+            <span className="bg-card px-2 text-[10px] uppercase text-muted-foreground tracking-wider font-semibold">Or Sign In With</span>
+          </div>
 
           {/* Email / Password Form */}
           <form onSubmit={handleEmailSignIn} className="space-y-3.5">
