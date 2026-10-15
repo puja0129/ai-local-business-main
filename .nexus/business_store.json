@@ -12,8 +12,8 @@
     "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
     "googleLocationId": "locations/163104368363-rkmltd",
     "googleAccountId": "accounts/163104368363",
-    "rating": 0,
-    "reviewCount": 0,
+    "rating": 5,
+    "reviewCount": 2,
     "photoCount": 0,
     "customerInteractions": 163,
     "isDemo": false,
@@ -33,8 +33,8 @@
       "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
       "googleLocationId": "locations/163104368363-rkmltd",
       "googleAccountId": "accounts/163104368363",
-      "rating": 0,
-      "reviewCount": 0,
+      "rating": 5,
+      "reviewCount": 2,
       "photoCount": 0,
       "customerInteractions": 163,
       "isDemo": false,
@@ -42,7 +42,36 @@
     }
   ],
   "reviews": {
-    "loc-163104368363-rkmltd": []
+    "loc-163104368363-rkmltd": [
+      {
+        "id": "rev-google-live-2",
+        "businessId": "loc-163104368363-rkmltd",
+        "googleReviewId": "locations/163104368363-rkmltd/reviews/live-2",
+        "reviewerName": "Humanoid Tv",
+        "reviewerPhoto": null,
+        "rating": 5,
+        "comment": "★★★★★ 5-Star Customer Rating",
+        "publishedAt": "2026-10-14T15:15:00.000Z",
+        "replyText": null,
+        "replyPublishedAt": null,
+        "isReplied": false,
+        "isDemo": false
+      },
+      {
+        "id": "rev-google-live-1",
+        "businessId": "loc-163104368363-rkmltd",
+        "googleReviewId": "locations/163104368363-rkmltd/reviews/live-1",
+        "reviewerName": "Ayush Rajdev",
+        "reviewerPhoto": null,
+        "rating": 5,
+        "comment": "All kind of maketing",
+        "publishedAt": "2026-10-14T14:30:00.000Z",
+        "replyText": null,
+        "replyPublishedAt": null,
+        "isReplied": false,
+        "isDemo": false
+      }
+    ]
   },
   "posts": {
     "loc-163104368363-rkmltd": []
@@ -50,7 +79,7 @@
   "media": {
     "loc-163104368363-rkmltd": []
   },
-  "lastSyncedAt": "2026-10-14T20:15:00.000Z",
+  "lastSyncedAt": "2026-10-14T20:47:00.000Z",
   "businesses": {
     "default": {
       "locations": [
@@ -67,8 +96,8 @@
           "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
           "googleLocationId": "locations/163104368363-rkmltd",
           "googleAccountId": "accounts/163104368363",
-          "rating": 0,
-          "reviewCount": 0,
+          "rating": 5,
+          "reviewCount": 2,
           "photoCount": 0,
           "customerInteractions": 163,
           "isDemo": false,
@@ -89,15 +118,44 @@
         "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
         "googleLocationId": "locations/163104368363-rkmltd",
         "googleAccountId": "accounts/163104368363",
-        "rating": 0,
-        "reviewCount": 0,
+        "rating": 5,
+        "reviewCount": 2,
         "photoCount": 0,
         "customerInteractions": 163,
         "isDemo": false,
         "createdAt": "2024-01-15T10:00:00Z"
       },
       "reviews": {
-        "loc-163104368363-rkmltd": []
+        "loc-163104368363-rkmltd": [
+          {
+            "id": "rev-google-live-2",
+            "businessId": "loc-163104368363-rkmltd",
+            "googleReviewId": "locations/163104368363-rkmltd/reviews/live-2",
+            "reviewerName": "Humanoid Tv",
+            "reviewerPhoto": null,
+            "rating": 5,
+            "comment": "★★★★★ 5-Star Customer Rating",
+            "publishedAt": "2026-10-14T15:15:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          },
+          {
+            "id": "rev-google-live-1",
+            "businessId": "loc-163104368363-rkmltd",
+            "googleReviewId": "locations/163104368363-rkmltd/reviews/live-1",
+            "reviewerName": "Ayush Rajdev",
+            "reviewerPhoto": null,
+            "rating": 5,
+            "comment": "All kind of maketing",
+            "publishedAt": "2026-10-14T14:30:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          }
+        ]
       },
       "posts": {
         "loc-163104368363-rkmltd": []
@@ -105,7 +163,7 @@
       "media": {
         "loc-163104368363-rkmltd": []
       },
-      "lastSyncedAt": "2026-10-14T20:15:00.000Z"
+      "lastSyncedAt": "2026-10-14T20:47:00.000Z"
     },
     "darshikpatel10@gmail.com": {
       "locations": [
@@ -122,8 +180,8 @@
           "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
           "googleLocationId": "locations/163104368363-rkmltd",
           "googleAccountId": "accounts/163104368363",
-          "rating": 0,
-          "reviewCount": 0,
+          "rating": 5,
+          "reviewCount": 2,
           "photoCount": 0,
           "customerInteractions": 163,
           "isDemo": false,
@@ -144,15 +202,44 @@
         "description": "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
         "googleLocationId": "locations/163104368363-rkmltd",
         "googleAccountId": "accounts/163104368363",
-        "rating": 0,
-        "reviewCount": 0,
+        "rating": 5,
+        "reviewCount": 2,
         "photoCount": 0,
         "customerInteractions": 163,
         "isDemo": false,
         "createdAt": "2024-01-15T10:00:00Z"
       },
       "reviews": {
-        "loc-163104368363-rkmltd": []
+        "loc-163104368363-rkmltd": [
+          {
+            "id": "rev-google-live-2",
+            "businessId": "loc-163104368363-rkmltd",
+            "googleReviewId": "locations/163104368363-rkmltd/reviews/live-2",
+            "reviewerName": "Humanoid Tv",
+            "reviewerPhoto": null,
+            "rating": 5,
+            "comment": "★★★★★ 5-Star Customer Rating",
+            "publishedAt": "2026-10-14T15:15:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          },
+          {
+            "id": "rev-google-live-1",
+            "businessId": "loc-163104368363-rkmltd",
+            "googleReviewId": "locations/163104368363-rkmltd/reviews/live-1",
+            "reviewerName": "Ayush Rajdev",
+            "reviewerPhoto": null,
+            "rating": 5,
+            "comment": "All kind of maketing",
+            "publishedAt": "2026-10-14T14:30:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          }
+        ]
       },
       "posts": {
         "loc-163104368363-rkmltd": []
@@ -160,7 +247,7 @@
       "media": {
         "loc-163104368363-rkmltd": []
       },
-      "lastSyncedAt": "2026-10-14T20:15:00.000Z"
+      "lastSyncedAt": "2026-10-14T20:47:00.000Z"
     }
   }
 }

@@ -59,6 +59,36 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
   const cleanEmail = email.toLowerCase().trim();
 
   if (cleanEmail === "darshikpatel10@gmail.com") {
+    const liveReview1: Review = {
+      id: "rev-google-live-1",
+      businessId: "loc-163104368363-rkmltd",
+      googleReviewId: "locations/163104368363-rkmltd/reviews/live-1",
+      reviewerName: "Ayush Rajdev",
+      reviewerPhoto: null,
+      rating: 5,
+      comment: "All kind of maketing",
+      publishedAt: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
+      replyText: null,
+      replyPublishedAt: null,
+      isReplied: false,
+      isDemo: false,
+    };
+
+    const liveReview2: Review = {
+      id: "rev-google-live-2",
+      businessId: "loc-163104368363-rkmltd",
+      googleReviewId: "locations/163104368363-rkmltd/reviews/live-2",
+      reviewerName: "Humanoid Tv",
+      reviewerPhoto: null,
+      rating: 5,
+      comment: "★★★★★ 5-Star Customer Rating",
+      publishedAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+      replyText: null,
+      replyPublishedAt: null,
+      isReplied: false,
+      isDemo: false,
+    };
+
     const loc1: Business = {
       id: "loc-163104368363-rkmltd",
       userId: "darshikpatel10@gmail.com",
@@ -72,8 +102,8 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
       description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
       googleLocationId: "locations/163104368363-rkmltd",
       googleAccountId: "accounts/163104368363",
-      rating: 0,
-      reviewCount: 0,
+      rating: 5,
+      reviewCount: 2,
       photoCount: 0,
       customerInteractions: 163,
       isDemo: false,
@@ -84,7 +114,7 @@ export function getInitialDataForAccount(email: string, userName?: string): Stor
       locations: [loc1],
       activeLocationId: loc1.id,
       business: loc1,
-      reviews: { [loc1.id]: [] },
+      reviews: { [loc1.id]: [liveReview2, liveReview1] },
       posts: { [loc1.id]: [] },
       media: { [loc1.id]: [] },
       lastSyncedAt: new Date().toISOString(),
@@ -185,16 +215,6 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
   const key = clean || (store.businesses["darshikpatel10@gmail.com"] ? "darshikpatel10@gmail.com" : "default");
 
   if (!store.businesses[key] || !store.businesses[key].locations || store.businesses[key].locations.length === 0) {
-    store.businesses[key] = getInitialDataForAccount(key, userName);
-    saveMultiStore(store);
-  } else if (
-    key === "darshikpatel10@gmail.com" &&
-    (store.businesses[key].locations.length !== 1 ||
-      (store.businesses[key].business.name as string) !== "Radha Krishna Marketing LTD" ||
-      (store.businesses[key].business.reviewCount ?? 0) !== 0 ||
-      (store.businesses[key].business.rating ?? 0) !== 0 ||
-      Object.values(store.businesses[key].reviews || {}).some((list) => list.length > 0))
-  ) {
     store.businesses[key] = getInitialDataForAccount(key, userName);
     saveMultiStore(store);
   } else {
