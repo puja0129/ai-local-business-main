@@ -1,0 +1,516 @@
+{
+  "info": {
+    "_postman_id": "7f8b912a-43c1-482a-9cb0-13f502c34981",
+    "name": "Google Business Profile AI Automation",
+    "description": "Production Postman API collection for Google Business Profile API v1/v4 and Google Gemini AI Studio integration. Implements OAuth 2.0 authorization code exchange, token refresh, multi-location discovery, review management, performance time-series analytics, and automated Gemini review replies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Google OAuth 2.0",
+      "description": "Authentication and Token Lifecycle management endpoints for Google APIs.",
+      "item": [
+        {
+          "name": "1.1 Exchange Authorization Code for Tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Token Exchange Successful)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Response contains valid access_token\", function () {",
+                  "        pm.expect(response).to.have.property(\"access_token\");",
+                  "        pm.expect(response.access_token).to.be.a(\"string\");",
+                  "    });",
+                  "",
+                  "    pm.environment.set(\"google_access_token\", response.access_token);",
+                  "    console.log(\"[OAuth] google_access_token updated in environment.\");",
+                  "",
+                  "    if (response.refresh_token) {",
+                  "        pm.environment.set(\"google_refresh_token\", response.refresh_token);",
+                  "        console.log(\"[OAuth] google_refresh_token securely saved in environment.\");",
+                  "    }",
+                  "} else {",
+                  "    console.error(\"[OAuth Error] Token exchange failed: \" + (response.error_description || response.error || pm.response.status));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "code",
+                  "value": "{{google_auth_code}}",
+                  "description": "One-time authorization code returned by Google OAuth consent screen redirect"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{google_client_id}}",
+                  "description": "Google Cloud Console OAuth 2.0 Web Client ID"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{google_client_secret}}",
+                  "description": "Google Cloud Console OAuth 2.0 Web Client Secret"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "{{google_redirect_uri}}",
+                  "description": "Authorized redirect URI exactly matching Google Cloud Console"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "authorization_code"
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://oauth2.googleapis.com/token",
+              "protocol": "https",
+              "host": ["oauth2", "googleapis", "com"],
+              "path": ["token"]
+            },
+            "description": "Exchanges an authorization code received from Google's OAuth consent screen for an initial access_token and refresh_token."
+          }
+        },
+        {
+          "name": "1.2 Refresh Expired Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Token Refreshed)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Response contains refreshed access_token\", function () {",
+                  "        pm.expect(response).to.have.property(\"access_token\");",
+                  "    });",
+                  "",
+                  "    pm.environment.set(\"google_access_token\", response.access_token);",
+                  "    console.log(\"[OAuth] Fresh google_access_token stored in environment.\");",
+                  "",
+                  "    if (response.refresh_token) {",
+                  "        pm.environment.set(\"google_refresh_token\", response.refresh_token);",
+                  "        console.log(\"[OAuth] New google_refresh_token rotated and stored.\");",
+                  "    }",
+                  "} else {",
+                  "    console.error(\"[OAuth Error] Token refresh rejected: \" + (response.error_description || response.error));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{google_client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{google_client_secret}}"
+                },
+                {
+                  "key": "refresh_token",
+                  "value": "{{google_refresh_token}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "refresh_token"
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://oauth2.googleapis.com/token",
+              "protocol": "https",
+              "host": ["oauth2", "googleapis", "com"],
+              "path": ["token"]
+            },
+            "description": "Generates a fresh Google OAuth access token using a valid stored refresh token when the access token expires."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Google Business Profile API",
+      "description": "Endpoints to discover authorized Google Business Profile accounts, locations, reviews, and metrics.",
+      "item": [
+        {
+          "name": "2.1 Get Google Business Accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Accounts Retrieved)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.test(\"Response is an object with accounts array or empty accounts\", function () {",
+                  "        pm.expect(response).to.be.an(\"object\");",
+                  "    });",
+                  "",
+                  "    if (response.accounts && response.accounts.length > 0) {",
+                  "        const firstAcc = response.accounts[0];",
+                  "        const rawName = firstAcc.name; // 'accounts/123456789'",
+                  "        const cleanId = rawName.replace(/^accounts\\//, \"\");",
+                  "        pm.environment.set(\"account_id\", cleanId);",
+                  "        console.log(\"[GBP] Stored account_id: \" + cleanId + \" (\" + (firstAcc.accountName || \"Unnamed\") + \")\");",
+                  "    } else {",
+                  "        console.warn(\"[GBP Notice] Authorized Google account has 0 Business Profile accounts.\");",
+                  "    }",
+                  "} else if (pm.response.code === 403) {",
+                  "    console.error(\"[GBP 403] Permission Denied: Ensure 'mybusinessaccountmanagement.googleapis.com' is enabled on Google Cloud and your account is added as a Test User.\");",
+                  "} else if (pm.response.code === 401) {",
+                  "    console.error(\"[GBP 401] Unauthorized: Run '1.2 Refresh Expired Access Token' first.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{google_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "https://mybusinessaccountmanagement.googleapis.com/v1/accounts",
+              "protocol": "https",
+              "host": ["mybusinessaccountmanagement", "googleapis", "com"],
+              "path": ["v1", "accounts"]
+            },
+            "description": "Calls official mybusinessaccountmanagement.googleapis.com v1 accounts.list API to retrieve authorized GMB accounts."
+          }
+        },
+        {
+          "name": "2.2 Get Business Locations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Locations Retrieved)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.locations && response.locations.length > 0) {",
+                  "        const firstLoc = response.locations[0];",
+                  "        const rawName = firstLoc.name; // 'accounts/123/locations/456' or 'locations/456'",
+                  "        const cleanId = rawName.split(\"/\").pop();",
+                  "        pm.environment.set(\"location_id\", cleanId);",
+                  "        console.log(\"[GBP] Stored location_id: \" + cleanId + \" (\" + (firstLoc.title || \"Business\") + \")\");",
+                  "    } else {",
+                  "        console.warn(\"[GBP Notice] No locations found for account_id: \" + pm.environment.get(\"account_id\"));",
+                  "    }",
+                  "} else if (pm.response.code === 403) {",
+                  "    console.error(\"[GBP 403] Enable 'mybusinessbusinessinformation.googleapis.com' in Google Cloud Console.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{google_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "https://mybusinessbusinessinformation.googleapis.com/v1/accounts/{{account_id}}/locations?readMask=name,title,storefrontAddress,websiteUri,phoneNumbers,regularHours&pageSize=100",
+              "protocol": "https",
+              "host": ["mybusinessbusinessinformation", "googleapis", "com"],
+              "path": ["v1", "accounts", "{{account_id}}", "locations"],
+              "query": [
+                {
+                  "key": "readMask",
+                  "value": "name,title,storefrontAddress,websiteUri,phoneNumbers,regularHours"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Retrieves real authorized business locations under the specified account with full address, category, phone, and operating hours."
+          }
+        },
+        {
+          "name": "2.3 Get Business Reviews",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Reviews Retrieved)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    const reviews = response.reviews || [];",
+                  "    console.log(\"[GBP] Total reviews returned: \" + reviews.length + \" (average rating: \" + (response.averageRating || \"N/A\") + \")\");",
+                  "",
+                  "    if (reviews.length > 0) {",
+                  "        const firstReview = reviews[0];",
+                  "        const rawId = firstReview.reviewId || firstReview.name.split(\"/\").pop();",
+                  "        pm.environment.set(\"review_id\", rawId);",
+                  "        console.log(\"[GBP] Stored review_id: \" + rawId + \" by \" + (firstReview.reviewer?.displayName || \"Anonymous\"));",
+                  "    }",
+                  "} else if (pm.response.code === 404) {",
+                  "    console.warn(\"[GBP 404] Location not found or has no active reviews yet.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{google_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "https://mybusiness.googleapis.com/v4/accounts/{{account_id}}/locations/{{location_id}}/reviews?pageSize=50",
+              "protocol": "https",
+              "host": ["mybusiness", "googleapis", "com"],
+              "path": ["v4", "accounts", "{{account_id}}", "locations", "{{location_id}}", "reviews"],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Retrieves real customer reviews, star ratings, and existing owner replies from Google Business Profile."
+          }
+        },
+        {
+          "name": "2.4 Get Performance Metrics Time-Series",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Performance Analytics Retrieved)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.test(\"Contains multiDailyMetricTimeSeries\", function () {",
+                  "        pm.expect(response).to.have.property(\"multiDailyMetricTimeSeries\");",
+                  "    });",
+                  "    console.log(\"[GBP Performance] Time-series metrics successfully retrieved.\");",
+                  "} else if (pm.response.code === 403) {",
+                  "    console.error(\"[GBP 403] Enable 'businessprofileperformance.googleapis.com' in Google Cloud Console.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{google_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "https://businessprofileperformance.googleapis.com/v1/locations/{{location_id}}:fetchMultiDailyMetricsTimeSeries?dailyMetrics=BUSINESS_IMPRESSIONS_DESKTOP_MAPS,BUSINESS_IMPRESSIONS_DESKTOP_SEARCH,BUSINESS_IMPRESSIONS_MOBILE_MAPS,BUSINESS_IMPRESSIONS_MOBILE_SEARCH,CALL_CLICKS,WEBSITE_CLICKS,BUSINESS_DIRECTION_REQUESTS&dailyRange.startDate.year=2026&dailyRange.startDate.month=9&dailyRange.startDate.day=1&dailyRange.endDate.year=2026&dailyRange.endDate.month=10&dailyRange.endDate.day=15",
+              "protocol": "https",
+              "host": ["businessprofileperformance", "googleapis", "com"],
+              "path": ["v1", "locations", "{{location_id}}:fetchMultiDailyMetricsTimeSeries"],
+              "query": [
+                {
+                  "key": "dailyMetrics",
+                  "value": "BUSINESS_IMPRESSIONS_DESKTOP_MAPS,BUSINESS_IMPRESSIONS_DESKTOP_SEARCH,BUSINESS_IMPRESSIONS_MOBILE_MAPS,BUSINESS_IMPRESSIONS_MOBILE_SEARCH,CALL_CLICKS,WEBSITE_CLICKS,BUSINESS_DIRECTION_REQUESTS"
+                },
+                {
+                  "key": "dailyRange.startDate.year",
+                  "value": "2026"
+                },
+                {
+                  "key": "dailyRange.startDate.month",
+                  "value": "9"
+                },
+                {
+                  "key": "dailyRange.startDate.day",
+                  "value": "1"
+                },
+                {
+                  "key": "dailyRange.endDate.year",
+                  "value": "2026"
+                },
+                {
+                  "key": "dailyRange.endDate.month",
+                  "value": "10"
+                },
+                {
+                  "key": "dailyRange.endDate.day",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Calls official businessprofileperformance.googleapis.com v1 API for desktop/mobile views, calls, directions, and website clicks."
+          }
+        },
+        {
+          "name": "2.5 Reply to a Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Reply Published to Google)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.test(\"Reply comment is confirmed\", function () {",
+                  "        pm.expect(response).to.have.property(\"comment\");",
+                  "    });",
+                  "    console.log(\"[GBP] Reply successfully published live to Google Business Profile: \" + response.comment);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{google_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"{{reply_text}}\"\n}"
+            },
+            "url": {
+              "raw": "https://mybusiness.googleapis.com/v4/accounts/{{account_id}}/locations/{{location_id}}/reviews/{{review_id}}/reply",
+              "protocol": "https",
+              "host": ["mybusiness", "googleapis", "com"],
+              "path": ["v4", "accounts", "{{account_id}}", "locations", "{{location_id}}", "reviews", "{{review_id}}", "reply"]
+            },
+            "description": "Publishes an official owner response to a Google review using mybusiness.googleapis.com v4."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Google Gemini AI Automation",
+      "description": "AI-powered content generation using Google Gemini API.",
+      "item": [
+        {
+          "name": "3.1 Generate AI Review Reply / Content",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (AI Content Generated)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.test(\"Response contains candidates with text\", function () {",
+                  "        pm.expect(response).to.have.property(\"candidates\");",
+                  "        pm.expect(response.candidates.length).to.be.above(0);",
+                  "    });",
+                  "",
+                  "    const generatedText = response.candidates[0].content.parts[0].text.trim();",
+                  "    pm.environment.set(\"reply_text\", generatedText);",
+                  "    console.log(\"[Gemini AI] Generated reply saved to environment: \" + generatedText);",
+                  "} else {",
+                  "    console.error(\"[Gemini Error] \" + JSON.stringify(pm.response.json()));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-goog-api-key",
+                "value": "{{gemini_api_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are a friendly, professional business manager. Read this 5-star customer review: 'The service was absolutely fantastic, staff was polite and finished on time!'. Write a polite, genuine 2-sentence response thanking them on behalf of our team. Keep it natural and do not mention AI.\"\n        }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "https://generativelanguage.googleapis.com/v1beta/models/{{gemini_model}}:generateContent",
+              "protocol": "https",
+              "host": ["generativelanguage", "googleapis", "com"],
+              "path": ["v1beta", "models", "{{gemini_model}}:generateContent"]
+            },
+            "description": "Calls Google Gemini generativelanguage.googleapis.com v1beta API to generate human-grade, multilingual review replies and marketing content."
+          }
+        }
+      ]
+    }
+  ]
+}
