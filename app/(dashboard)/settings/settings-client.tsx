@@ -25,6 +25,11 @@ import {
   Globe,
   Star,
   Edit3,
+  Search,
+  Copy,
+  Tag,
+  X,
+  Check,
 } from "lucide-react";
 import { OAuthErrorHelper } from "@/components/oauth-error-helper";
 import { Badge } from "@/components/ui/badge";
@@ -113,12 +118,36 @@ export function SettingsClient({
     email: user?.email || "",
   });
 
+  // Google Review Funnel & Place ID states
+  const [placeId, setPlaceId] = useState("ChIJ7894981048102948");
+  const [reviewLink, setReviewLink] = useState("https://search.google.com/local/writereview?placeid=ChIJ7894981048102948");
+  const [quickTags, setQuickTags] = useState<string[]>(["Friendly staff", "Fast service", "Clean", "Good price"]);
+  const [newTagInput, setNewTagInput] = useState("");
+  const [autoReplyMode, setAutoReplyMode] = useState<"auto" | "approve">("approve");
+
+  const [isFindPlaceModalOpen, setIsFindPlaceModalOpen] = useState(false);
+  const [placeSearchQuery, setPlaceSearchQuery] = useState("");
+  const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
+  const [placeSearchResults, setPlaceSearchResults] = useState<any[]>([]);
+  const [searchPlaceError, setSearchPlaceError] = useState<string | null>(null);
+  const [funnelSaveNotice, setFunnelSaveNotice] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const loadBizData = () => {
     fetch("/api/business")
       .then((r) => r.json())
       .then((d) => {
         if (d.business) {
           setBiz(d.business);
+          const pId = d.business.googlePlaceId || d.business.placeId || "ChIJ7894981048102948";
+          setPlaceId(pId);
+          setReviewLink(d.business.reviewLink || `https://search.google.com/local/writereview?placeid=${pId}`);
+          if (d.business.quickTags && Array.isArray(d.business.quickTags) && d.business.quickTags.length > 0) {
+            setQuickTags(d.business.quickTags);
+          }
+          if (d.business.autoReplyMode) {
+            setAutoReplyMode(d.business.autoReplyMode);
+          }
           setBizForm({
             name: d.business.name || "",
             category: d.business.category || "",
@@ -135,6 +164,91 @@ export function SettingsClient({
       })
       .catch(() => {});
   };
+
+  const handleSearchPlaces = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!placeSearchQuery.trim()) return;
+    setIsSearchingPlaces(true);
+    setSearchPlaceError(null);
+    try {
+      const res = await fetch("/api/settings/place-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "search", query: placeSearchQuery.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.results) {
+        setPlaceSearchResults(data.results);
+        if (data.results.length === 0) {
+          setSearchPlaceError("No matching places found. Try a broader search query.");
+        }
+      } else {
+        setSearchPlaceError(data.error || "Failed to search places.");
+      }
+    } catch (err: any) {
+      setSearchPlaceError(err.message || "Network error");
+    } finally {
+      setIsSearchingPlaces(false);
+    }
+  };
+
+  const handleSelectPlace = async (selected: any) => {
+    const selectedPlaceId = selected.id;
+    setPlaceId(selectedPlaceId);
+    const generated = `https://search.google.com/local/writereview?placeid=${selectedPlaceId}`;
+    setReviewLink(generated);
+    try {
+      await fetch("/api/settings/place-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_place_id", placeId: selectedPlaceId }),
+      });
+      setFunnelSaveNotice(`Saved Google Place ID: ${selectedPlaceId}`);
+      setTimeout(() => setFunnelSaveNotice(null), 4000);
+      setIsFindPlaceModalOpen(false);
+      loadBizData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleAddQuickTag = () => {
+    if (!newTagInput.trim()) return;
+    if (quickTags.includes(newTagInput.trim())) {
+      setNewTagInput("");
+      return;
+    }
+    const updated = [...quickTags, newTagInput.trim()];
+    setQuickTags(updated);
+    setNewTagInput("");
+  };
+
+  const handleRemoveQuickTag = (tagToRemove: string) => {
+    setQuickTags(quickTags.filter((t) => t !== tagToRemove));
+  };
+
+  const handleSaveFunnelSettings = async () => {
+    try {
+      const res = await fetch("/api/settings/place-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_funnel_settings",
+          placeId,
+          quickTags,
+          autoReplyMode,
+        }),
+      });
+      if (res.ok) {
+        setFunnelSaveNotice("Review Funnel settings saved successfully!");
+        setTimeout(() => setFunnelSaveNotice(null), 3500);
+        loadBizData();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
 
   useEffect(() => {
     loadBizData();
@@ -1141,6 +1255,319 @@ export function SettingsClient({
             ))}
           </div>
         </div>
+
+        {/* Google Review Funnel & Place ID Settings Card */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
+                <Star className="h-4 w-4 fill-blue-500" />
+              </div>
+              <div>
+                <h2 className="font-semibold text-sm">Google Review Funnel & Place ID</h2>
+                <p className="text-xs text-muted-foreground">
+                  Google-compliant review funnel, Place ID link generator, quick tags, and auto-reply mode.
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={handleSaveFunnelSettings}
+              className="text-xs h-7 bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Save Funnel Settings
+            </Button>
+          </div>
+
+          {funnelSaveNotice && (
+            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-lg text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{funnelSaveNotice}</span>
+            </div>
+          )}
+
+          {/* Place ID & Google Review Link */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="place-id-input" className="text-xs font-semibold">
+                  Google Place ID
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaceSearchQuery(`${biz.name} ${biz.location || "Ahmedabad"}`);
+                    setIsFindPlaceModalOpen(true);
+                  }}
+                  className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-semibold"
+                >
+                  <Search className="h-3 w-3" />
+                  Find my Place ID
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="place-id-input"
+                  value={placeId}
+                  onChange={(e) => {
+                    setPlaceId(e.target.value);
+                    setReviewLink(`https://search.google.com/local/writereview?placeid=${e.target.value.trim()}`);
+                  }}
+                  placeholder="ChIJ..."
+                  className="text-xs font-mono"
+                />
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Official Google Maps identifier used to construct direct review URLs.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Generated Google Review Link</Label>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  readOnly
+                  value={reviewLink}
+                  className="text-xs font-mono bg-muted/40 select-all"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(reviewLink);
+                    setCopiedLink(true);
+                    setTimeout(() => setCopiedLink(false), 2000);
+                  }}
+                  className="text-xs h-9 px-2.5 shrink-0"
+                >
+                  {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+                <a
+                  href={reviewLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="h-9 px-2.5 inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-xs shrink-0"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Format: <code>https://search.google.com/local/writereview?placeid=...</code>
+              </p>
+            </div>
+          </div>
+
+          {/* Public Funnel Page URL */}
+          <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                Public Review Page (No login required)
+              </p>
+              <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                /review/{biz.slug || "radha-krishna-marketing"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/review/${biz.slug || "radha-krishna-marketing"}`}
+                target="_blank"
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 transition-all"
+              >
+                <span>Preview Page</span>
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Quick-Tag Chips Editor */}
+          <div className="space-y-2 pt-1 border-t border-border/50">
+            <Label className="text-xs font-semibold block">
+              Quick-Tag Chips (Custom tags for customer review suggestions)
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {quickTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="text-xs px-2.5 py-1 rounded-full bg-muted font-medium text-foreground border border-border flex items-center gap-1.5"
+                >
+                  <Tag className="h-3 w-3 text-muted-foreground" />
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveQuickTag(tag)}
+                    className="text-muted-foreground hover:text-destructive p-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 max-w-sm pt-1">
+              <Input
+                placeholder="Add tag (e.g. Great price, Clean)..."
+                value={newTagInput}
+                onChange={(e) => setNewTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddQuickTag();
+                  }
+                }}
+                className="text-xs h-8"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleAddQuickTag}
+                className="text-xs h-8"
+              >
+                <Plus className="h-3.5 w-3.5 mr-1" />
+                Add
+              </Button>
+            </div>
+          </div>
+
+          {/* Auto-Reply Mode Setting */}
+          <div className="space-y-2 pt-2 border-t border-border/50">
+            <Label className="text-xs font-semibold block">Auto-Reply Mode on Google</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                className={`p-3 rounded-xl border text-xs cursor-pointer flex items-start gap-2.5 transition-all ${
+                  autoReplyMode === "approve"
+                    ? "border-blue-500 bg-blue-500/10 font-semibold"
+                    : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="autoReplyMode"
+                  value="approve"
+                  checked={autoReplyMode === "approve"}
+                  onChange={() => setAutoReplyMode("approve")}
+                  className="mt-0.5 text-blue-600"
+                />
+                <div>
+                  <p className="font-semibold text-foreground">Approve First (Recommended)</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
+                    AI crafts replies automatically and places them in the approval queue for 1-click review before publishing.
+                  </p>
+                </div>
+              </label>
+
+              <label
+                className={`p-3 rounded-xl border text-xs cursor-pointer flex items-start gap-2.5 transition-all ${
+                  autoReplyMode === "auto"
+                    ? "border-blue-500 bg-blue-500/10 font-semibold"
+                    : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="autoReplyMode"
+                  value="auto"
+                  checked={autoReplyMode === "auto"}
+                  onChange={() => setAutoReplyMode("auto")}
+                  className="mt-0.5 text-blue-600"
+                />
+                <div>
+                  <p className="font-semibold text-foreground">Auto-Post Directly</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
+                    Automatically publishes AI responses to Google via GBP API every 30 minutes without waiting for manual confirmation.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Find My Place ID Dialog (Places API New) */}
+        <Dialog open={isFindPlaceModalOpen} onOpenChange={setIsFindPlaceModalOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Search className="h-5 w-5 text-blue-600" />
+                Find Google Place ID
+              </DialogTitle>
+              <DialogDescription>
+                Search Google Places API (New) to locate your official business profile and fetch your permanent Google Place ID.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleSearchPlaces} className="space-y-4 py-2">
+              <div className="flex items-center gap-2">
+                <Input
+                  value={placeSearchQuery}
+                  onChange={(e) => setPlaceSearchQuery(e.target.value)}
+                  placeholder="Enter business name and city (e.g. Radha Krishna Marketing Ahmedabad)..."
+                  className="text-xs"
+                  required
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSearchingPlaces}
+                  className="text-xs bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+                >
+                  {isSearchingPlaces ? "Searching..." : "Search"}
+                </Button>
+              </div>
+
+              {searchPlaceError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                  {searchPlaceError}
+                </div>
+              )}
+
+              {/* Search Results List */}
+              <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                {placeSearchResults.map((place) => (
+                  <div
+                    key={place.id}
+                    className="p-3 rounded-xl border border-border bg-card hover:border-blue-500/50 hover:bg-blue-500/5 transition-all flex items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-foreground">{place.name}</p>
+                      <p className="text-[11px] text-muted-foreground">{place.formattedAddress}</p>
+                      <div className="flex items-center gap-2 pt-0.5 text-[10px]">
+                        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
+                          ID: {place.id}
+                        </span>
+                        {place.rating > 0 && (
+                          <span className="text-amber-500 font-bold">
+                            {place.rating} ★ ({place.userRatingCount})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleSelectPlace(place)}
+                      className="text-xs h-7 shrink-0 bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      Select
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <DialogFooter className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsFindPlaceModalOpen(false)}
+                  className="text-xs"
+                >
+                  Close
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* Edit Business Profile Dialog */}
         <Dialog open={isEditBizModalOpen} onOpenChange={setIsEditBizModalOpen}>

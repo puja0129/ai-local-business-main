@@ -291,3 +291,24 @@ model N8nWebhookExecution {
   createdAt      DateTime  @default(now())
   completedAt    DateTime?
 }
+
+// Review Funnel Requests & Submissions
+model ReviewRequest {
+  id             String    @id @default(cuid())
+  businessId     String
+  customerName   String?
+  phone          String?
+  rating         Int?
+  text           String?   @db.Text
+  source         String    @default("link") // qr, whatsapp, sms, link
+  status         String    @default("opened") // opened, copied, google_clicked, private_feedback, posted_on_google
+  googleReviewId String?
+  isMatched      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([businessId])
+  @@index([source])
+  @@index([status])
+}
+

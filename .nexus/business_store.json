@@ -20,6 +20,18 @@
           "googleAccountId": "accounts/109482019482019481029",
           "googleLocationId": "locations/17492048102948192038",
           "googlePlaceId": "ChIJ7894981048102948",
+          "placeId": "ChIJ7894981048102948",
+          "slug": "radha-krishna-marketing",
+          "reviewLink": "https://search.google.com/local/writereview?placeid=ChIJ7894981048102948",
+          "quickTags": [
+            "Friendly staff",
+            "Fast service",
+            "Clean",
+            "Good price"
+          ],
+          "autoReplyMode": "approve",
+          "googleReviewCountBefore": 24,
+          "googleReviewCountAfter": 28,
           "primaryCategory": "Digital Marketing Agency",
           "regularHours": [
             {
@@ -470,9 +482,9 @@
             "rating": 5,
             "comment": "Best digital marketing agency in Ahmedabad. The team is super responsive and their local SEO strategy helped our new clinic rank #1 in Bodakdev.",
             "publishedAt": "2026-10-14T16:30:00.000Z",
-            "replyText": null,
-            "replyPublishedAt": null,
-            "isReplied": false,
+            "replyText": "Hi Priya, thank you so much for taking the time to review Radha Krishna Marketing! Our entire team is thrilled to know you had such a great experience. We truly appreciate your trust and look forward to welcoming you back soon!",
+            "replyPublishedAt": "2026-10-16T09:37:00.081Z",
+            "isReplied": true,
             "isDemo": false
           },
           {
@@ -498,9 +510,9 @@
             "rating": 4,
             "comment": "Great marketing campaigns and good support team. Helped our retail store get placed on the Google 3-pack local map rankings quickly.",
             "publishedAt": "2026-10-15T09:20:00.000Z",
-            "replyText": null,
-            "replyPublishedAt": null,
-            "isReplied": false,
+            "replyText": "Hi Rajesh, thank you so much for taking the time to review Radha Krishna Marketing! Our entire team is thrilled to know you had such a great experience. We truly appreciate your trust and look forward to welcoming you back soon!",
+            "replyPublishedAt": "2026-10-16T09:37:00.085Z",
+            "isReplied": true,
             "isDemo": false
           },
           {
@@ -743,7 +755,79 @@
       "lastSyncedAt": "2026-10-16T06:59:17.475Z",
       "syncStatus": "synced",
       "syncMessage": "Live Google Business Profile connected: \"Radha Krishna Marketing\" (2 authorized locations).",
-      "actionableError": null
+      "actionableError": null,
+      "reviewRequests": [
+        {
+          "id": "req-1792143445713-ynoen",
+          "businessId": "locations/17492048102948192038",
+          "customerName": null,
+          "phone": null,
+          "rating": null,
+          "text": null,
+          "source": "link",
+          "status": "opened",
+          "googleReviewId": null,
+          "isMatched": false,
+          "createdAt": "2026-10-16T09:37:25.713Z",
+          "updatedAt": "2026-10-16T09:37:25.713Z"
+        },
+        {
+          "id": "req-1792143445710-f3x14",
+          "businessId": "locations/17492048102948192038",
+          "customerName": null,
+          "phone": null,
+          "rating": null,
+          "text": null,
+          "source": "link",
+          "status": "opened",
+          "googleReviewId": null,
+          "isMatched": false,
+          "createdAt": "2026-10-16T09:37:25.710Z",
+          "updatedAt": "2026-10-16T09:37:25.710Z"
+        },
+        {
+          "id": "req-1792143382610-c5sw0",
+          "businessId": "locations/17492048102948192038",
+          "customerName": "Anil Mehta",
+          "phone": "9825444333",
+          "rating": 2,
+          "text": "[PRIVATE FEEDBACK]: Reporting turnaround was delayed by 3 days, please improve customer communication.",
+          "source": "link",
+          "status": "private_feedback",
+          "googleReviewId": null,
+          "isMatched": false,
+          "createdAt": "2026-10-16T09:36:22.610Z",
+          "updatedAt": "2026-10-16T09:36:22.610Z"
+        },
+        {
+          "id": "req-1792143319837-p7ika",
+          "businessId": "locations/17492048102948192038",
+          "customerName": "Priya Patel",
+          "phone": "9825999888",
+          "rating": 5,
+          "text": "Great marketing support in Ahmedabad",
+          "source": "qr",
+          "status": "posted_on_google",
+          "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh4EAE",
+          "isMatched": true,
+          "createdAt": "2026-10-16T09:35:19.837Z",
+          "updatedAt": "2026-10-16T09:37:00.083Z"
+        },
+        {
+          "id": "req-1792142973664-4642t",
+          "businessId": "locations/17492048102948192038",
+          "customerName": "Suresh Shah",
+          "phone": "919825123456",
+          "rating": null,
+          "text": null,
+          "source": "whatsapp",
+          "status": "opened",
+          "googleReviewId": null,
+          "isMatched": false,
+          "createdAt": "2026-10-16T09:29:33.664Z",
+          "updatedAt": "2026-10-16T09:29:33.664Z"
+        }
+      ]
     }
   }
 }

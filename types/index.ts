@@ -65,6 +65,14 @@ export interface Business {
   description: string | null;
   googleLocationId: string | null;
   googleAccountId: string | null;
+  googlePlaceId?: string | null;
+  placeId?: string | null;
+  reviewLink?: string | null;
+  slug?: string;
+  quickTags?: string[];
+  autoReplyMode?: "auto" | "approve";
+  googleReviewCountBefore?: number;
+  googleReviewCountAfter?: number;
   rating: number;
   reviewCount: number;
   photoCount: number;
@@ -92,6 +100,34 @@ export interface Business {
     hasVoiceOfMerchant?: boolean;
   };
   labels?: string[];
+}
+
+export type ReviewRequestSource = "qr" | "whatsapp" | "sms" | "link";
+export type ReviewRequestStatus = "opened" | "copied" | "google_clicked" | "private_feedback" | "posted_on_google";
+
+export interface ReviewRequest {
+  id: string;
+  businessId: string;
+  customerName?: string | null;
+  phone?: string | null;
+  rating?: number | null;
+  text?: string | null;
+  source: ReviewRequestSource | string;
+  status: ReviewRequestStatus | string;
+  googleReviewId?: string | null;
+  isMatched?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ReviewFunnelStats {
+  linksSent: number;
+  pageOpens: number;
+  reviewsWritten: number;
+  googleClicks: number;
+  privateFeedbackCount: number;
+  reviewCountBefore: number;
+  reviewCountAfter: number;
 }
 
 // ---- Google Account / Location ----
