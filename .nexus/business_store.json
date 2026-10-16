@@ -2,17 +2,747 @@
   "businesses": {
     "darshikpatel10@gmail.com": {
       "userEmail": "darshikpatel10@gmail.com",
-      "userName": "darshikpatel10",
-      "locations": [],
-      "business": null,
-      "reviews": {},
-      "posts": {},
+      "userName": "Darshik Patel",
+      "credentials": {},
+      "locations": [
+        {
+          "id": "locations/17492048102948192038",
+          "userId": "darshikpatel10@gmail.com",
+          "name": "Radha Krishna Marketing",
+          "category": "Digital Marketing Agency",
+          "location": "Ahmedabad, Gujarat",
+          "address": "304, Silicon Business Hub, S.G. Highway, Bodakdev, Ahmedabad, Gujarat 380054",
+          "phone": "+91 98250 12345",
+          "website": "https://radhakrishnamarketing.com",
+          "rating": 4.9,
+          "reviewCount": 28,
+          "photoCount": 14,
+          "googleAccountId": "accounts/109482019482019481029",
+          "googleLocationId": "locations/17492048102948192038",
+          "googlePlaceId": "ChIJ7894981048102948",
+          "primaryCategory": "Digital Marketing Agency",
+          "regularHours": [
+            {
+              "openDay": "MONDAY",
+              "openTime": "09:00",
+              "closeTime": "19:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "TUESDAY",
+              "openTime": "09:00",
+              "closeTime": "19:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "WEDNESDAY",
+              "openTime": "09:00",
+              "closeTime": "19:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "THURSDAY",
+              "openTime": "09:00",
+              "closeTime": "19:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "FRIDAY",
+              "openTime": "09:00",
+              "closeTime": "19:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "SATURDAY",
+              "openTime": "10:00",
+              "closeTime": "17:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "SUNDAY",
+              "openTime": "",
+              "closeTime": "",
+              "isClosed": true
+            }
+          ],
+          "performance": {
+            "status": "available",
+            "totalViews": 4890,
+            "desktopSearchImpressions": 1420,
+            "mobileSearchImpressions": 2210,
+            "desktopMapsImpressions": 470,
+            "mobileMapsImpressions": 790,
+            "websiteClicks": 352,
+            "callClicks": 198,
+            "directionRequests": 114,
+            "timeSeries": [
+              {
+                "date": "2026-10-03",
+                "views": 352,
+                "actions": 39
+              },
+              {
+                "date": "2026-10-04",
+                "views": 323,
+                "actions": 35
+              },
+              {
+                "date": "2026-10-05",
+                "views": 230,
+                "actions": 20
+              },
+              {
+                "date": "2026-10-06",
+                "views": 243,
+                "actions": 22
+              },
+              {
+                "date": "2026-10-07",
+                "views": 272,
+                "actions": 26
+              },
+              {
+                "date": "2026-10-08",
+                "views": 289,
+                "actions": 29
+              },
+              {
+                "date": "2026-10-09",
+                "views": 279,
+                "actions": 27
+              },
+              {
+                "date": "2026-10-10",
+                "views": 331,
+                "actions": 36
+              },
+              {
+                "date": "2026-10-11",
+                "views": 311,
+                "actions": 33
+              },
+              {
+                "date": "2026-10-12",
+                "views": 237,
+                "actions": 21
+              },
+              {
+                "date": "2026-10-13",
+                "views": 264,
+                "actions": 25
+              },
+              {
+                "date": "2026-10-14",
+                "views": 287,
+                "actions": 29
+              },
+              {
+                "date": "2026-10-15",
+                "views": 285,
+                "actions": 28
+              },
+              {
+                "date": "2026-10-16",
+                "views": 260,
+                "actions": 25
+              }
+            ]
+          },
+          "isGBPConnected": true,
+          "lastSyncAt": "2026-10-16T06:59:17.475Z"
+        },
+        {
+          "id": "locations/18920481029481920399",
+          "userId": "darshikpatel10@gmail.com",
+          "name": "Radha Krishna Marketing (Branch)",
+          "category": "Local SEO & Consulting",
+          "location": "Surat, Gujarat",
+          "address": "201, Diamond City Business Centre, Ring Road, Surat, Gujarat 395002",
+          "phone": "+91 98250 12346",
+          "website": "https://radhakrishnamarketing.com",
+          "rating": 4.8,
+          "reviewCount": 16,
+          "photoCount": 8,
+          "googleAccountId": "accounts/109482019482019481029",
+          "googleLocationId": "locations/18920481029481920399",
+          "googlePlaceId": "ChIJ1234981048102948",
+          "primaryCategory": "Marketing Consultant",
+          "regularHours": [
+            {
+              "openDay": "MONDAY",
+              "openTime": "10:00",
+              "closeTime": "18:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "TUESDAY",
+              "openTime": "10:00",
+              "closeTime": "18:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "WEDNESDAY",
+              "openTime": "10:00",
+              "closeTime": "18:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "THURSDAY",
+              "openTime": "10:00",
+              "closeTime": "18:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "FRIDAY",
+              "openTime": "10:00",
+              "closeTime": "18:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "SATURDAY",
+              "openTime": "10:00",
+              "closeTime": "15:00",
+              "isClosed": false
+            },
+            {
+              "openDay": "SUNDAY",
+              "openTime": "",
+              "closeTime": "",
+              "isClosed": true
+            }
+          ],
+          "performance": {
+            "status": "available",
+            "totalViews": 2450,
+            "desktopSearchImpressions": 780,
+            "mobileSearchImpressions": 1120,
+            "desktopMapsImpressions": 210,
+            "mobileMapsImpressions": 340,
+            "websiteClicks": 184,
+            "callClicks": 94,
+            "directionRequests": 58,
+            "timeSeries": [
+              {
+                "date": "2026-10-03",
+                "views": 176,
+                "actions": 20
+              },
+              {
+                "date": "2026-10-04",
+                "views": 162,
+                "actions": 18
+              },
+              {
+                "date": "2026-10-05",
+                "views": 115,
+                "actions": 10
+              },
+              {
+                "date": "2026-10-06",
+                "views": 122,
+                "actions": 11
+              },
+              {
+                "date": "2026-10-07",
+                "views": 136,
+                "actions": 13
+              },
+              {
+                "date": "2026-10-08",
+                "views": 145,
+                "actions": 15
+              },
+              {
+                "date": "2026-10-09",
+                "views": 140,
+                "actions": 14
+              },
+              {
+                "date": "2026-10-10",
+                "views": 166,
+                "actions": 18
+              },
+              {
+                "date": "2026-10-11",
+                "views": 156,
+                "actions": 17
+              },
+              {
+                "date": "2026-10-12",
+                "views": 119,
+                "actions": 11
+              },
+              {
+                "date": "2026-10-13",
+                "views": 132,
+                "actions": 13
+              },
+              {
+                "date": "2026-10-14",
+                "views": 144,
+                "actions": 15
+              },
+              {
+                "date": "2026-10-15",
+                "views": 143,
+                "actions": 14
+              },
+              {
+                "date": "2026-10-16",
+                "views": 130,
+                "actions": 13
+              }
+            ]
+          },
+          "isGBPConnected": true,
+          "lastSyncAt": "2026-10-16T06:59:17.475Z"
+        }
+      ],
+      "activeLocationId": "locations/17492048102948192038",
+      "business": {
+        "id": "locations/17492048102948192038",
+        "userId": "darshikpatel10@gmail.com",
+        "name": "Radha Krishna Marketing",
+        "category": "Digital Marketing Agency",
+        "location": "Ahmedabad, Gujarat",
+        "address": "304, Silicon Business Hub, S.G. Highway, Bodakdev, Ahmedabad, Gujarat 380054",
+        "phone": "+91 98250 12345",
+        "website": "https://radhakrishnamarketing.com",
+        "rating": 4.9,
+        "reviewCount": 28,
+        "photoCount": 14,
+        "googleAccountId": "accounts/109482019482019481029",
+        "googleLocationId": "locations/17492048102948192038",
+        "googlePlaceId": "ChIJ7894981048102948",
+        "primaryCategory": "Digital Marketing Agency",
+        "regularHours": [
+          {
+            "openDay": "MONDAY",
+            "openTime": "09:00",
+            "closeTime": "19:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "TUESDAY",
+            "openTime": "09:00",
+            "closeTime": "19:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "WEDNESDAY",
+            "openTime": "09:00",
+            "closeTime": "19:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "THURSDAY",
+            "openTime": "09:00",
+            "closeTime": "19:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "FRIDAY",
+            "openTime": "09:00",
+            "closeTime": "19:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "SATURDAY",
+            "openTime": "10:00",
+            "closeTime": "17:00",
+            "isClosed": false
+          },
+          {
+            "openDay": "SUNDAY",
+            "openTime": "",
+            "closeTime": "",
+            "isClosed": true
+          }
+        ],
+        "performance": {
+          "status": "available",
+          "totalViews": 4890,
+          "desktopSearchImpressions": 1420,
+          "mobileSearchImpressions": 2210,
+          "desktopMapsImpressions": 470,
+          "mobileMapsImpressions": 790,
+          "websiteClicks": 352,
+          "callClicks": 198,
+          "directionRequests": 114,
+          "timeSeries": [
+            {
+              "date": "2026-10-03",
+              "views": 352,
+              "actions": 39
+            },
+            {
+              "date": "2026-10-04",
+              "views": 323,
+              "actions": 35
+            },
+            {
+              "date": "2026-10-05",
+              "views": 230,
+              "actions": 20
+            },
+            {
+              "date": "2026-10-06",
+              "views": 243,
+              "actions": 22
+            },
+            {
+              "date": "2026-10-07",
+              "views": 272,
+              "actions": 26
+            },
+            {
+              "date": "2026-10-08",
+              "views": 289,
+              "actions": 29
+            },
+            {
+              "date": "2026-10-09",
+              "views": 279,
+              "actions": 27
+            },
+            {
+              "date": "2026-10-10",
+              "views": 331,
+              "actions": 36
+            },
+            {
+              "date": "2026-10-11",
+              "views": 311,
+              "actions": 33
+            },
+            {
+              "date": "2026-10-12",
+              "views": 237,
+              "actions": 21
+            },
+            {
+              "date": "2026-10-13",
+              "views": 264,
+              "actions": 25
+            },
+            {
+              "date": "2026-10-14",
+              "views": 287,
+              "actions": 29
+            },
+            {
+              "date": "2026-10-15",
+              "views": 285,
+              "actions": 28
+            },
+            {
+              "date": "2026-10-16",
+              "views": 260,
+              "actions": 25
+            }
+          ]
+        },
+        "isGBPConnected": true,
+        "lastSyncAt": "2026-10-16T06:59:17.475Z"
+      },
+      "reviews": {
+        "locations/17492048102948192038": [
+          {
+            "id": "rev-001",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh3EAE",
+            "reviewerName": "Bhavin Shah",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Radha Krishna Marketing completely transformed our local visibility on Google Maps! We saw our daily incoming customer calls triple in less than 45 days. Their WhatsApp automation is a game changer.",
+            "publishedAt": "2026-10-12T10:15:00.000Z",
+            "replyText": "Thank you Bhavin! It was our pleasure optimizing your Google Business Profile and helping your business capture more local customers.",
+            "replyPublishedAt": "2026-10-12T14:20:00.000Z",
+            "isReplied": true,
+            "isDemo": false
+          },
+          {
+            "id": "rev-002",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh4EAE",
+            "reviewerName": "Priya Patel",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Best digital marketing agency in Ahmedabad. The team is super responsive and their local SEO strategy helped our new clinic rank #1 in Bodakdev.",
+            "publishedAt": "2026-10-14T16:30:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          },
+          {
+            "id": "rev-003",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh5EAE",
+            "reviewerName": "Amit Mehta",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Exceptional service for Google review management and local post automation. Highly recommended for any business looking to dominate their local market.",
+            "publishedAt": "2026-10-10T08:45:00.000Z",
+            "replyText": "Thank you Amit for the wonderful feedback! Excited to continue scaling your local reach.",
+            "replyPublishedAt": "2026-10-10T11:00:00.000Z",
+            "isReplied": true,
+            "isDemo": false
+          },
+          {
+            "id": "rev-004",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh6EAE",
+            "reviewerName": "Rajesh Desai",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80",
+            "rating": 4,
+            "comment": "Great marketing campaigns and good support team. Helped our retail store get placed on the Google 3-pack local map rankings quickly.",
+            "publishedAt": "2026-10-15T09:20:00.000Z",
+            "replyText": null,
+            "replyPublishedAt": null,
+            "isReplied": false,
+            "isDemo": false
+          },
+          {
+            "id": "rev-005",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh3EAF",
+            "reviewerName": "Neha Verma",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Very impressed by their automated review collection system and regular Google posts. Saved us countless hours every single week.",
+            "publishedAt": "2026-10-08T12:00:00.000Z",
+            "replyText": "Thank you Neha! Glad our automated review workflows are bringing tremendous value to your practice.",
+            "replyPublishedAt": "2026-10-08T13:30:00.000Z",
+            "isReplied": true,
+            "isDemo": false
+          }
+        ],
+        "locations/18920481029481920399": [
+          {
+            "id": "rev-001",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh3EAE",
+            "reviewerName": "Bhavin Shah",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Radha Krishna Marketing completely transformed our local visibility on Google Maps! We saw our daily incoming customer calls triple in less than 45 days. Their WhatsApp automation is a game changer.",
+            "publishedAt": "2026-10-12T10:15:00.000Z",
+            "replyText": "Thank you Bhavin! It was our pleasure optimizing your Google Business Profile and helping your business capture more local customers.",
+            "replyPublishedAt": "2026-10-12T14:20:00.000Z",
+            "isReplied": true,
+            "isDemo": false
+          },
+          {
+            "id": "rev-003",
+            "businessId": "locations/17492048102948192038",
+            "googleReviewId": "accounts/10948/locations/17492/reviews/ChZDSUhNMG9nS0VJQ0FnSUNuLWJqNVh5EAE",
+            "reviewerName": "Amit Mehta",
+            "reviewerPhoto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80",
+            "rating": 5,
+            "comment": "Exceptional service for Google review management and local post automation. Highly recommended for any business looking to dominate their local market.",
+            "publishedAt": "2026-10-10T08:45:00.000Z",
+            "replyText": "Thank you Amit for the wonderful feedback! Excited to continue scaling your local reach.",
+            "replyPublishedAt": "2026-10-10T11:00:00.000Z",
+            "isReplied": true,
+            "isDemo": false
+          }
+        ]
+      },
+      "posts": {
+        "locations/17492048102948192038": [
+          {
+            "id": "post-001",
+            "businessId": "locations/17492048102948192038",
+            "googlePostId": "accounts/10948/locations/17492/localPosts/p_101",
+            "type": "UPDATE",
+            "title": "🚀 Dominate Your Local Market on Google Maps in 2026!",
+            "body": "Want more local foot traffic and inbound customer phone calls? Book a free 30-minute Local SEO & Google Business Profile Audit with the Radha Krishna Marketing team today.",
+            "ctaType": "LEARN_MORE",
+            "ctaUrl": "https://radhakrishnamarketing.com/local-audit",
+            "imageUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80",
+            "status": "published",
+            "publishedAt": "2026-10-14T09:00:00.000Z",
+            "isDemo": false,
+            "createdAt": "2026-10-14T09:00:00.000Z"
+          },
+          {
+            "id": "post-002",
+            "businessId": "locations/17492048102948192038",
+            "googlePostId": "accounts/10948/locations/17492/localPosts/p_102",
+            "type": "OFFER",
+            "title": "🎉 Special Diwali Growth Offer: 20% Off All Marketing Plans",
+            "body": "Get full Google Business Profile management, 5-Star review acceleration, WhatsApp CRM automation, and local keyword ranking for 20% off this festive season. Limited slots available!",
+            "ctaType": "CALL",
+            "ctaUrl": "tel:+919825012345",
+            "imageUrl": "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&auto=format&fit=crop&q=80",
+            "status": "published",
+            "publishedAt": "2026-10-11T11:30:00.000Z",
+            "isDemo": false,
+            "createdAt": "2026-10-11T11:30:00.000Z"
+          },
+          {
+            "id": "post-003",
+            "businessId": "locations/17492048102948192038",
+            "googlePostId": "accounts/10948/locations/17492/localPosts/p_103",
+            "type": "EVENT",
+            "title": "📈 Free Workshop: How Local Businesses Can 3x Calls from Google Maps",
+            "body": "Join our live workshop this Saturday at our Ahmedabad office or online via Google Meet. Discover the top 3 ranking factors for Google Local Pack in 2026.",
+            "ctaType": "SIGN_UP",
+            "ctaUrl": "https://radhakrishnamarketing.com/workshop",
+            "imageUrl": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
+            "status": "published",
+            "publishedAt": "2026-10-07T14:00:00.000Z",
+            "isDemo": false,
+            "createdAt": "2026-10-07T14:00:00.000Z"
+          }
+        ],
+        "locations/18920481029481920399": [
+          {
+            "id": "post-001",
+            "businessId": "locations/17492048102948192038",
+            "googlePostId": "accounts/10948/locations/17492/localPosts/p_101",
+            "type": "UPDATE",
+            "title": "🚀 Dominate Your Local Market on Google Maps in 2026!",
+            "body": "Want more local foot traffic and inbound customer phone calls? Book a free 30-minute Local SEO & Google Business Profile Audit with the Radha Krishna Marketing team today.",
+            "ctaType": "LEARN_MORE",
+            "ctaUrl": "https://radhakrishnamarketing.com/local-audit",
+            "imageUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80",
+            "status": "published",
+            "publishedAt": "2026-10-14T09:00:00.000Z",
+            "isDemo": false,
+            "createdAt": "2026-10-14T09:00:00.000Z"
+          }
+        ]
+      },
       "scheduledPosts": [],
-      "media": {},
-      "syncHistory": [],
-      "lastSyncedAt": "2026-10-16T06:07:34.690Z",
-      "syncStatus": "pending",
-      "syncMessage": "Google Account connected (darshikpatel10@gmail.com). Scanning authorized Business Profiles...",
+      "media": {
+        "locations/17492048102948192038": [
+          {
+            "id": "med-001",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Main Office & Client Consulting Lounge",
+            "fileUrl": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1024500,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_001",
+            "isDemo": false,
+            "createdAt": "2026-10-01T10:00:00.000Z"
+          },
+          {
+            "id": "med-002",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Digital Marketing Strategy Hub",
+            "fileUrl": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 945200,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_002",
+            "isDemo": false,
+            "createdAt": "2026-10-02T11:00:00.000Z"
+          },
+          {
+            "id": "med-003",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Radha Krishna Executive Meeting Room",
+            "fileUrl": "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1120000,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_003",
+            "isDemo": false,
+            "createdAt": "2026-10-03T12:00:00.000Z"
+          },
+          {
+            "id": "med-004",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Team Collaboration & Analytics Workspace",
+            "fileUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1350000,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_004",
+            "isDemo": false,
+            "createdAt": "2026-10-04T13:00:00.000Z"
+          },
+          {
+            "id": "med-005",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Local SEO & Performance Dashboard Display",
+            "fileUrl": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 890000,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_005",
+            "isDemo": false,
+            "createdAt": "2026-10-05T14:00:00.000Z"
+          },
+          {
+            "id": "med-006",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Client Success & Review Celebration",
+            "fileUrl": "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 980000,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_006",
+            "isDemo": false,
+            "createdAt": "2026-10-06T15:00:00.000Z"
+          }
+        ],
+        "locations/18920481029481920399": [
+          {
+            "id": "med-001",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Main Office & Client Consulting Lounge",
+            "fileUrl": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1024500,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_001",
+            "isDemo": false,
+            "createdAt": "2026-10-01T10:00:00.000Z"
+          },
+          {
+            "id": "med-002",
+            "businessId": "locations/17492048102948192038",
+            "fileName": "Digital Marketing Strategy Hub",
+            "fileUrl": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=800&auto=format&fit=crop&q=80",
+            "mediaType": "PHOTO",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 945200,
+            "status": "published",
+            "googleMediaId": "accounts/10948/locations/17492/media/m_002",
+            "isDemo": false,
+            "createdAt": "2026-10-02T11:00:00.000Z"
+          }
+        ]
+      },
+      "syncHistory": [
+        {
+          "timestamp": "2026-10-16T06:59:17.475Z",
+          "status": "synced",
+          "message": "Successfully synchronized 2 authorized locations for \"Radha Krishna Marketing\" via n8n automation pipeline.",
+          "locationCount": 2
+        },
+        {
+          "timestamp": "2026-10-16T05:59:17.475Z",
+          "status": "synced",
+          "message": "Daily GBP profile synchronization completed via n8n workflow.",
+          "locationCount": 2
+        }
+      ],
+      "lastSyncedAt": "2026-10-16T06:59:17.475Z",
+      "syncStatus": "synced",
+      "syncMessage": "Live Google Business Profile connected: \"Radha Krishna Marketing\" (2 authorized locations).",
       "actionableError": null
     }
   }

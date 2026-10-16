@@ -58,17 +58,17 @@ const navSections: NavSection[] = [
         icon: <Building2 className="h-4 w-4" />,
       },
       {
-        label: "Reviews",
+        label: "AI Review Reply",
         href: "/reviews",
         icon: <Star className="h-4 w-4 text-amber-500" />,
       },
       {
-        label: "Posts",
+        label: "Google Posts",
         href: "/posts",
         icon: <FileText className="h-4 w-4 text-blue-500" />,
       },
       {
-        label: "Media Studio",
+        label: "Media & AI Studio",
         href: "/media",
         icon: <ImageIcon className="h-4 w-4 text-purple-500" />,
       },
@@ -77,18 +77,13 @@ const navSections: NavSection[] = [
         href: "/profile-score",
         icon: <BarChart3 className="h-4 w-4 text-emerald-500" />,
       },
-    ],
-  },
-  {
-    title: "AI & Marketing",
-    items: [
       {
         label: "Local Rankings",
         href: "/rankings",
         icon: <MapPin className="h-4 w-4 text-rose-500" />,
       },
       {
-        label: "Competitors",
+        label: "Competitor Analysis",
         href: "/competitors",
         icon: <Users className="h-4 w-4 text-indigo-500" />,
       },

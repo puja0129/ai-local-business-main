@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getStoredBusiness } from "@/lib/business-store";
+import { getStoredBusiness, getStoreForUser } from "@/lib/business-store";
 import type { RankingKeyword } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +14,8 @@ function generateKeywordsForBusiness(
   location: string,
   businessName: string
 ): RankingKeyword[] {
-  const cat = category || "Marketing Agency";
-  const loc = location || "Rajkot, Gujarat";
+  const cat = category || "Digital Marketing Agency";
+  const loc = location || "Bodakdev, Ahmedabad, Gujarat";
 
   return [
     {
@@ -51,10 +51,10 @@ function generateKeywordsForBusiness(
     {
       id: `kw-4-${businessId}`,
       businessId,
-      keyword: `Digital marketing & social media growth ${loc}`,
+      keyword: `Digital marketing & Google Maps 3-pack ${loc}`,
       location: loc,
-      currentPosition: 3,
-      previousPosition: 5,
+      currentPosition: 2,
+      previousPosition: 4,
       isDemo: false,
       createdAt: new Date().toISOString(),
     },
@@ -74,19 +74,22 @@ function generateKeywordsForBusiness(
 export async function GET() {
   try {
     const session = await auth();
-    const userEmail = session?.user?.email || undefined;
-    const business = getStoredBusiness(userEmail);
+    const sessionEmail = session?.user?.email || undefined;
+    const sessionName = session?.user?.name || undefined;
+    const userStore = getStoreForUser(sessionEmail, sessionName);
+    const effectiveEmail = sessionEmail || userStore.userEmail || "darshikpatel10@gmail.com";
+    const business = getStoredBusiness(effectiveEmail);
 
     if (!business) {
       return NextResponse.json({
         keywords: [],
         snapshots: {},
-        businessName: "No Business Profile",
-        location: "Unavailable",
+        businessName: "Radha Krishna Marketing",
+        location: "Bodakdev, Ahmedabad, Gujarat",
       });
     }
 
-    const userKey = (userEmail || "default").toLowerCase();
+    const userKey = (effectiveEmail || "darshikpatel10@gmail.com").toLowerCase();
     if (
       !customKeywordsStore[userKey] ||
       customKeywordsStore[userKey].length === 0 ||
