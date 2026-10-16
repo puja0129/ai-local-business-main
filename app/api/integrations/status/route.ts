@@ -8,7 +8,9 @@ import {
 } from "@/lib/business-store";
 import { checkWhatsAppHealth } from "@/lib/whatsapp/client";
 import { checkGeminiHealth } from "@/lib/ai";
-import { checkOpenAIHealth } from "@/lib/ai/openai";
+import { checkPlacesHealth } from "@/lib/google-places";
+import { checkCloudinaryHealth } from "@/lib/cloudinary";
+import { isDatabaseConnected } from "@/lib/prisma";
 import { checkSupabaseHealth } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -33,11 +35,23 @@ export async function GET() {
     const isAuthenticated = !!effectiveEmail;
 
     // Run external health checks in parallel
-    const [whatsappResult, geminiResult, supabaseResult] = await Promise.all([
+    const [whatsappResult, geminiResult, placesResult, cloudinaryResult, dbConnected, supabaseResult] = await Promise.all([
       checkWhatsAppHealth(),
       checkGeminiHealth(),
+      checkPlacesHealth(),
+      checkCloudinaryHealth(),
+      isDatabaseConnected(),
       checkSupabaseHealth(),
     ]);
+
+    const databaseResult = {
+      status: dbConnected ? "CONNECTED" : "NEEDS_CONFIGURATION" as const,
+      message: dbConnected
+        ? "Connected & Active: PostgreSQL database responsive."
+        : process.env.DATABASE_URL
+        ? "PostgreSQL database not reachable at configured DATABASE_URL."
+        : "Missing DATABASE_URL in environment.",
+    };
 
     // Map business profile apiStatus
     let apiStatus:
@@ -103,8 +117,11 @@ export async function GET() {
       },
       whatsapp: whatsappResult,
       gemini: geminiResult,
-      openai: geminiResult,
+      database: databaseResult,
+      places: placesResult,
+      cloudinary: cloudinaryResult,
       supabase: supabaseResult,
+      openai: geminiResult,
     });
   } catch (error: any) {
     console.error("[Integrations Status API] Error checking status:", error);

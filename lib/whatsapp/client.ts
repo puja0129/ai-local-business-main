@@ -11,7 +11,7 @@
  * All requests are server-side only. Tokens are never exposed to the frontend.
  */
 
-const META_GRAPH_URL = "https://graph.facebook.com/v20.0";
+const META_GRAPH_URL = "https://graph.facebook.com/v21.0";
 
 export function isWhatsAppConfigured(): boolean {
   return !!(

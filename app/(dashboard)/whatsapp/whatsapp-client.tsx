@@ -140,6 +140,53 @@ export function WhatsAppClient() {
         }
       })
       .catch((err) => console.warn("[WhatsApp Client] Health check notice:", err));
+
+    // Load initial Bookings from DB
+    fetch("/api/whatsapp/book-appointment")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.appointments && d.appointments.length > 0) setAppointments(d.appointments);
+      })
+      .catch(() => {});
+
+    // Load initial Catalog from DB
+    fetch("/api/whatsapp/catalog")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.items && d.items.length > 0) setCatalog(d.items);
+      })
+      .catch(() => {});
+
+    // Load initial Broadcasts from DB
+    fetch("/api/whatsapp/broadcast")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.broadcasts && d.broadcasts.length > 0) setBroadcasts(d.broadcasts);
+      })
+      .catch(() => {});
+  }, []);
+
+  // 5s Live Inbox Polling
+  useEffect(() => {
+    const pollInbox = async () => {
+      try {
+        const res = await fetch("/api/whatsapp/inbox");
+        const data = await res.json();
+        if (data.conversations && data.conversations.length > 0) {
+          setConversations(data.conversations);
+          setSelectedConvId((prev) => (prev ? prev : data.conversations[0].id));
+        }
+        if (data.messagesMap) {
+          setMessagesMap((prev) => ({ ...prev, ...data.messagesMap }));
+        }
+      } catch (err) {
+        // silent polling
+      }
+    };
+
+    pollInbox();
+    const interval = setInterval(pollInbox, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleConnectWhatsApp = async (e: React.FormEvent) => {
@@ -956,7 +1003,7 @@ export function WhatsAppClient() {
                         </div>
                         <p className="text-xs text-muted-foreground truncate mt-0.5">{c.lastMessage}</p>
                         <div className="flex gap-1 mt-1.5 flex-wrap">
-                          {c.tags.map((t) => (
+                          {(c.tags || []).map((t) => (
                             <span key={t} className="text-[9px] bg-muted px-1.5 py-0.2 rounded font-medium">
                               {t}
                             </span>

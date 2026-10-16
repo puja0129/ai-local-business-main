@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
+import { signIn } from "next-auth/react";
 import type { Business } from "@/types";
 
 interface BusinessSwitcherModalProps {
@@ -28,6 +29,8 @@ interface BusinessSwitcherModalProps {
   locations: Business[];
   activeLocationId?: string;
   userEmail?: string;
+  syncStatus?: string;
+  syncMessage?: string;
   onSelectLocation: (locationId: string) => Promise<void>;
   onRefresh?: () => Promise<void> | void;
 }
@@ -38,6 +41,8 @@ export function BusinessSwitcherModal({
   locations,
   activeLocationId,
   userEmail,
+  syncStatus,
+  syncMessage,
   onSelectLocation,
   onRefresh,
 }: BusinessSwitcherModalProps) {
@@ -98,26 +103,50 @@ export function BusinessSwitcherModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
+          {(syncStatus === "quota_exceeded" ||
+            syncStatus === "permission_denied" ||
+            syncMessage?.toLowerCase().includes("quota") ||
+            syncMessage?.toLowerCase().includes("403") ||
+            syncMessage?.toLowerCase().includes("429")) && (
+            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs space-y-1">
+              <p className="font-semibold flex items-center gap-1.5">
+                Google API quota not approved yet
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Google requires verified business organization approval for the Google Business Profile management APIs.
+                While your Google project quota is pending review, you can still test all local operations, places search, and Gemini AI tools.
+              </p>
+            </div>
+          )}
+
           {locations.length === 0 ? (
-            <div className="text-center py-12 px-4 border border-dashed border-border rounded-2xl bg-muted/5 space-y-3">
-              <div className="w-12 h-12 rounded-full bg-muted/40 flex items-center justify-center mx-auto text-muted-foreground">
-                <Building2 className="h-6 w-6 opacity-60" />
+            <div className="text-center py-10 px-4 border border-dashed border-border rounded-2xl bg-muted/5 space-y-3">
+              <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+                <Building2 className="h-6 w-6" />
               </div>
-              <h3 className="text-sm font-semibold text-foreground">No Google Business Profiles Found</h3>
+              <h3 className="text-sm font-semibold text-foreground">This Gmail is not owner/manager</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
                 We did not find any active verified Google Business Profile locations for{" "}
-                <span className="font-mono text-foreground font-medium">{userEmail}</span>.
-                If your business is registered under another Google email, please log in with that account or add this email as a Manager in Google Business Profile.
+                <span className="font-mono text-foreground font-medium">{userEmail || "your account"}</span>.
+                This Gmail is not an owner or manager of any Google Business Profile locations.
               </p>
-              <div className="pt-2 flex justify-center gap-2">
+              <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                <Button
+                  size="sm"
+                  onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+                  className="text-xs gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Switch Account
+                </Button>
                 <a
                   href="https://business.google.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground font-medium py-1.5 px-3 border border-border rounded-md hover:bg-muted"
                 >
                   Go to Google Business Profile Manager
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3 w-3 ml-1" />
                 </a>
               </div>
             </div>

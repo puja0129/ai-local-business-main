@@ -28,6 +28,7 @@ import {
   Download,
   Globe,
   Building2,
+  Copy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BusinessSwitcherModal } from "@/components/business-switcher-modal";
@@ -79,6 +80,42 @@ export function MediaClient() {
   const [vidTone, setVidTone] = useState("Engaging & Premium");
   const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
   const [generatedVideoConcept, setGeneratedVideoConcept] = useState<VideoConcept | null>(null);
+
+  // Gemini Caption State
+  const [captionModalOpen, setCaptionModalOpen] = useState(false);
+  const [captionTargetItem, setCaptionTargetItem] = useState<MediaItem | null>(null);
+  const [generatedCaption, setGeneratedCaption] = useState("");
+  const [isGeneratingCaption, setIsGeneratingCaption] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState(false);
+
+  const handleGenerateCaption = async (item?: MediaItem) => {
+    const target = item || captionTargetItem;
+    if (!target) return;
+    setCaptionTargetItem(target);
+    setCaptionModalOpen(true);
+    setIsGeneratingCaption(true);
+    setCopiedCaption(false);
+    try {
+      const res = await fetch("/api/media/caption", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: business.name,
+          businessCategory: business.category,
+          mediaType: target.mediaType,
+          topic: target.fileName,
+        }),
+      });
+      const data = await res.json();
+      if (data.caption) {
+        setGeneratedCaption(data.caption);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsGeneratingCaption(false);
+    }
+  };
 
   const triggerNotice = (msg: string) => {
     setNotification(msg);
@@ -468,14 +505,25 @@ export function MediaClient() {
                         variant="secondary"
                         className="h-8 w-8 rounded-full bg-white/90 text-slate-900 hover:bg-white"
                         onClick={() => setPreviewModalUrl(item.fileUrl)}
+                        title="View Photo"
                       >
                         <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="h-8 w-8 rounded-full bg-blue-600 text-white hover:bg-blue-700"
+                        onClick={() => handleGenerateCaption(item)}
+                        title="Write Caption with Gemini"
+                      >
+                        <Sparkles className="h-4 w-4" />
                       </Button>
                       <Button
                         size="icon"
                         variant="destructive"
                         className="h-8 w-8 rounded-full"
                         onClick={() => handleDeleteMedia(item.id)}
+                        title="Delete Photo"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -719,6 +767,93 @@ export function MediaClient() {
             >
               <X className="h-4 w-4" />
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Gemini Caption Dialog */}
+      {captionModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setCaptionModalOpen(false)}
+        >
+          <div
+            className="bg-card border border-border p-6 rounded-2xl max-w-md w-full space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-2 text-foreground">
+                <Sparkles className="h-4 w-4 text-blue-600" />
+                Gemini AI Caption (Google Business Profile)
+              </h3>
+              <button
+                onClick={() => setCaptionModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground text-xs p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            {captionTargetItem && (
+              <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/40 border border-border/50">
+                <img
+                  src={captionTargetItem.fileUrl}
+                  alt={captionTargetItem.fileName}
+                  className="w-12 h-12 rounded object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold truncate text-foreground">{captionTargetItem.fileName}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono">{captionTargetItem.mediaType}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Generated Caption</Label>
+              {isGeneratingCaption ? (
+                <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
+                  <RefreshCw className="h-5 w-5 animate-spin mx-auto text-blue-600" />
+                  <p>Writing SEO caption with Gemini (gemini-2.5-flash)...</p>
+                </div>
+              ) : (
+                <Textarea
+                  value={generatedCaption}
+                  onChange={(e) => setGeneratedCaption(e.target.value)}
+                  rows={4}
+                  className="text-xs resize-none"
+                  placeholder="Gemini will write a natural, SEO-optimized caption..."
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleGenerateCaption()}
+                disabled={isGeneratingCaption}
+                className="text-xs gap-1.5"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isGeneratingCaption ? "animate-spin" : ""}`} />
+                Regenerate
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (generatedCaption) {
+                    navigator.clipboard.writeText(generatedCaption);
+                    setCopiedCaption(true);
+                    triggerNotice("Caption copied to clipboard!");
+                    setTimeout(() => setCopiedCaption(false), 2000);
+                  }
+                }}
+                disabled={!generatedCaption || isGeneratingCaption}
+                className="text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              >
+                {copiedCaption ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCaption ? "Copied!" : "Copy Caption"}
+              </Button>
+            </div>
           </div>
         </div>
       )}

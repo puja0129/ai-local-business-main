@@ -394,7 +394,7 @@ export function WebsiteGeneratorClient() {
             <WebsitePreview
               content={websiteContent}
               businessName={input.businessName}
-              brandColor={input.brandColor}
+              brandColor={input.brandColor || "#2563eb"}
               viewport={viewport}
               isEditing={isEditing}
               onContentChange={(updated) => setWebsiteContent(updated)}

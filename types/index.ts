@@ -70,7 +70,10 @@ export interface Business {
   reviewLink?: string | null;
   slug?: string;
   quickTags?: string[];
-  autoReplyMode?: "auto" | "approve";
+  autoReplyMode?: "manual" | "approve" | "auto";
+  waPhoneNumberId?: string | null;
+  waWabaId?: string | null;
+  encryptedWaToken?: string | null;
   googleReviewCountBefore?: number;
   googleReviewCountAfter?: number;
   rating: number;
@@ -262,13 +265,13 @@ export interface Competitor {
   name: string;
   location: string;
   website: string | null;
-  gbpUrl: string | null;
+  gbpUrl?: string | null;
   rating: number | null;
   reviewCount: number | null;
   photoCount: number | null;
-  activityLevel: "high" | "medium" | "low" | null;
+  activityLevel?: "high" | "medium" | "low" | null;
   dataSource?: string;
-  isDemo: boolean;
+  isDemo?: boolean;
   createdAt: string;
 }
 
@@ -339,9 +342,11 @@ export interface WebsiteGenerationInput {
   services: string[];
   phone: string;
   email: string;
-  website: string;
-  brandColor: string;
+  website?: string;
+  brandColor?: string;
   logo?: string;
+  rating?: number;
+  reviewCount?: number;
 }
 
 export interface WebsiteSection {
@@ -456,9 +461,12 @@ export interface WhatsAppConversation {
   customerPhone: string;
   avatar?: string;
   lastMessage: string;
-  lastMessageTime: string;
+  lastMessageTime?: string;
+  lastMessageTimestamp?: string;
   unreadCount: number;
-  tags: string[];
+  tags?: string[];
+  status?: string;
+  isAiEnabled?: boolean;
 }
 
 export interface WhatsAppServiceItem {

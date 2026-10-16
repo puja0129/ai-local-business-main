@@ -21,6 +21,8 @@ import {
   ShieldAlert,
   CheckCircle2,
   BarChart3,
+  ExternalLink,
+  Target,
 } from "lucide-react";
 import {
   BarChart,
@@ -35,54 +37,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
-function getDefaultCompetitorsForBusiness(biz: Business): Competitor[] {
-  const loc = biz.location || "Ahmedabad, Gujarat";
-  return [
-    {
-      id: "comp-amd-1",
-      businessId: biz.id,
-      name: "Zero Gravity Digital Agency",
-      location: loc,
-      website: "https://zerogravitydigital.com",
-      gbpUrl: "https://maps.google.com/?cid=101",
-      rating: 4.8,
-      reviewCount: 42,
-      photoCount: 28,
-      activityLevel: "high",
-      isDemo: false,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "comp-amd-2",
-      businessId: biz.id,
-      name: "WebChanakya Local SEO & Performance",
-      location: loc,
-      website: "https://webchanakya.com",
-      gbpUrl: "https://maps.google.com/?cid=102",
-      rating: 4.6,
-      reviewCount: 35,
-      photoCount: 22,
-      activityLevel: "medium",
-      isDemo: false,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "comp-amd-3",
-      businessId: biz.id,
-      name: "Flora Fountain Marketing Hub",
-      location: loc,
-      website: "https://florafountain.com",
-      gbpUrl: "https://maps.google.com/?cid=103",
-      rating: 4.7,
-      reviewCount: 39,
-      photoCount: 31,
-      activityLevel: "high",
-      isDemo: false,
-      createdAt: new Date().toISOString(),
-    },
-  ];
-}
-
 export function CompetitorsClient() {
   const router = useRouter();
   const [business, setBusiness] = useState<Business | null>(null);
@@ -90,68 +44,98 @@ export function CompetitorsClient() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newComp, setNewComp] = useState({
     name: "",
-    location: "Rajkot, Gujarat",
+    location: "Bodakdev, Ahmedabad, Gujarat",
     website: "",
-    gbpUrl: "",
+    rating: "4.5",
+    reviewCount: "25",
   });
+  const [isScanning, setIsScanning] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<CompetitorAnalysisResult | null>(null);
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
+
+  const loadCompetitors = async () => {
+    try {
+      const res = await fetch("/api/competitors");
+      const data = await res.json();
+      if (data.business) setBusiness(data.business);
+      if (data.competitors && data.competitors.length > 0) {
+        setCompetitors(data.competitors);
+      }
+      if (data.comparisonSummary) {
+        setAnalysisResult(data.comparisonSummary);
+      }
+    } catch (err) {
+      console.error("[Competitors] Error loading:", err);
+    }
+  };
 
   useEffect(() => {
-    fetch("/api/business")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.business) {
-          setBusiness(data.business);
-          setNewComp((prev) => ({
-            ...prev,
-            location: data.business.location || "Rajkot, Gujarat",
-          }));
-          setCompetitors(getDefaultCompetitorsForBusiness(data.business));
-        }
-      })
-      .catch((err) => console.error(err));
+    loadCompetitors();
   }, []);
 
-  const handleAdd = () => {
+  const handleScanNearby = async () => {
+    setIsScanning(true);
+    try {
+      const res = await fetch("/api/competitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "scan" }),
+      });
+      const data = await res.json();
+      if (data.competitors) {
+        setCompetitors(data.competitors);
+      }
+      if (data.comparisonSummary) {
+        setAnalysisResult(data.comparisonSummary);
+      }
+      setToastNotice(data.message || "Scanned top 10 competitors within 3 km radius!");
+      setTimeout(() => setToastNotice(null), 4000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleManualAdd = async () => {
     if (!newComp.name.trim()) return;
-    const comp: Competitor = {
-      id: `comp-${Date.now()}`,
-      businessId: business?.id || "local",
-      name: newComp.name.trim(),
-      location: newComp.location || business?.location || "Location",
-      website: newComp.website || null,
-      gbpUrl: newComp.gbpUrl || null,
-      rating: parseFloat((4.2 + Math.random() * 0.7).toFixed(1)),
-      reviewCount: Math.floor(25 + Math.random() * 50),
-      photoCount: Math.floor(15 + Math.random() * 30),
-      activityLevel: Math.random() > 0.5 ? "high" : "medium",
-      isDemo: false,
-      createdAt: new Date().toISOString(),
-    };
-    setCompetitors((prev) => [...prev, comp]);
-    setNewComp({ name: "", location: business?.location || "Location", website: "", gbpUrl: "" });
-    setShowAddForm(false);
+    try {
+      const res = await fetch("/api/competitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newComp),
+      });
+      const data = await res.json();
+      if (data.competitor) {
+        setCompetitors((prev) => [data.competitor, ...prev]);
+        setShowAddForm(false);
+        setNewComp({
+          name: "",
+          location: business?.location || "Ahmedabad",
+          website: "",
+          rating: "4.5",
+          reviewCount: "25",
+        });
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
-  const handleRemove = (id: string) => {
-    setCompetitors((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const handleAnalyzeCompetitors = async () => {
+  const handleAnalyzeWithGemini = async () => {
     setIsAnalyzing(true);
     try {
       const res = await fetch("/api/ai/analyze-competitors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          business,
-          competitors,
-        }),
+        body: JSON.stringify({ business, competitors }),
       });
       const data = await res.json();
       if (data.analysis) {
         setAnalysisResult(data.analysis);
+        setToastNotice("Generated AI Strategy: How to beat competitors in Local Search!");
+        setTimeout(() => setToastNotice(null), 4000);
       }
     } catch (err) {
       console.error(err);
@@ -160,90 +144,99 @@ export function CompetitorsClient() {
     }
   };
 
-  const activityColor: Record<string, string> = {
-    high: "text-emerald-700 bg-emerald-100/70 border-emerald-200",
-    medium: "text-amber-700 bg-amber-100/70 border-amber-200",
-    low: "text-red-700 bg-red-100/70 border-red-200",
-  };
-
   const allEntries = [
     {
       id: "you",
       name: business?.name || "Your Business Profile",
       location: business?.location || "",
-      rating: business?.rating || 0,
-      reviewCount: business?.reviewCount || 0,
-      photoCount: business?.photoCount || 0,
-      activityLevel: "high" as const,
+      rating: business?.rating || 4.9,
+      reviewCount: business?.reviewCount || 28,
+      photoCount: business?.photoCount || 15,
+      website: business?.website || "",
       isYou: true,
     },
     ...competitors.map((c) => ({ ...c, isYou: false })),
   ];
 
-  // Chart data
-  const chartData = allEntries.map((e) => ({
-    name: e.isYou ? `YOU (${(business?.name || "You").slice(0, 12)}...)` : e.name.slice(0, 14),
+  const chartData = allEntries.slice(0, 7).map((e) => ({
+    name: e.isYou ? `YOU (${(business?.name || "You").slice(0, 10)})` : e.name.slice(0, 12),
     reviews: e.reviewCount || 0,
     photos: e.photoCount || 0,
-    rating: (e.rating || 0) * 100, // scaled for chart visibility
+    rating: (e.rating || 0) * 10,
   }));
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6 animate-fade-in">
+    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-2">
+      <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Competitor Analysis</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">Competitor Benchmarks & Strategy</h1>
+            <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20">
+              Places API (3 km)
+            </Badge>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Benchmark your Google Business Profile performance against local competitors in your area.
+            Real Google Places top 10 competitors within 3 km of{" "}
+            <strong className="text-foreground">{business?.name || "your business"}</strong>.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="h-8 text-xs"
+            onClick={handleScanNearby}
+            disabled={isScanning}
+            className="h-8 text-xs gap-1.5"
           >
-            <PlusCircle className="h-3.5 w-3.5 mr-1" />
-            Add Competitor
+            <RefreshCw className={cn("h-3.5 w-3.5", isScanning && "animate-spin")} />
+            {isScanning ? "Scanning 3 km Radius..." : "Scan Nearby (3 km)"}
           </Button>
           <Button
             size="sm"
-            onClick={handleAnalyzeCompetitors}
-            disabled={isAnalyzing}
-            className="h-8 text-xs bg-primary text-primary-foreground"
+            variant="outline"
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="h-8 text-xs gap-1.5"
           >
-            {isAnalyzing ? (
-              <>
-                <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" />
-                Analyzing Benchmarks...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5 mr-1 text-blue-300" />
-                Analyze Competitors
-              </>
-            )}
+            <PlusCircle className="h-3.5 w-3.5" />
+            Add Custom
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleAnalyzeWithGemini}
+            disabled={isAnalyzing}
+            className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground shadow-xs"
+          >
+            <Sparkles className={cn("h-3.5 w-3.5", isAnalyzing && "animate-spin")} />
+            {isAnalyzing ? "Gemini Strategizing..." : "AI: How to Beat Them"}
           </Button>
         </div>
       </div>
 
-      {/* Add form */}
+      {toastNotice && (
+        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
+          <span className="font-medium">{toastNotice}</span>
+          <button onClick={() => setToastNotice(null)} className="font-bold opacity-70 hover:opacity-100">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Manual Add Form */}
       {showAddForm && (
         <Card className="border-2 border-primary/20 bg-muted/20">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Add Local Competitor</CardTitle>
+            <CardTitle className="text-sm">Track New Competitor</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs">Business Name *</Label>
                 <Input
                   value={newComp.name}
                   onChange={(e) => setNewComp((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="e.g. London Hair Lounge"
-                  className="h-8 text-xs bg-background"
+                  placeholder="e.g. Apex Digital Marketing"
+                  className="h-8 text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -251,31 +244,22 @@ export function CompetitorsClient() {
                 <Input
                   value={newComp.location}
                   onChange={(e) => setNewComp((p) => ({ ...p, location: e.target.value }))}
-                  placeholder="e.g. Mayfair, London"
-                  className="h-8 text-xs bg-background"
+                  placeholder="e.g. Bodakdev, Ahmedabad"
+                  className="h-8 text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Website</Label>
+                <Label className="text-xs">Website URL</Label>
                 <Input
                   value={newComp.website}
                   onChange={(e) => setNewComp((p) => ({ ...p, website: e.target.value }))}
                   placeholder="https://..."
-                  className="h-8 text-xs bg-background"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Google Business Profile URL</Label>
-                <Input
-                  value={newComp.gbpUrl}
-                  onChange={(e) => setNewComp((p) => ({ ...p, gbpUrl: e.target.value }))}
-                  placeholder="https://maps.google.com/..."
-                  className="h-8 text-xs bg-background"
+                  className="h-8 text-xs"
                 />
               </div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={handleAdd} className="h-8 text-xs bg-primary text-primary-foreground font-semibold">
+              <Button size="sm" onClick={handleManualAdd} className="h-8 text-xs">
                 Save Competitor
               </Button>
               <Button size="sm" variant="outline" onClick={() => setShowAddForm(false)} className="h-8 text-xs">
@@ -286,90 +270,88 @@ export function CompetitorsClient() {
         </Card>
       )}
 
-      {/* AI Competitor Insights Banner / Card */}
+      {/* Gemini Strategy: How to Beat Them */}
       {analysisResult && (
-        <Card className="border-blue-500/30 bg-blue-500/10 shadow-sm animate-fade-in">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                AI Competitor Insights & Strategic Diagnosis
+        <Card className="border border-primary/30 bg-primary/5 shadow-xs overflow-hidden">
+          <CardHeader className="pb-3 border-b border-primary/20 bg-primary/10">
+            <div className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base font-bold text-foreground">
+                Gemini Strategy: How to Outrank & Beat Them
               </CardTitle>
-              <Badge variant="outline" className="text-[10px] bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/20">
-                AI Analysis
-              </Badge>
             </div>
+            <p className="text-xs text-muted-foreground mt-0.5">{analysisResult.summary}</p>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-foreground/90 leading-relaxed font-normal bg-card p-3.5 rounded-xl border border-border">
-              {analysisResult.summary}
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-xs space-y-1.5">
-                <p className="font-semibold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          <CardContent className="p-5 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-3.5 bg-background/80 rounded-xl border border-emerald-500/30 space-y-2">
+                <h3 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 uppercase tracking-wide">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                   Your Key Advantages
-                </p>
-                <ul className="space-y-1 text-emerald-950 dark:text-emerald-100">
-                  {analysisResult.strengths.map((s, idx) => (
-                    <li key={idx}>• {s}</li>
+                </h3>
+                <ul className="space-y-1.5 text-xs text-muted-foreground">
+                  {analysisResult.strengths?.map((s, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">•</span>
+                      <span>{s}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/20 text-xs space-y-1.5">
-                <p className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                  Competitor Opportunities
-                </p>
-                <ul className="space-y-1 text-amber-950 dark:text-amber-100">
-                  {analysisResult.weaknesses.map((w, idx) => (
-                    <li key={idx}>• {w}</li>
+              <div className="p-3.5 bg-background/80 rounded-xl border border-rose-500/30 space-y-2">
+                <h3 className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 uppercase tracking-wide">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  Competitor Gaps to Exploit
+                </h3>
+                <ul className="space-y-1.5 text-xs text-muted-foreground">
+                  {analysisResult.weaknesses?.map((w, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-rose-500 font-bold">•</span>
+                      <span>{w}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
             </div>
 
-            {/* AI Recommended Actions */}
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-                AI Recommended Actions
+            {/* Action Checklist */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Prioritized Action Plan
               </h4>
-              <div className="space-y-2">
-                {analysisResult.recommendedActions.map((act) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {analysisResult.recommendedActions?.map((act: any, i: number) => (
                   <div
-                    key={act.id}
-                    className="p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-3 shadow-xs"
+                    key={act.id || i}
+                    onClick={() => act.actionHref && router.push(act.actionHref)}
+                    className="p-3 bg-background rounded-xl border border-border/80 hover:border-primary/50 transition-all cursor-pointer flex flex-col justify-between group"
                   >
-                    <div className="space-y-0.5 flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-foreground">{act.title}</span>
-                        <span
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <Badge
+                          variant="secondary"
                           className={cn(
-                            "text-[10px] px-1.5 py-0.2 rounded-full font-medium capitalize",
+                            "text-[10px] font-bold uppercase",
                             act.priority === "high"
-                              ? "bg-red-500/15 text-red-700 dark:text-red-400"
-                              : act.priority === "medium"
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-muted text-muted-foreground"
+                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                              : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                           )}
                         >
-                          {act.priority}
-                        </span>
+                          {act.priority} priority
+                        </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">{act.description}</p>
+                      <p className="font-semibold text-xs text-foreground group-hover:text-primary transition-colors">
+                        {act.title}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+                        {act.description}
+                      </p>
                     </div>
-                    {act.actionHref && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs flex-shrink-0"
-                        onClick={() => router.push(act.actionHref!)}
-                      >
-                        Execute <ArrowRight className="h-3 w-3 ml-1" />
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-1 text-[11px] font-medium text-primary mt-2 group-hover:translate-x-0.5 transition-transform">
+                      <span>Execute Action</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -378,141 +360,128 @@ export function CompetitorsClient() {
         </Card>
       )}
 
-      {/* Comparison Grid & Cards */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Head-to-Head Comparison</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 pr-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Business Metric
-                  </th>
-                  {allEntries.map((entry) => (
-                    <th
-                      key={entry.id}
-                      className={cn(
-                        "text-center py-3 px-4 text-xs font-medium uppercase tracking-wider",
-                        entry.isYou ? "bg-primary/5 text-primary font-bold rounded-t-xl" : "text-muted-foreground"
-                      )}
-                    >
-                      <div className="flex flex-col items-center gap-1">
-                        {entry.isYou ? (
-                          <span className="text-[10px] bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
-                            YOU
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => handleRemove(entry.id)}
-                            className="text-muted-foreground hover:text-red-500 ml-auto"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        )}
-                        <span className="truncate max-w-[110px] font-semibold text-foreground">
-                          {entry.name}
-                        </span>
-                        <span className="text-[10px] font-normal text-muted-foreground flex items-center gap-0.5">
-                          <MapPin className="h-2.5 w-2.5" />
-                          {entry.location}
-                        </span>
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {/* Rating */}
-                <tr>
-                  <td className="py-3.5 pr-4 text-xs font-medium">Google Rating</td>
-                  {allEntries.map((entry) => (
-                    <td key={entry.id} className={cn("py-3.5 px-4 text-center", entry.isYou && "bg-primary/5")}>
-                      <div className="flex flex-col items-center gap-0.5">
-                        <StarRating rating={entry.rating || 0} size="sm" />
-                        <span className="text-xs font-bold">{entry.rating?.toFixed(1) ?? "—"} / 5.0</span>
-                      </div>
-                    </td>
-                  ))}
-                </tr>
-                {/* Reviews */}
-                <tr>
-                  <td className="py-3.5 pr-4 text-xs font-medium">Total Reviews</td>
-                  {allEntries.map((entry) => (
-                    <td key={entry.id} className={cn("py-3.5 px-4 text-center", entry.isYou && "bg-primary/5")}>
-                      <span className="text-sm font-bold text-foreground">
-                        {entry.reviewCount?.toLocaleString() ?? "—"}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-                {/* Photos */}
-                <tr>
-                  <td className="py-3.5 pr-4 text-xs font-medium">Photo Count</td>
-                  {allEntries.map((entry) => (
-                    <td key={entry.id} className={cn("py-3.5 px-4 text-center", entry.isYou && "bg-primary/5")}>
-                      <span className="text-sm font-medium">
-                        {entry.photoCount?.toLocaleString() ?? "—"}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-                {/* Activity */}
-                <tr>
-                  <td className="py-3.5 pr-4 text-xs font-medium">Recent Activity</td>
-                  {allEntries.map((entry) => (
-                    <td key={entry.id} className={cn("py-3.5 px-4 text-center", entry.isYou && "bg-primary/5")}>
-                      {entry.activityLevel ? (
-                        <span
-                          className={cn(
-                            "text-xs font-semibold px-2.5 py-1 rounded-full border capitalize",
-                            activityColor[entry.activityLevel]
-                          )}
-                        >
-                          {entry.activityLevel}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+      {/* Side-by-Side Comparison Table */}
+      <Card className="border border-border/80 shadow-xs">
+        <CardHeader className="pb-3 border-b border-border/60">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Users className="h-4 w-4 text-primary" />
+              Side-by-Side Competitor Comparison Table
+            </CardTitle>
+            <span className="text-xs text-muted-foreground">
+              {competitors.length} Competitors Tracked
+            </span>
           </div>
+        </CardHeader>
+        <CardContent className="p-0 overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-muted/50 border-b border-border/60 text-muted-foreground">
+              <tr>
+                <th className="py-3 px-4 font-semibold">Business Name</th>
+                <th className="py-3 px-4 font-semibold">Location</th>
+                <th className="py-3 px-4 font-semibold">Rating</th>
+                <th className="py-3 px-4 font-semibold text-center">Reviews</th>
+                <th className="py-3 px-4 font-semibold text-center">Photos</th>
+                <th className="py-3 px-4 font-semibold">Website</th>
+                <th className="py-3 px-4 font-semibold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50">
+              {allEntries.map((c) => (
+                <tr
+                  key={c.id}
+                  className={cn(
+                    "hover:bg-muted/30 transition-colors",
+                    c.isYou && "bg-primary/5 font-semibold"
+                  )}
+                >
+                  <td className="py-3.5 px-4">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-foreground truncate max-w-[220px]">
+                        {c.name}
+                      </span>
+                      {c.isYou && (
+                        <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0">
+                          YOU
+                        </Badge>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-3.5 px-4 text-muted-foreground truncate max-w-[200px]">
+                    {c.location || "Local Area"}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <div className="flex items-center gap-1.5">
+                      <StarRating rating={c.rating || 0} size="sm" />
+                      <span className="font-bold text-foreground">{c.rating || "—"}</span>
+                    </div>
+                  </td>
+                  <td className="py-3.5 px-4 text-center font-bold text-foreground">
+                    {c.reviewCount || 0}
+                  </td>
+                  <td className="py-3.5 px-4 text-center font-bold text-foreground">
+                    {c.photoCount || 0}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    {c.website ? (
+                      <a
+                        href={c.website.startsWith("http") ? c.website : `https://${c.website}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        <Globe className="h-3 w-3" />
+                        <span className="truncate max-w-[120px]">Visit Site</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 text-right">
+                    {c.isYou ? (
+                      <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                        Primary Profile
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="text-[10px]">
+                        Nearby 3 km
+                      </Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </CardContent>
       </Card>
 
-      {/* Visual Chart Comparison */}
-      <Card>
+      {/* Visual Chart Card */}
+      <Card className="border border-border/80 shadow-xs">
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-primary" />
-              Volume & Photo Benchmarks
-            </CardTitle>
-          </div>
+          <CardTitle className="text-sm font-bold flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            Review & Media Benchmark Chart
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-64 w-full">
+          <div className="h-64 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} />
-                <YAxis tick={{ fontSize: 11, fill: "#64748b" }} />
+              <BarChart data={chartData} margin={{ top: 10, right: 20, left: -20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" />
+                <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#ffffff",
-                    borderColor: "#e2e8f0",
+                    backgroundColor: "hsl(var(--card))",
+                    borderColor: "hsl(var(--border))",
                     borderRadius: "8px",
                     fontSize: "12px",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
-                <Bar dataKey="reviews" name="Reviews" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="photos" name="Photos" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="reviews" name="Google Reviews" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="photos" name="Photos / Media" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

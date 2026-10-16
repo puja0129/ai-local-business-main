@@ -66,6 +66,10 @@ interface SettingsClientProps {
   initialGeminiHealth?: HealthInfo;
   initialOpenAIHealth?: HealthInfo;
   initialSupabaseHealth?: HealthInfo;
+  initialPlacesHealth?: HealthInfo;
+  initialCloudinaryHealth?: HealthInfo;
+  initialDatabaseHealth?: HealthInfo;
+  initialGoogleHealth?: HealthInfo;
 }
 
 export function SettingsClient({
@@ -83,6 +87,22 @@ export function SettingsClient({
   initialSupabaseHealth = {
     status: "NEEDS_CONFIGURATION",
     message: "Missing NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+  },
+  initialPlacesHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing GOOGLE_PLACES_API_KEY in environment.",
+  },
+  initialCloudinaryHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing CLOUDINARY credentials in environment.",
+  },
+  initialDatabaseHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing DATABASE_URL in environment.",
+  },
+  initialGoogleHealth = {
+    status: "NEEDS_CONFIGURATION",
+    message: "Missing Google OAuth credentials.",
   },
 }: SettingsClientProps) {
   const isConnected = !!user?.email;
@@ -125,7 +145,7 @@ export function SettingsClient({
   const [reviewLink, setReviewLink] = useState("https://search.google.com/local/writereview?placeid=ChIJ7894981048102948");
   const [quickTags, setQuickTags] = useState<string[]>(["Friendly staff", "Fast service", "Clean", "Good price"]);
   const [newTagInput, setNewTagInput] = useState("");
-  const [autoReplyMode, setAutoReplyMode] = useState<"auto" | "approve">("approve");
+  const [autoReplyMode, setAutoReplyMode] = useState<"manual" | "approve" | "auto">("approve");
 
   const [isFindPlaceModalOpen, setIsFindPlaceModalOpen] = useState(false);
   const [placeSearchQuery, setPlaceSearchQuery] = useState("");
@@ -558,9 +578,106 @@ export function SettingsClient({
   };
 
 
+  // Cloudinary Modal State & Handler
+  const [isCloudinaryModalOpen, setIsCloudinaryModalOpen] = useState(false);
+  const [isSubmittingCloudinary, setIsSubmittingCloudinary] = useState(false);
+  const [cloudinaryForm, setCloudinaryForm] = useState({
+    cloudName: "",
+    apiKey: "",
+    apiSecret: "",
+  });
+  const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
+  const [cloudinarySuccess, setCloudinarySuccess] = useState<string | null>(null);
+
+  const handleConnectCloudinary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingCloudinary(true);
+    setCloudinaryError(null);
+    setCloudinarySuccess(null);
+    try {
+      const res = await fetch("/api/cloudinary/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cloudinaryForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to verify Cloudinary credentials.");
+      }
+      setCloudinarySuccess(data.message || "Connected to Cloudinary successfully!");
+      setCloudinaryHealth({
+        status: "CONNECTED",
+        message: "Connected & Active: Cloudinary Media Storage configured.",
+      });
+      setTimeout(() => {
+        setIsCloudinaryModalOpen(false);
+        setCloudinarySuccess(null);
+      }, 1500);
+    } catch (err: any) {
+      setCloudinaryError(err.message || "Connection failed.");
+    } finally {
+      setIsSubmittingCloudinary(false);
+    }
+  };
+
   const [whatsappHealth, setWhatsappHealth] = useState<HealthInfo>(initialWhatsAppHealth);
   const [openaiHealth, setOpenaiHealth] = useState<HealthInfo>(initialOpenAIHealth);
   const [supabaseHealth, setSupabaseHealth] = useState<HealthInfo>(initialSupabaseHealth);
+  const [placesHealth, setPlacesHealth] = useState<HealthInfo>(initialPlacesHealth);
+  const [cloudinaryHealth, setCloudinaryHealth] = useState<HealthInfo>(initialCloudinaryHealth);
+  const [databaseHealth, setDatabaseHealth] = useState<HealthInfo>(initialDatabaseHealth);
+  const [googleHealth, setGoogleHealth] = useState<HealthInfo>(initialGoogleHealth);
+
+  const [testingServices, setTestingServices] = useState<Record<string, boolean>>({});
+  const [serviceTestResults, setServiceTestResults] = useState<Record<string, { status: "success" | "error"; message: string }>>({});
+
+  const handleTestService = async (service: string) => {
+    setTestingServices((prev) => ({ ...prev, [service]: true }));
+    try {
+      const res = await fetch(`/api/integrations/test?service=${service}`, { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setServiceTestResults((prev) => ({
+          ...prev,
+          [service]: { status: "success", message: data.message || "Connected successfully." },
+        }));
+        const updated: HealthInfo = {
+          status: "CONNECTED",
+          message: data.message || "Connected & Active.",
+        };
+        if (service === "gemini") setGeminiHealth(updated);
+        if (service === "database") setDatabaseHealth(updated);
+        if (service === "google" || service === "gbp") setGoogleHealth(updated);
+        if (service === "places") setPlacesHealth(updated);
+        if (service === "cloudinary") setCloudinaryHealth(updated);
+        if (service === "whatsapp") setWhatsappHealth(updated);
+      } else {
+        const errMsg = data.message || data.error || `Connection test failed for ${service}.`;
+        setServiceTestResults((prev) => ({
+          ...prev,
+          [service]: { status: "error", message: errMsg },
+        }));
+        const updated: HealthInfo = {
+          status: data.status === "PERMISSION_REQUIRED" ? "PERMISSION_REQUIRED" : "ERROR",
+          message: errMsg,
+        };
+        if (service === "gemini") setGeminiHealth(updated);
+        if (service === "database") setDatabaseHealth(updated);
+        if (service === "google" || service === "gbp") setGoogleHealth(updated);
+        if (service === "places") setPlacesHealth(updated);
+        if (service === "cloudinary") setCloudinaryHealth(updated);
+        if (service === "whatsapp") setWhatsappHealth(updated);
+      }
+    } catch (err: any) {
+      const errMsg = err?.message || "Failed to reach test endpoint.";
+      setServiceTestResults((prev) => ({
+        ...prev,
+        [service]: { status: "error", message: errMsg },
+      }));
+    } finally {
+      setTestingServices((prev) => ({ ...prev, [service]: false }));
+    }
+  };
 
   const handleRefreshStatuses = async () => {
     setIsRefreshing(true);
@@ -572,6 +689,15 @@ export function SettingsClient({
         if (data.gemini) setGeminiHealth(data.gemini);
         if (data.openai) setOpenaiHealth(data.openai);
         if (data.supabase) setSupabaseHealth(data.supabase);
+        if (data.places) setPlacesHealth(data.places);
+        if (data.cloudinary) setCloudinaryHealth(data.cloudinary);
+        if (data.database) setDatabaseHealth(data.database);
+        if (data.googleOAuth) {
+          setGoogleHealth({
+            status: data.googleOAuth.status,
+            message: data.userSession?.message || data.googleOAuth.message,
+          });
+        }
       }
     } catch (err) {
       console.error("[Settings] Error refreshing integration status:", err);
@@ -1033,96 +1159,123 @@ export function SettingsClient({
             Status of all backend API keys verified via server-side health checks.
           </p>
           <div className="space-y-2.5">
+          <div className="space-y-3">
             {[
               {
-                name: "Google OAuth Web Client",
-                key: "AUTH_GOOGLE_ID & AUTH_GOOGLE_SECRET",
-                status: isGoogleConfigured ? "Configured & Active" : "Needs Configuration",
-                badgeVariant: isGoogleConfigured
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20",
-                details: isGoogleConfigured ? "OAuth client initialized." : "Missing Google OAuth credentials.",
-              },
-              {
-                name: "User Google Session (Current User)",
-                key: isConnected ? (user?.email || "Signed in") : "No active session",
-                status: isConnected ? "Active Session" : "Signed Out",
-                badgeVariant: isConnected
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20",
-                details: isConnected ? `Authenticated as ${user?.email}` : "Sign in required to link profile.",
-              },
-              {
-                name: "Meta WhatsApp Cloud API",
-                key: "WHATSAPP_ACCESS_TOKEN & PHONE_NUMBER_ID",
-                status: getStatusBadge(whatsappHealth.status).label,
-                badgeVariant: getStatusBadge(whatsappHealth.status).variant,
-                details:
-                  whatsappHealth.status === "CONNECTED"
-                    ? whatsappHealth.message
-                    : "Connect Meta WhatsApp Cloud API credentials to enable automated messaging.",
-                actionLabel: whatsappHealth.status === "CONNECTED" ? "Update Keys" : "Connect",
-                onAction: () => setIsConnectModalOpen(true),
-              },
-              {
+                id: "gemini",
                 name: "Google Gemini AI (gemini-2.5-flash)",
                 key: "GEMINI_API_KEY",
-                status: geminiHealth.status === "CONNECTED" ? "Connected" : getStatusBadge(geminiHealth.status).label,
+                status: geminiHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(geminiHealth.status).label,
                 badgeVariant: getStatusBadge(geminiHealth.status).variant,
-                details:
-                  geminiHealth.status === "CONNECTED"
-                    ? (geminiTestResult.message ? `Connected: ${geminiTestResult.message}` : "Connected & Active: Google Gemini ready (gemini-2.5-flash).")
-                    : (geminiHealth.message || "Missing GEMINI_API_KEY in environment."),
-                actionLabel: isTestingGemini ? "Testing..." : "Test Gemini",
-                onAction: handleTestGemini,
+                details: geminiHealth.message || "Missing GEMINI_API_KEY in environment.",
+                onAction: () => setIsGeminiModalOpen(true),
+                actionLabel: "Configure Key",
               },
               {
-                name: "Supabase (Database & Storage)",
-                key: "NEXT_PUBLIC_SUPABASE_URL & ANON_KEY",
-                status: getStatusBadge(supabaseHealth.status).label,
-                badgeVariant: getStatusBadge(supabaseHealth.status).variant,
-                details:
-                  supabaseHealth.status === "CONNECTED"
-                    ? "Connected to Supabase PostgreSQL database and media storage."
-                    : "Connect your Supabase project for persistent cloud database and storage.",
-                actionLabel: supabaseHealth.status === "CONNECTED" ? "Update DB" : "Connect",
+                id: "database",
+                name: "PostgreSQL Database (Prisma ORM)",
+                key: "DATABASE_URL",
+                status: databaseHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(databaseHealth.status).label,
+                badgeVariant: getStatusBadge(databaseHealth.status).variant,
+                details: databaseHealth.message || "Database connection status pending verification.",
                 onAction: () => setIsSupabaseModalOpen(true),
+                actionLabel: "Configure DB",
+              },
+              {
+                id: "google",
+                name: "Google OAuth & Google Business Profile (GBP)",
+                key: "AUTH_GOOGLE_ID & AUTH_GOOGLE_SECRET (business.manage scope)",
+                status: googleHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(googleHealth.status).label,
+                badgeVariant: getStatusBadge(googleHealth.status).variant,
+                details: googleHealth.message || (isConnected ? `Authenticated as ${user?.email}` : "Sign in required to grant Google Business Profile permissions."),
+                onAction: isConnected ? handleSwitchAccount : handleConnectGoogle,
+                actionLabel: isConnected ? "Switch Account" : "Sign In",
+              },
+              {
+                id: "places",
+                name: "Google Places API (New)",
+                key: "GOOGLE_PLACES_API_KEY / GOOGLE_API_KEY",
+                status: placesHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(placesHealth.status).label,
+                badgeVariant: getStatusBadge(placesHealth.status).variant,
+                details: placesHealth.message || "Missing GOOGLE_PLACES_API_KEY in environment.",
+                onAction: () => setIsFindPlaceModalOpen(true),
+                actionLabel: "Find Place ID",
+              },
+              {
+                id: "cloudinary",
+                name: "Cloudinary Media Studio",
+                key: "CLOUDINARY_CLOUD_NAME, API_KEY & API_SECRET",
+                status: cloudinaryHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(cloudinaryHealth.status).label,
+                badgeVariant: getStatusBadge(cloudinaryHealth.status).variant,
+                details: cloudinaryHealth.message || "Missing Cloudinary credentials for media upload.",
+                onAction: () => setIsCloudinaryModalOpen(true),
+                actionLabel: "Configure Cloudinary",
+              },
+              {
+                id: "whatsapp",
+                name: "Meta WhatsApp Cloud API (Graph API v21.0)",
+                key: "WHATSAPP_ACCESS_TOKEN & PHONE_NUMBER_ID",
+                status: whatsappHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(whatsappHealth.status).label,
+                badgeVariant: getStatusBadge(whatsappHealth.status).variant,
+                details: whatsappHealth.message || "Connect Meta WhatsApp Cloud API credentials.",
+                onAction: () => setIsConnectModalOpen(true),
+                actionLabel: whatsappHealth.status === "CONNECTED" ? "Update Keys" : "Connect",
               },
             ].map((item) => (
               <div
-                key={item.name}
-                className="p-3 rounded-lg bg-muted/40 border border-border/50 flex flex-col gap-1.5"
+                key={item.id}
+                className="p-3.5 rounded-lg bg-muted/40 border border-border/60 flex flex-col gap-2"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-medium text-foreground">{item.name}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">{item.key}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">{item.name}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono truncate">{item.key}</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${item.badgeVariant}`}
                     >
                       {item.status}
                     </span>
-                    {(item as any).onAction && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleTestService(item.id)}
+                      disabled={testingServices[item.id]}
+                      className="text-[11px] h-6 px-2.5 font-medium border-border/80 hover:bg-muted"
+                    >
+                      {testingServices[item.id] ? (
+                        <>
+                          <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                          Testing...
+                        </>
+                      ) : (
+                        "Test connection"
+                      )}
+                    </Button>
+                    {item.onAction && (
                       <Button
                         size="sm"
-                        variant="outline"
-                        onClick={(item as any).onAction}
-                        className="text-[11px] h-6 px-2.5 font-medium border-border/80 hover:bg-muted"
+                        variant="secondary"
+                        onClick={item.onAction}
+                        className="text-[11px] h-6 px-2.5 font-medium"
                       >
-                        {(item as any).actionLabel}
+                        {item.actionLabel}
                       </Button>
                     )}
                   </div>
                 </div>
-                {item.details && (
-                  <p className="text-[11px] text-muted-foreground/80 mt-0.5 border-t border-border/30 pt-1">
+
+                {/* Response details / exact error */}
+                <div className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/40 flex items-start gap-1.5">
+                  <span className="font-semibold text-foreground shrink-0">Status Details:</span>
+                  <span className={item.status.includes("Error") || item.status.includes("Needs") ? "text-amber-600 dark:text-amber-400 font-mono text-[10px] break-all" : "text-muted-foreground text-[11px]"}>
                     {item.details}
-                  </p>
-                )}
+                  </span>
+                </div>
               </div>
             ))}
+          </div>
           </div>
         </div>
 
@@ -1383,6 +1536,98 @@ export function SettingsClient({
           </DialogContent>
         </Dialog>
 
+        {/* Cloudinary Connection Modal */}
+        <Dialog open={isCloudinaryModalOpen} onOpenChange={setIsCloudinaryModalOpen}>
+          <DialogContent className="sm:max-w-[460px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-indigo-600" />
+                Connect Cloudinary Media Studio
+              </DialogTitle>
+              <DialogDescription>
+                Configure Cloudinary to enable photo/video storage for Google Business Profile media posts and WhatsApp catalog items.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleConnectCloudinary} className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="cloudinary-cloud-name" className="text-xs font-semibold">
+                  Cloud Name <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="cloudinary-cloud-name"
+                  placeholder="e.g. dxyz1234"
+                  value={cloudinaryForm.cloudName}
+                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, cloudName: e.target.value })}
+                  required
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="cloudinary-api-key" className="text-xs font-semibold">
+                  API Key <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="cloudinary-api-key"
+                  placeholder="e.g. 192837465019283"
+                  value={cloudinaryForm.apiKey}
+                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, apiKey: e.target.value })}
+                  required
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="cloudinary-api-secret" className="text-xs font-semibold">
+                  API Secret <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="cloudinary-api-secret"
+                  placeholder="e.g. abcd_1234_efgh_5678"
+                  value={cloudinaryForm.apiSecret}
+                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, apiSecret: e.target.value })}
+                  required
+                  type="password"
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              {cloudinaryError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                  {cloudinaryError}
+                </div>
+              )}
+
+              {cloudinarySuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {cloudinarySuccess}
+                </div>
+              )}
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsCloudinaryModalOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmittingCloudinary}
+                  className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                >
+                  {isSubmittingCloudinary ? "Verifying with Cloudinary..." : "Verify & Save Credentials"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* Google Business Profile Details */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
@@ -1686,7 +1931,30 @@ export function SettingsClient({
           {/* Auto-Reply Mode Setting */}
           <div className="space-y-2 pt-2 border-t border-border/50">
             <Label className="text-xs font-semibold block">Auto-Reply Mode on Google</Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label
+                className={`p-3 rounded-xl border text-xs cursor-pointer flex items-start gap-2.5 transition-all ${
+                  autoReplyMode === "manual"
+                    ? "border-blue-500 bg-blue-500/10 font-semibold"
+                    : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="autoReplyMode"
+                  value="manual"
+                  checked={autoReplyMode === "manual"}
+                  onChange={() => setAutoReplyMode("manual")}
+                  className="mt-0.5 text-blue-600"
+                />
+                <div>
+                  <p className="font-semibold text-foreground">Manual Mode</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
+                    Generate replies with AI on-demand and edit or post manually.
+                  </p>
+                </div>
+              </label>
+
               <label
                 className={`p-3 rounded-xl border text-xs cursor-pointer flex items-start gap-2.5 transition-all ${
                   autoReplyMode === "approve"
@@ -1703,9 +1971,9 @@ export function SettingsClient({
                   className="mt-0.5 text-blue-600"
                 />
                 <div>
-                  <p className="font-semibold text-foreground">Approve First (Recommended)</p>
+                  <p className="font-semibold text-foreground">Approve-First (Recommended)</p>
                   <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
-                    AI crafts replies automatically and places them in the approval queue for 1-click review before publishing.
+                    AI crafts replies automatically and places them in queue for 1-click review.
                   </p>
                 </div>
               </label>
@@ -1728,7 +1996,7 @@ export function SettingsClient({
                 <div>
                   <p className="font-semibold text-foreground">Auto-Post Directly</p>
                   <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
-                    Automatically publishes AI responses to Google via GBP API every 30 minutes without waiting for manual confirmation.
+                    Automatically publishes AI responses to Google via GBP API every 30 minutes.
                   </p>
                 </div>
               </label>

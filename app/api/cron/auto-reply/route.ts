@@ -10,6 +10,9 @@ import {
 import { listReviews, replyToReview, sanitizeId } from "@/lib/google-business";
 import { generateText, isGeminiConfigured } from "@/lib/ai";
 
+import { verifyCronOrSession } from "@/lib/cron-auth";
+import { prisma } from "@/lib/prisma";
+
 export const dynamic = "force-dynamic";
 
 async function generateAutoReplyText(
@@ -63,6 +66,11 @@ export async function POST(request: NextRequest) {
 
 async function handleAutoReplyCron(request: NextRequest) {
   try {
+    const authCheck = await verifyCronOrSession(request);
+    if (!authCheck.authorized) {
+      return NextResponse.json({ error: authCheck.reason }, { status: 401 });
+    }
+
     const session = await auth().catch(() => null);
     const userEmail = session?.user?.email || undefined;
     const userStore = getStoreForUser(userEmail);
@@ -194,6 +202,25 @@ async function handleAutoReplyCron(request: NextRequest) {
         postedOnGoogle,
         matchedRequest: !!matched,
       });
+    }
+
+    // Persist to ActivityLog in Prisma
+    try {
+      await prisma.activityLog.create({
+        data: {
+          businessId: biz.id,
+          action: "auto_reply",
+          entityType: "review",
+          details: {
+            processedCount: results.length,
+            mode: autoReplyMode,
+            postedOnGoogle: results.filter((r) => r.postedOnGoogle).length,
+          },
+          status: "success",
+        },
+      });
+    } catch (logErr) {
+      console.warn("[Auto-Reply ActivityLog] Warning:", logErr);
     }
 
     return NextResponse.json({

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         updates.quickTags = quickTags.filter((t: any) => typeof t === "string" && t.trim().length > 0);
       }
 
-      if (autoReplyMode && (autoReplyMode === "auto" || autoReplyMode === "approve")) {
+      if (autoReplyMode && (autoReplyMode === "auto" || autoReplyMode === "approve" || autoReplyMode === "manual")) {
         updates.autoReplyMode = autoReplyMode;
       }
 

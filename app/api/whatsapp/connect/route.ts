@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import fs from "fs";
 import path from "path";
-
+import { prisma } from "@/lib/prisma";
+import { encryptToken } from "@/lib/crypto";
+import { getStoredBusiness } from "@/lib/business-store";
 import { checkWhatsAppHealth, getWhatsAppConfig, isWhatsAppConfigured } from "@/lib/whatsapp/client";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +16,12 @@ export async function GET() {
     return NextResponse.json({
       configured: isWhatsAppConfigured(),
       health,
-      phoneNumberId: config.phoneNumberId ? `${config.phoneNumberId.slice(0, 4)}...${config.phoneNumberId.slice(-4)}` : null,
-      wabaId: config.wabaId ? `${config.wabaId.slice(0, 4)}...${config.wabaId.slice(-4)}` : null,
+      phoneNumberId: config.phoneNumberId
+        ? `${config.phoneNumberId.slice(0, 4)}...${config.phoneNumberId.slice(-4)}`
+        : null,
+      wabaId: config.wabaId
+        ? `${config.wabaId.slice(0, 4)}...${config.wabaId.slice(-4)}`
+        : null,
     });
   } catch (err: any) {
     return NextResponse.json(
@@ -37,12 +43,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify credentials against Meta Graph API
+    // Verify credentials against Meta Graph API v21.0
     let displayPhone = phoneNumberId.trim();
     let verifiedName = "Verified Business";
 
     try {
-      const metaCheckUrl = `https://graph.facebook.com/v20.0/${phoneNumberId.trim()}`;
+      const metaCheckUrl = `https://graph.facebook.com/v21.0/${phoneNumberId.trim()}`;
       const metaRes = await fetch(metaCheckUrl, {
         method: "GET",
         headers: {
@@ -63,6 +69,29 @@ export async function POST(request: NextRequest) {
       console.warn("[WhatsApp Connect] Meta reachability notice:", fetchErr);
     }
 
+    // Encrypt token for per-business storage in Prisma
+    const encryptedToken = encryptToken(accessToken.trim());
+
+    // Resolve current business
+    const session = await auth();
+    const userEmail = session?.user?.email || undefined;
+    const business = getStoredBusiness(userEmail);
+
+    if (business?.id) {
+      try {
+        await prisma.business.update({
+          where: { id: business.id },
+          data: {
+            waPhoneNumberId: phoneNumberId.trim(),
+            waWabaId: wabaId ? wabaId.trim() : null,
+            encryptedWaToken: encryptedToken,
+          },
+        });
+      } catch (dbErr) {
+        console.warn("[WhatsApp Connect] DB update fallback:", dbErr);
+      }
+    }
+
     // Update in-memory process.env
     process.env.WHATSAPP_ACCESS_TOKEN = accessToken.trim();
     process.env.WHATSAPP_PHONE_NUMBER_ID = phoneNumberId.trim();
@@ -72,7 +101,7 @@ export async function POST(request: NextRequest) {
       process.env.WHATSAPP_VERIFY_TOKEN = verifyToken.trim();
     }
 
-    // Persist to .env.local
+    // Persist to .env.local as default for this deployment
     try {
       const envPath = path.join(process.cwd(), ".env.local");
       if (fs.existsSync(envPath)) {
@@ -81,7 +110,12 @@ export async function POST(request: NextRequest) {
           WHATSAPP_ACCESS_TOKEN: accessToken.trim(),
           WHATSAPP_PHONE_NUMBER_ID: phoneNumberId.trim(),
           ...(wabaId ? { WHATSAPP_BUSINESS_ACCOUNT_ID: wabaId.trim() } : {}),
-          ...(verifyToken ? { WHATSAPP_WEBHOOK_VERIFY_TOKEN: verifyToken.trim(), WHATSAPP_VERIFY_TOKEN: verifyToken.trim() } : {}),
+          ...(verifyToken
+            ? {
+                WHATSAPP_WEBHOOK_VERIFY_TOKEN: verifyToken.trim(),
+                WHATSAPP_VERIFY_TOKEN: verifyToken.trim(),
+              }
+            : {}),
         };
 
         for (const [key, val] of Object.entries(updates)) {
@@ -100,7 +134,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Successfully connected to Meta WhatsApp Cloud API (${displayPhone})!`,
+      message: `Successfully connected to Meta WhatsApp Cloud API (${displayPhone})! Token stored encrypted.`,
       details: {
         id: phoneNumberId.trim(),
         displayPhoneNumber: displayPhone,

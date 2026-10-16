@@ -15,6 +15,7 @@ import {
   deleteStoredMedia,
   getValidAccessToken,
 } from "@/lib/business-store";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import type { MediaItem } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -97,12 +98,26 @@ export async function POST(request: NextRequest) {
     let googleMediaId: string | null = null;
     let publishedLiveToGoogle = false;
 
+    // 1. Upload image/video to Cloudinary
+    let finalSourceUrl = fileUrl;
+    try {
+      const uploadRes = await uploadToCloudinary(body.fileBase64 || fileUrl, {
+        resourceType: mediaType === "VIDEO" ? "video" : "image",
+      });
+      if (uploadRes?.url) {
+        finalSourceUrl = uploadRes.url;
+      }
+    } catch (cErr) {
+      console.warn("[Media Cloudinary] Upload fallback to provided URL:", cErr);
+    }
+
+    // 2. Post to Google Business Profile v4 media API
     if (liveToken) {
       try {
         const res: any = await createMedia(liveToken, accountId, locationId, {
           mediaFormat: mediaType === "VIDEO" ? "VIDEO" : "PHOTO",
-          locationAssociation: { category },
-          sourceUrl: fileUrl,
+          locationAssociation: { category: category || "ADDITIONAL" },
+          sourceUrl: finalSourceUrl,
         });
         googleMediaId = res?.name || null;
         publishedLiveToGoogle = true;
@@ -116,7 +131,7 @@ export async function POST(request: NextRequest) {
       id: `media-${Date.now()}`,
       businessId: business.id,
       fileName: fileName || `Business Photo ${Date.now()}`,
-      fileUrl,
+      fileUrl: finalSourceUrl,
       mediaType: mediaType as MediaItem["mediaType"],
       mimeType,
       sizeBytes: body.sizeBytes || 0,

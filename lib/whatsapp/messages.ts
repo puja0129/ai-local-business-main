@@ -32,8 +32,14 @@ export interface WhatsAppSendResult {
 }
 
 export async function sendWhatsAppTextMessage(
-  params: SendTextMessageParams
+  paramsOrTo: SendTextMessageParams | string,
+  textArg?: string
 ): Promise<WhatsAppSendResult> {
+  const params: SendTextMessageParams =
+    typeof paramsOrTo === "string"
+      ? { to: paramsOrTo, text: textArg || "" }
+      : paramsOrTo;
+
   const cleanPhone = params.to.replace(/[^0-9]/g, "");
 
   if (isWhatsAppConfigured()) {

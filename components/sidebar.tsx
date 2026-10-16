@@ -132,6 +132,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [business, setBusiness] = useState<Business | null>(null);
   const [locations, setLocations] = useState<Business[]>([]);
   const [userEmail, setUserEmail] = useState<string>("");
+  const [syncStatus, setSyncStatus] = useState<string>("");
+  const [syncMessage, setSyncMessage] = useState<string>("");
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
 
   const fetchBusinessData = async () => {
@@ -141,6 +143,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       if (data.business) setBusiness(data.business);
       if (data.locations) setLocations(data.locations);
       if (data.connectedAccount?.email) setUserEmail(data.connectedAccount.email);
+      if (data.syncStatus) setSyncStatus(data.syncStatus);
+      if (data.syncMessage) setSyncMessage(data.syncMessage);
     } catch (err) {
       console.error(err);
     }
@@ -302,6 +306,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         locations={locations}
         activeLocationId={business?.id}
         userEmail={userEmail}
+        syncStatus={syncStatus}
+        syncMessage={syncMessage}
         onSelectLocation={handleSelectLocation}
         onRefresh={handleRefresh}
       />

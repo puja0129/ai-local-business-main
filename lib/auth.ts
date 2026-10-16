@@ -62,7 +62,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       authorization: {
         params: {
           access_type: "offline",
-          prompt: "consent select_account",
+          prompt: "consent",
           scope:
             process.env.GOOGLE_OAUTH_SCOPES ||
             "openid email profile https://www.googleapis.com/auth/business.manage",

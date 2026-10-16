@@ -19,45 +19,37 @@ export async function generateReviewReply(
   input: GenerateReplyInput
 ): Promise<{ reply: string; isDemo: boolean; model: string }> {
   const tone = input.tone ?? "professional";
-  const language = input.language ?? "English";
   const businessName = input.businessName || "Our Business";
+  const reviewerFirstName = input.reviewerName
+    ? input.reviewerName.trim().split(" ")[0].trim()
+    : "there";
 
   if (isGeminiConfigured()) {
     try {
-      const systemPrompt = `You are the business owner and manager for "${businessName}", a local ${input.businessCategory || "business"}.
-Write a genuine, personalized reply to a Google Business Profile review.
+      const isPositive = input.rating >= 4;
+      const systemPrompt = `You are the business owner and manager of "${businessName}".
+Generate a professional, genuine reply to a Google Business Profile review according to these mandatory rules:
+1. ADDRESS BY FIRST NAME: Address the reviewer as "${reviewerFirstName}".
+2. BUSINESS IDENTITY: Speak directly on behalf of "${businessName}".
+3. RATING LOGIC:
+   ${
+     isPositive
+       ? `Since this is a ${input.rating}-star review (4-5 stars): Thank ${reviewerFirstName} warmly on behalf of ${businessName} for their wonderful support and visit.`
+       : `Since this is a ${input.rating}-star review (1-3 stars): Apologize sincerely to ${reviewerFirstName} on behalf of ${businessName} for not meeting expectations, take accountability, and invite them to contact the business directly so you can resolve the issue.`
+   }
+4. STRICT LENGTH LIMIT: The reply must be MAXIMUM 3 SENTENCES (concise and punchy).
+5. MATCHING LANGUAGE: Detect the language of the customer's review text (English, Gujarati, Hindi, etc.) and write the entire reply in the EXACT SAME LANGUAGE as the review.
+6. HUMAN TOUCH: Sound natural, empathetic, and respectful. Never mention AI, LLMs, or automated systems. Do not invent fake facts.`;
 
-Selected Tone: ${tone.toUpperCase()}
-Language: ${language}
-
-Tone Nuances:
-- PROFESSIONAL: Polite, courteous, concise, well-structured.
-- FRIENDLY: Approachable, cheerful, conversational, warm.
-- WARM: Empathetic, caring, deeply personal gratitude.
-- PREMIUM: Sophisticated, refined, luxury healthcare hospitality standard.
-- SHORT: Under 40 words, direct, punchy, heartfelt.
-- APOLOGETIC: Sincere accountability, humble, inviting private resolution for negative feedback.
-
-CRITICAL QUALITY RULES:
-1. Sound completely human, authentic, caring and natural.
-2. Thank the customer by name (${input.reviewerName}).
-3. Reference specific details or treatments mentioned in their review.
-4. Respect the star rating (${input.rating}/5 stars).
-5. Never mention AI, algorithms, or automated systems.
-6. Never make exaggerated or fake promises.
-7. Avoid excessive emojis (at most 1 subtle emoji if tone is friendly/warm).
-8. Never keyword stuff or sound robotic.
-9. Keep length between 40-100 words (unless 'short' tone requested).`;
-
-      const userPrompt = `Reviewer Name: ${input.reviewerName}
+      const userPrompt = `Reviewer Name: ${input.reviewerName} (First Name: ${reviewerFirstName})
 Star Rating: ${input.rating} out of 5 stars
-Review Text: "${input.reviewText || "(No written comment, star rating only)"}"
+Customer Review Text: "${input.reviewText || "(Customer left a star rating without written text)"}"
 
-Generate the owner's response now.`;
+Generate the exact owner reply (max 3 sentences, same language):`;
 
       const reply = await generateText(userPrompt, systemPrompt);
       if (reply && reply.trim().length > 5) {
-        return { reply: reply.trim(), isDemo: false, model: "gemini-2.5-flash" };
+        return { reply: reply.trim().replace(/^["']|["']$/g, ""), isDemo: false, model: "gemini-2.5-flash" };
       }
     } catch (err: any) {
       console.warn("[AI Review Reply] Gemini generation notice, falling back to local engine:", err?.message);
@@ -66,11 +58,11 @@ Generate the owner's response now.`;
 
   // Graceful fallback to smart localized template generation
   const reply = getDemoReviewReply(
-    input.reviewerName,
+    reviewerFirstName,
     input.rating,
     tone,
     businessName,
-    language
+    input.language || "English"
   );
 
   return {

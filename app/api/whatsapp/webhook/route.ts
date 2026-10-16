@@ -1,9 +1,9 @@
 /**
  * GET/POST /api/whatsapp/webhook
- * Meta WhatsApp Business Webhook Endpoint
+ * Meta WhatsApp Business Webhook Endpoint (Graph API v21.0)
  *
  * GET: Handles Meta challenge verification for webhook setup.
- * POST: Handles incoming messages, status updates, and inbound customer queries.
+ * POST: Handles incoming messages, status updates, idempotency, and 24/7 AI Receptionist (Gemini).
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -16,8 +16,8 @@ import {
 } from "@/lib/whatsapp/webhooks";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/messages";
 import { processWhatsAppQuery } from "@/lib/ai/whatsapp-assistant";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { createWhatsAppAssistantReply } from "@/lib/whatsapp/assistant";
+import { prisma } from "@/lib/prisma";
+import { getStoredBusiness } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const rawBody = await request.text();
     const signature = request.headers.get("x-hub-signature-256");
 
-    // Verify webhook signature (if WHATSAPP_APP_SECRET is set)
+    // Verify webhook signature
     const isValid = verifyMetaSignature(rawBody, signature);
     if (!isValid) {
       console.warn("[WhatsApp Webhook] Signature verification failed.");
@@ -55,157 +55,288 @@ export async function POST(request: NextRequest) {
     const { messages: incomingMessages, statuses } = parseInboundWebhook(payload);
 
     // 1. Handle Status Updates (sent, delivered, read, failed)
-    if (statuses.length > 0 && isSupabaseConfigured() && supabase) {
+    if (statuses.length > 0) {
       for (const st of statuses) {
         try {
-          await supabase
-            .from("whatsapp_messages")
-            .update({ status: st.status })
-            .eq("whatsapp_message_id", st.messageId);
+          await prisma.waMessage.updateMany({
+            where: { waMessageId: st.messageId },
+            data: {
+              status: st.status,
+              ...(st.status === "delivered" ? { deliveredAt: new Date() } : {}),
+              ...(st.status === "read" ? { readAt: new Date() } : {}),
+            },
+          });
         } catch (statusErr) {
-          console.error("[WhatsApp Webhook] Error updating message status:", statusErr);
+          console.error("[WhatsApp Webhook] Error updating status in DB:", statusErr);
         }
       }
+    }
+
+    // Resolve business
+    let business = await prisma.business.findFirst();
+    if (!business) {
+      const fallback = getStoredBusiness();
+      business = fallback as any;
     }
 
     // 2. Handle Incoming Customer Messages
-    let processedCount = 0;
     for (const msg of incomingMessages) {
-      // Deduplicate retried webhooks
+      // Idempotency: skip if already processed in cache or DB
       if (isMessageAlreadyProcessed(msg.messageId)) {
-        console.log(`[WhatsApp Webhook] Duplicate message skipped: ${msg.messageId}`);
         continue;
       }
       markMessageProcessed(msg.messageId);
-      processedCount++;
 
-      let conversationId: string | null = null;
-      let businessId: string | null = null;
+      const existingMsg = await prisma.waMessage.findUnique({
+        where: { waMessageId: msg.messageId },
+      });
+      if (existingMsg) continue;
 
-      // Persist in Supabase if configured
-      if (isSupabaseConfigured() && supabase) {
-        try {
-          // Resolve business
-          const { data: bData } = await supabase
-            .from("businesses")
-            .select("id, name, location, phone, category")
-            .limit(1)
-            .maybeSingle();
+      const businessId = business?.id || "default";
 
-          businessId = bData?.id || null;
+      // Find or create WaContact
+      let contact = await prisma.waContact.findUnique({
+        where: {
+          businessId_phone: {
+            businessId,
+            phone: msg.from,
+          },
+        },
+      });
 
-          if (businessId) {
-            // Find or create conversation
-            const { data: existingConv } = await supabase
-              .from("whatsapp_conversations")
-              .select("id")
-              .eq("customer_phone", msg.from)
-              .maybeSingle();
+      if (!contact) {
+        contact = await prisma.waContact.create({
+          data: {
+            businessId,
+            phone: msg.from,
+            name: msg.name || "Customer",
+            optIn: true,
+            lastMessageAt: new Date(),
+            tags: [],
+          },
+        });
+      } else {
+        await prisma.waContact.update({
+          where: { id: contact.id },
+          data: {
+            name: msg.name || contact.name,
+            lastMessageAt: new Date(),
+          },
+        });
+      }
 
-            if (existingConv) {
-              conversationId = existingConv.id;
-              await supabase
-                .from("whatsapp_conversations")
-                .update({
-                  last_message: msg.text,
-                  last_message_at: new Date().toISOString(),
-                  customer_name: msg.name,
-                })
-                .eq("id", conversationId);
-            } else {
-              const { data: newConv } = await supabase
-                .from("whatsapp_conversations")
-                .insert([
-                  {
-                    business_id: businessId,
-                    customer_name: msg.name,
-                    customer_phone: msg.from,
-                    last_message: msg.text,
-                    status: "open",
-                  },
-                ])
-                .select("id")
-                .single();
-              conversationId = newConv?.id || null;
-            }
+      // Insert incoming WaMessage
+      await prisma.waMessage.create({
+        data: {
+          businessId,
+          contactId: contact.id,
+          waMessageId: msg.messageId,
+          direction: "inbound",
+          type: msg.type || "text",
+          body: msg.text,
+          status: "read",
+        },
+      });
 
-            // Insert customer message record
-            if (conversationId) {
-              await supabase.from("whatsapp_messages").insert([
-                {
-                  conversation_id: conversationId,
-                  business_id: businessId,
-                  sender_type: "customer",
-                  message_type: "text",
-                  content: msg.text,
-                  status: "read",
-                  whatsapp_message_id: msg.messageId,
-                },
-              ]);
-            }
+      // Check Human Handoff Keyword: "agent" or "human"
+      const lowerText = (msg.text || "").toLowerCase().trim();
+      const currentTags = Array.isArray(contact.tags) ? (contact.tags as string[]) : [];
+      const isHandoffActive = currentTags.includes("human_agent_handoff");
+
+      if (lowerText === "agent" || lowerText.includes("human agent") || lowerText === "speak with agent") {
+        // Tag contact with human_agent_handoff
+        if (!isHandoffActive) {
+          await prisma.waContact.update({
+            where: { id: contact.id },
+            data: { tags: [...currentTags, "human_agent_handoff"] },
+          });
+        }
+
+        const handoffReply = `Connecting you with an agent. 👨‍💼 An owner or team member will assist you directly shortly. (Reply "ai" to switch back to automated assistant).`;
+        const res = await sendWhatsAppTextMessage(msg.from, handoffReply);
+        if (res.success && res.messageId) {
+          await prisma.waMessage.create({
+            data: {
+              businessId,
+              contactId: contact.id,
+              waMessageId: res.messageId,
+              direction: "outbound",
+              type: "text",
+              body: handoffReply,
+              status: "sent",
+            },
+          });
+        }
+        continue;
+      }
+
+      // Resume AI keyword: "ai"
+      if (lowerText === "ai" || lowerText === "bot") {
+        await prisma.waContact.update({
+          where: { id: contact.id },
+          data: { tags: currentTags.filter((t) => t !== "human_agent_handoff") },
+        });
+
+        const resumeReply = `Hello ${contact.name || "there"}! I'm back. How can I assist you with services, hours, or appointments today?`;
+        const res = await sendWhatsAppTextMessage(msg.from, resumeReply);
+        if (res.success && res.messageId) {
+          await prisma.waMessage.create({
+            data: {
+              businessId,
+              contactId: contact.id,
+              waMessageId: res.messageId,
+              direction: "outbound",
+              type: "text",
+              body: resumeReply,
+              status: "sent",
+            },
+          });
+        }
+        continue;
+      }
+
+      // If human handoff is currently active, do not run automated AI bot
+      if (isHandoffActive) {
+        continue;
+      }
+
+      // Handle Cancel / Reschedule Requests
+      if (lowerText.includes("cancel booking") || lowerText.includes("cancel appointment")) {
+        const latestBooking = await prisma.booking.findFirst({
+          where: { businessId, contactId: contact.id, status: { not: "cancelled" } },
+          orderBy: { bookingDate: "desc" },
+        });
+
+        if (latestBooking) {
+          await prisma.booking.update({
+            where: { id: latestBooking.id },
+            data: { status: "cancelled" },
+          });
+          const cancelMsg = `Your booking for *${latestBooking.serviceName}* has been successfully cancelled. Let us know if you would like to reschedule for another time!`;
+          const res = await sendWhatsAppTextMessage(msg.from, cancelMsg);
+          if (res.success && res.messageId) {
+            await prisma.waMessage.create({
+              data: {
+                businessId,
+                contactId: contact.id,
+                waMessageId: res.messageId,
+                direction: "outbound",
+                type: "text",
+                body: cancelMsg,
+                status: "sent",
+              },
+            });
           }
-        } catch (dbErr) {
-          console.error("[WhatsApp Webhook] Supabase persistence error:", dbErr);
+          continue;
         }
       }
 
-      // 3. AI-Powered Concierge Auto-Reply
-      try {
-        const aiResponse = await createWhatsAppAssistantReply({
-          customerName: msg.name,
-          incomingMessage: msg.text,
+      // Fetch dynamic catalog services from DB
+      const dbServices = await prisma.service.findMany({
+        where: { businessId, isActive: true },
+      });
+
+      const catalogItems =
+        dbServices.length > 0
+          ? dbServices.map((s) => ({
+              name: s.name,
+              price: s.price,
+              duration: `${s.durationMinutes} mins`,
+              description: s.description || "",
+            }))
+          : [
+              {
+                name: "Digital Marketing Strategy Consultation",
+                price: "₹1,500",
+                duration: "45 mins",
+                description: "Comprehensive local business audit and roadmap.",
+              },
+              {
+                name: "Google Business Profile Optimization",
+                price: "₹7,500",
+                duration: "60 mins",
+                description: "Complete listing optimization and category audit.",
+              },
+              {
+                name: "Local SEO & 3-Pack Growth Setup",
+                price: "₹12,000",
+                duration: "90 mins",
+                description: "Targeted keyword ranking and local citations.",
+              },
+            ];
+
+      // 24/7 AI Receptionist (Gemini)
+      const aiResponse = await processWhatsAppQuery({
+        businessName: business?.name || "Radha Krishna Marketing",
+        businessCategory: business?.category || "Digital Marketing Agency",
+        location: business?.location || "Bodakdev, Ahmedabad",
+        phone: business?.phone || "+91 98250 12345",
+        openingHours: "Mon-Sat: 9:00 AM - 8:00 PM",
+        services: catalogItems,
+        customerName: msg.name,
+        incomingMessage: msg.text,
+      });
+
+      let finalReply = aiResponse.reply;
+
+      // Handle Appointment Intent: Check Availability (No Double Booking) & Create Booking
+      if (aiResponse.appointmentIntent) {
+        const { service, date, time } = aiResponse.appointmentIntent;
+        const bookingDateObj = new Date(date);
+
+        // Check if slot is already booked
+        const existingSlot = await prisma.booking.findFirst({
+          where: {
+            businessId,
+            bookingDate: bookingDateObj,
+            startTime: time,
+            status: { not: "cancelled" },
+          },
         });
 
-        if (aiResponse.reply) {
-          const sendRes = await sendWhatsAppTextMessage({
-            to: msg.from,
-            text: aiResponse.reply,
+        if (existingSlot) {
+          finalReply = `⚠️ That slot (*${time} on ${date}*) was just booked by another customer! Could we book you for *${
+            time.includes("11") ? "03:00 PM" : "05:00 PM"
+          }* instead?`;
+        } else {
+          // Create confirmed booking
+          await prisma.booking.create({
+            data: {
+              businessId,
+              contactId: contact.id,
+              customerName: msg.name || "Customer",
+              customerPhone: msg.from,
+              serviceName: service,
+              servicePrice: catalogItems.find((c) => c.name === service)?.price || "₹1,500",
+              bookingDate: bookingDateObj,
+              startTime: time,
+              status: "confirmed",
+              notes: "Booked via 24/7 AI WhatsApp Receptionist (Gemini)",
+            },
           });
-
-          // Persist AI reply into Supabase if configured
-          if (conversationId && businessId && isSupabaseConfigured() && supabase) {
-            await supabase.from("whatsapp_messages").insert([
-              {
-                conversation_id: conversationId,
-                business_id: businessId,
-                sender_type: "ai_bot",
-                message_type: "text",
-                content: aiResponse.reply,
-                status: "sent",
-                whatsapp_message_id: sendRes.messageId,
-              },
-            ]);
-
-            // If appointment intent was confirmed, save to bookings
-            if (aiResponse.appointmentIntent) {
-              await supabase.from("bookings").insert([
-                {
-                  business_id: businessId,
-                  customer_name: msg.name,
-                  customer_phone: msg.from,
-                  booking_date: aiResponse.appointmentIntent.date,
-                  booking_time: aiResponse.appointmentIntent.time,
-                  status: "confirmed",
-                  source: "whatsapp_ai",
-                  confirmation_sent: true,
-                },
-              ]);
-            }
-          }
         }
-      } catch (aiErr) {
-        console.error("[WhatsApp Webhook] AI auto-reply error:", aiErr);
+      }
+
+      // Send outbound response to customer
+      const sendResult = await sendWhatsAppTextMessage(msg.from, finalReply);
+      if (sendResult.success && sendResult.messageId) {
+        await prisma.waMessage.create({
+          data: {
+            businessId,
+            contactId: contact.id,
+            waMessageId: sendResult.messageId,
+            direction: "outbound",
+            type: "text",
+            body: finalReply,
+            status: "sent",
+          },
+        });
       }
     }
 
-    return NextResponse.json({
-      received: true,
-      processedCount,
-      status: "success",
-    });
-  } catch (error) {
-    console.error("[WhatsApp Webhook] Inbound handler error:", error);
-    return NextResponse.json({ error: "Failed to process webhook" }, { status: 500 });
+    return NextResponse.json({ success: true, processed: incomingMessages.length }, { status: 200 });
+  } catch (error: any) {
+    console.error("[WhatsApp Webhook] Handler error:", error);
+    return NextResponse.json({ error: error?.message || "Internal error" }, { status: 200 }); // Fast 200 for Meta
   }
 }
-

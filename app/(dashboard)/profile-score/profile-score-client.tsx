@@ -20,31 +20,33 @@ import {
   CheckCircle2,
   RefreshCw,
   Globe,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 
-const categoryLabels: Record<string, string> = {
-  reviews: "Reviews & Ratings",
-  reviewResponses: "Review Response Rate",
-  photos: "Photos & Media",
-  businessInfo: "Business Information Completeness",
-  posts: "Google Posts Activity",
-};
-
-const categoryIcons: Record<string, React.ReactNode> = {
-  reviews: <span className="text-base">⭐</span>,
-  reviewResponses: <span className="text-base">💬</span>,
-  photos: <span className="text-base">📸</span>,
-  businessInfo: <span className="text-base">🏢</span>,
-  posts: <span className="text-base">📝</span>,
-};
+interface ChecklistItem {
+  key: string;
+  label: string;
+  score: number;
+  maxScore: number;
+  isComplete: boolean;
+  value: string;
+  fixLabel: string;
+  fixHref: string;
+  aiFixable: boolean;
+}
 
 export function ProfileScoreClient() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [isFixingDesc, setIsFixingDesc] = useState(false);
+  const [descNotice, setDescNotice] = useState<string | null>(null);
+
   const [data, setData] = useState<{
     total: number;
     businessName: string;
     breakdown: Record<string, { score: number; max: number }>;
+    checklist: ChecklistItem[];
     recommendations: Array<{
       id: string;
       category: string;
@@ -58,12 +60,11 @@ export function ProfileScoreClient() {
     total: 75,
     businessName: "My Business",
     breakdown: {
-      businessInfo: { score: 20, max: 25 },
-      reviews: { score: 18, max: 25 },
-      reviewResponses: { score: 15, max: 20 },
-      photos: { score: 10, max: 15 },
-      posts: { score: 12, max: 15 },
+      businessInfo: { score: 35, max: 50 },
+      reviews: { score: 25, max: 30 },
+      mediaAndPosts: { score: 15, max: 20 },
     },
+    checklist: [],
     recommendations: [],
   });
 
@@ -76,7 +77,8 @@ export function ProfileScoreClient() {
         setData({
           total: json.score.total,
           businessName: json.score.businessName,
-          breakdown: json.score.breakdown,
+          breakdown: json.score.breakdown || {},
+          checklist: json.score.checklist || [],
           recommendations: json.score.recommendations || [],
         });
       }
@@ -91,6 +93,30 @@ export function ProfileScoreClient() {
     loadScore();
   }, []);
 
+  const handleAIFixDescription = async () => {
+    setIsFixingDesc(true);
+    setDescNotice(null);
+    try {
+      const res = await fetch("/api/profile-score/ai-fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        setDescNotice("Google Business description written with Gemini and applied!");
+        await loadScore();
+      } else {
+        setDescNotice(result.error || "Failed to fix description with AI.");
+      }
+    } catch (e: any) {
+      setDescNotice(e?.message || "Failed to contact AI service.");
+    } finally {
+      setIsFixingDesc(false);
+      setTimeout(() => setDescNotice(null), 5000);
+    }
+  };
+
   const scoreTotal = data.total;
   const scoreColor =
     scoreTotal >= 80 ? "text-emerald-600" : scoreTotal >= 60 ? "text-amber-600" : "text-red-600";
@@ -104,19 +130,37 @@ export function ProfileScoreClient() {
             <h1 className="text-2xl font-bold tracking-tight">AI Profile Optimization Score</h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">
               <Globe className="w-3 h-3" />
-              Live Audit
+              Live 10-Field Audit
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Calculated dynamically from live Google Business data for <strong className="text-foreground">{data.businessName}</strong>.
+            Calculated dynamically from real Google Business Profile fields for{" "}
+            <strong className="text-foreground">{data.businessName}</strong>.
           </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={loadScore}
+          disabled={loading}
+          className="text-xs h-8 gap-1.5"
+        >
+          <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+          Re-Analyze
+        </Button>
       </div>
+
+      {descNotice && (
+        <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-xs text-blue-700 dark:text-blue-300 flex items-center justify-between animate-fade-in">
+          <span>{descNotice}</span>
+          <button onClick={() => setDescNotice(null)} className="opacity-70 hover:opacity-100 font-bold ml-2">✕</button>
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center py-12">
           <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground opacity-60" />
-          <p className="text-xs text-muted-foreground mt-2">Analyzing profile optimization...</p>
+          <p className="text-xs text-muted-foreground mt-2">Analyzing 10 Google Business Profile fields...</p>
         </div>
       ) : (
         <>
@@ -127,13 +171,13 @@ export function ProfileScoreClient() {
               <ScoreGauge score={scoreTotal} max={100} size={180} />
               <div className="mt-4">
                 <p className="text-base font-bold">
-                  Overall Score: <span className={scoreColor}>{scoreTotal}/100</span>
+                  Profile Score: <span className={scoreColor}>{scoreTotal}/100</span>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {scoreTotal >= 80
-                    ? "Well optimized profile — High local visibility"
+                    ? "Well optimized profile — Maximum Local Pack visibility"
                     : scoreTotal >= 60
-                    ? "Good foundation — Key growth opportunities detected"
+                    ? "Good foundation — Key local rankings fields can be improved"
                     : "Action required to improve Google Search ranking"}
                 </p>
               </div>
@@ -149,8 +193,8 @@ export function ProfileScoreClient() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-foreground/90 leading-relaxed font-normal bg-card p-4 rounded-xl border border-border">
-                  {data.businessName}&apos;s Google Business Profile score is currently at{" "}
-                  <strong>{scoreTotal}/100</strong>. Google algorithms rank verified local businesses higher
+                  {data.businessName}&apos;s profile optimization score is currently{" "}
+                  <strong>{scoreTotal}/100</strong>. Google maps algorithms rank businesses higher
                   when profiles maintain 100% complete business details, prompt review response rates, high-resolution photos,
                   and frequent Google updates.
                 </p>
@@ -162,19 +206,19 @@ export function ProfileScoreClient() {
                       Status
                     </p>
                     <p className="text-emerald-950 dark:text-emerald-100">
-                      Google OAuth synchronization active for {data.businessName}.
+                      Audit completed across 10 real Google Business Profile ranking signals.
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/20 text-xs">
                     <p className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5 mb-1">
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                      Optimization Action
+                      Checklist Items
                     </p>
                     <p className="text-amber-950 dark:text-amber-100">
-                      {data.recommendations.length > 0
-                        ? `${data.recommendations.length} action items detected to boost local ranking.`
-                        : "Profile is performing optimally on Google."}
+                      {data.checklist.filter((i) => !i.isComplete).length > 0
+                        ? `${data.checklist.filter((i) => !i.isComplete).length} items require attention to reach 100/100.`
+                        : "All 10 profile ranking signals are fully optimized!"}
                     </p>
                   </div>
                 </div>
@@ -182,52 +226,101 @@ export function ProfileScoreClient() {
             </Card>
           </div>
 
-          {/* Score Breakdown Bars */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Category Breakdown</CardTitle>
+          {/* 10-Item Fix Checklist */}
+          <Card className="border-border">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  10-Point Google Business Profile Fix Checklist
+                </CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Real Google ranking criteria scored out of 10 points each.
+                </p>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-muted border border-border">
+                {data.checklist.filter((c) => c.isComplete).length} / {data.checklist.length || 10} Complete
+              </span>
             </CardHeader>
-            <CardContent className="space-y-5">
-              {Object.entries(data.breakdown).map(([key, { score: s, max }]) => {
-                const pct = Math.round((s / max) * 100);
-                const bgColor = getScoreBgColor(s, max);
-                const textColor = getScoreColor(s, max);
-
-                return (
-                  <div key={key} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {categoryIcons[key]}
-                        <span className="text-sm font-medium text-foreground">
-                          {categoryLabels[key] || key}
-                        </span>
+            <CardContent>
+              <div className="space-y-2.5">
+                {data.checklist.map((item) => (
+                  <div
+                    key={item.key}
+                    className={cn(
+                      "p-3.5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors",
+                      item.isComplete
+                        ? "border-emerald-500/20 bg-emerald-500/5"
+                        : "border-border bg-card hover:bg-muted/30"
+                    )}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5",
+                          item.isComplete
+                            ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                            : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                        )}
+                      >
+                        {item.isComplete ? <Check className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className={cn("text-sm font-bold", textColor)}>
-                          {s} / {max}
-                        </span>
-                        <span className="text-xs text-muted-foreground">({pct}%)</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-bold text-foreground">{item.label}</p>
+                          <span
+                            className={cn(
+                              "text-[10px] font-semibold px-2 py-0.2 rounded-full border",
+                              item.score >= 10
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                                : item.score > 0
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
+                                : "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30"
+                            )}
+                          >
+                            {item.score}/{item.maxScore} pts
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{item.value}</p>
                       </div>
                     </div>
-                    <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className={cn("h-full rounded-full transition-all duration-700", bgColor)}
-                        style={{ width: `${pct}%` }}
-                      />
+
+                    <div className="shrink-0 self-end sm:self-auto flex items-center gap-2">
+                      {item.aiFixable ? (
+                        <Button
+                          size="sm"
+                          onClick={handleAIFixDescription}
+                          disabled={isFixingDesc}
+                          className="text-xs h-7 px-3 gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
+                        >
+                          <Sparkles className={`h-3 w-3 ${isFixingDesc ? "animate-spin" : ""}`} />
+                          {isFixingDesc ? "Fixing with Gemini..." : item.fixLabel}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant={item.isComplete ? "ghost" : "outline"}
+                          onClick={() => router.push(item.fixHref)}
+                          className="text-xs h-7 px-3 gap-1"
+                        >
+                          <span>{item.fixLabel}</span>
+                          <ArrowRight className="h-3 w-3 ml-0.5" />
+                        </Button>
+                      )}
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </CardContent>
           </Card>
 
-          {/* Improve Score Action Center */}
+          {/* Action Center Recommendations */}
           {data.recommendations.length > 0 && (
             <Card className="border-border">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  Recommended Optimization Actions
+                  Recommended High-Impact Actions
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -266,7 +359,13 @@ export function ProfileScoreClient() {
                             ? "bg-red-600 hover:bg-red-700"
                             : "bg-amber-600 hover:bg-amber-700"
                         )}
-                        onClick={() => router.push(rec.actionHref)}
+                        onClick={() => {
+                          if (rec.actionHref === "#ai-fix-description") {
+                            handleAIFixDescription();
+                          } else {
+                            router.push(rec.actionHref);
+                          }
+                        }}
                       >
                         {rec.actionLabel}
                       </Button>

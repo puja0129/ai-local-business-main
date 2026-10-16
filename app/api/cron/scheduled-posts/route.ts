@@ -1,0 +1,116 @@
+import { NextRequest, NextResponse } from "next/server";
+import { verifyCronOrSession } from "@/lib/cron-auth";
+import { prisma } from "@/lib/prisma";
+import { getStoredBusiness, getValidAccessToken } from "@/lib/business-store";
+import { createLocalPost, sanitizeId } from "@/lib/google-business";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  return handleScheduledPostsCron(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handleScheduledPostsCron(request);
+}
+
+async function handleScheduledPostsCron(request: NextRequest) {
+  try {
+    const authCheck = await verifyCronOrSession(request);
+    if (!authCheck.authorized) {
+      return NextResponse.json({ error: authCheck.reason }, { status: 401 });
+    }
+
+    const now = new Date();
+
+    // Find all posts ready to be published
+    const scheduledPosts = await prisma.post.findMany({
+      where: {
+        status: "scheduled",
+        scheduledFor: { lte: now },
+      },
+      include: { business: true },
+    });
+
+    const publishedResults = [];
+
+    for (const post of scheduledPosts) {
+      let publishedOnGbp = false;
+      let gbpPostId: string | null = null;
+      let errorMessage: string | null = null;
+
+      const business = post.business;
+      if (business?.googleAccountId && business?.googleLocationId) {
+        try {
+          const token = await getValidAccessToken(business.email || "");
+          if (token) {
+            const accountId = sanitizeId(business.googleAccountId, "accounts");
+            const locationId = sanitizeId(business.googleLocationId, "locations");
+
+            const gbpRes = await createLocalPost(token, accountId, locationId, {
+              summary: post.summary,
+              topicType: (post.topicType as any) || "STANDARD",
+              callToAction: post.actionUrl
+                ? {
+                    actionType: (post.actionType as any) || "LEARN_MORE",
+                    url: post.actionUrl,
+                  }
+                : undefined,
+              media: post.mediaUrl
+                ? [{ mediaFormat: "PHOTO", sourceUrl: post.mediaUrl }]
+                : undefined,
+            });
+
+            publishedOnGbp = true;
+            gbpPostId = (gbpRes as any)?.name || null;
+          }
+        } catch (err: any) {
+          console.warn("[Scheduled Posts Cron] GBP publish note:", err?.message);
+          errorMessage = err?.message;
+        }
+      }
+
+      const updated = await prisma.post.update({
+        where: { id: post.id },
+        data: {
+          status: "published",
+          publishedAt: now,
+          googlePostId: gbpPostId,
+          errorMessage,
+        },
+      });
+
+      publishedResults.push({
+        id: updated.id,
+        summary: updated.summary.slice(0, 50),
+        publishedOnGbp,
+      });
+
+      // Log in ActivityLog
+      await prisma.activityLog.create({
+        data: {
+          businessId: post.businessId,
+          action: "scheduled_post",
+          entityType: "post",
+          entityId: post.id,
+          details: {
+            publishedOnGbp,
+            googlePostId: gbpPostId,
+            summary: post.summary.slice(0, 80),
+          },
+          status: "success",
+        },
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      publishedCount: publishedResults.length,
+      posts: publishedResults,
+      timestamp: now.toISOString(),
+    });
+  } catch (err: any) {
+    console.error("[Scheduled Posts Cron Error]:", err);
+    return NextResponse.json({ error: err?.message }, { status: 500 });
+  }
+}
