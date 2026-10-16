@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const business = getStoredBusiness(session?.user?.email || undefined);
-    const stats = await getAutomationStats(business.id);
+    const stats = await getAutomationStats(business?.id || "default");
     return NextResponse.json({ success: true, stats });
   } catch (error) {
     console.error("[api/automations/stats] Error:", error);

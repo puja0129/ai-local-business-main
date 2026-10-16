@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const business = getStoredBusiness(session?.user?.email || undefined);
-    const approvals = await getPendingApprovals(business.id);
+    const approvals = await getPendingApprovals(business?.id || "default");
     return NextResponse.json({ success: true, approvals });
   } catch (error) {
     console.error("[api/automations/approvals] Error:", error);

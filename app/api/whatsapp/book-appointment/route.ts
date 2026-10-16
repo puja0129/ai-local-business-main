@@ -8,6 +8,7 @@ import { sendWhatsAppTemplateMessage, sendWhatsAppTextMessage } from "@/lib/what
 import { buildBookingConfirmationTemplate } from "@/lib/whatsapp/templates";
 import { recordAuditLog } from "@/lib/services/audit-service";
 import { getStoredBusiness } from "@/lib/business-store";
+import { auth } from "@/lib/auth";
 import type { WhatsAppAppointment } from "@/types";
 
 export async function POST(request: NextRequest) {
@@ -22,17 +23,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const business = getStoredBusiness();
+    const session = await auth();
+    const business = getStoredBusiness(session?.user?.email || undefined);
     const phone = customerPhone.trim();
 
     // Build confirmation template payload
     const templateData = {
       customerName,
-      businessName: business.name || "Our Business",
+      businessName: business?.name || "Our Business",
       service,
       date,
       time,
-      location: business.location || "",
+      location: business?.location || "",
     };
 
     const templatePayload = buildBookingConfirmationTemplate(templateData);
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest) {
     };
 
     await recordAuditLog(
-      business.id,
+      business?.id || "local",
       "booking_created",
       "booking",
       appointment.id,

@@ -1,0 +1,171 @@
+{
+  "name": "GBP Scheduled Performance Synchronization",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Daily Midnight Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_BASE_URL || 'http://localhost:3000' }}/api/n8n/webhooks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-auth-token",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "get_token"
+            },
+            {
+              "name": "userEmail",
+              "value": "={{ $env.DEFAULT_SYNC_USER }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Get Auth Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [500, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://businessprofileperformance.googleapis.com/v1/locations/{{ $json.locationId }}:fetchMultiDailyMetricsTimeSeries",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "dailyMetrics",
+              "value": "={{ [\"BUSINESS_IMPRESSIONS_DESKTOP_MAPS\", \"BUSINESS_IMPRESSIONS_DESKTOP_SEARCH\", \"BUSINESS_IMPRESSIONS_MOBILE_MAPS\", \"BUSINESS_IMPRESSIONS_MOBILE_SEARCH\", \"CALL_CLICKS\", \"WEBSITE_CLICKS\", \"BUSINESS_DIRECTION_REQUESTS\"] }}"
+            },
+            {
+              "name": "dailyRange",
+              "value": "={{ { \"startDate\": { \"year\": $today.minus({ days: 30 }).year, \"month\": $today.minus({ days: 30 }).month, \"day\": $today.minus({ days: 30 }).day }, \"endDate\": { \"year\": $today.year, \"month\": $today.month, \"day\": $today.day } } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "GBP Performance API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [780, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_BASE_URL || 'http://localhost:3000' }}/api/n8n/webhooks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-auth-token",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "save_performance"
+            },
+            {
+              "name": "locationId",
+              "value": "={{ $node['Get Auth Context'].json.locationId }}"
+            },
+            {
+              "name": "metrics",
+              "value": "={{ $json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Save Time-Series to DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1060, 360]
+    }
+  ],
+  "connections": {
+    "Daily Midnight Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Auth Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Auth Context": {
+      "main": [
+        [
+          {
+            "node": "GBP Performance API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GBP Performance API": {
+      "main": [
+        [
+          {
+            "node": "Save Time-Series to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

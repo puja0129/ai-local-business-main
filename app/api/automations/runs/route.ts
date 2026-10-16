@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const automationId = searchParams.get("automationId") ?? undefined;
 
-    const runs = await getAutomationRuns(business.id, automationId);
+    const runs = await getAutomationRuns(business?.id || "default", automationId);
 
     return NextResponse.json({ success: true, runs });
   } catch (error) {

@@ -1,43 +1,59 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { isGBPConfigured } from "@/lib/google-business";
-import { getStoredReviews, getStoredBusiness, syncWithGBP } from "@/lib/business-store";
+import {
+  getStoredReviews,
+  getStoredBusiness,
+  getStoreForUser,
+  syncWithGBP,
+  getValidAccessToken,
+} from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
     const session = await auth();
-    const userEmail = session?.user?.email || undefined;
-    const userName = session?.user?.name || undefined;
-    const accessToken = (session as any)?.accessToken;
+    const sessionEmail = session?.user?.email || undefined;
+    const sessionName = session?.user?.name || undefined;
+    const sessionToken = (session as any)?.accessToken;
+
+    const userStore = getStoreForUser(sessionEmail, sessionName);
+    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+    const effectiveName = sessionName || userStore.userName || undefined;
+
+    const validToken = effectiveEmail
+      ? await getValidAccessToken(effectiveEmail, sessionToken)
+      : sessionToken;
 
     const { searchParams } = new URL(request.url);
     const forceSync = searchParams.get("sync") === "true";
 
-    if (forceSync && accessToken && isGBPConfigured()) {
+    if (forceSync && validToken && isGBPConfigured() && effectiveEmail) {
       try {
-        await syncWithGBP(accessToken, userEmail, userName);
+        await syncWithGBP(validToken, effectiveEmail, effectiveName);
       } catch (e) {
         console.warn("[API Reviews] On-demand sync warning:", e);
       }
     }
 
-    const business = getStoredBusiness(userEmail);
-    const storedReviews = getStoredReviews(userEmail);
+    const business = getStoredBusiness(effectiveEmail);
+    const storedReviews = getStoredReviews(effectiveEmail);
 
     return NextResponse.json({
       reviews: storedReviews,
       count: storedReviews.length,
       isReal: true,
-      businessId: business.id,
-      businessName: business.name,
-      rating: business.rating,
+      businessId: business?.id || null,
+      businessName: business?.name || null,
+      rating: business?.rating || 0,
     });
   } catch (error: any) {
     console.error("[API Reviews] Error:", error);
     const session = await auth().catch(() => null);
-    const storedReviews = getStoredReviews(session?.user?.email || undefined);
+    const userStore = getStoreForUser(session?.user?.email || undefined);
+    const effectiveEmail = session?.user?.email || userStore.userEmail || undefined;
+    const storedReviews = getStoredReviews(effectiveEmail);
     return NextResponse.json({
       reviews: storedReviews,
       count: storedReviews.length,

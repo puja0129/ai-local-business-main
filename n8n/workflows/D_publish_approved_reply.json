@@ -1,0 +1,129 @@
+{
+  "name": "Publish Approved Review Reply to GBP",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "publish-approved-reply",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook (Approval Confirmed)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 360]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://mybusiness.googleapis.com/v4/{{ $json.locationName }}/reviews/{{ $json.googleReviewId }}/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "comment",
+              "value": "={{ $json.replyText }}"
+            }
+          ]
+        },
+        "options": {
+          "retryOnFail": true,
+          "maxTries": 3,
+          "waitBetweenTries": 2000
+        }
+      },
+      "id": "2",
+      "name": "Google Review Reply API (PUT)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [520, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_BASE_URL || 'http://localhost:3000' }}/api/n8n/webhooks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-auth-token",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            },
+            {
+              "name": "x-idempotency-key",
+              "value": "=reply-pub-{{ $('Webhook (Approval Confirmed)').json.reviewId }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "confirm_reply_published"
+            },
+            {
+              "name": "reviewId",
+              "value": "={{ $('Webhook (Approval Confirmed)').json.reviewId }}"
+            },
+            {
+              "name": "replyText",
+              "value": "={{ $('Webhook (Approval Confirmed)').json.replyText }}"
+            },
+            {
+              "name": "gbpResponse",
+              "value": "={{ $json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "Confirm Status in DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [800, 360]
+    }
+  ],
+  "connections": {
+    "Webhook (Approval Confirmed)": {
+      "main": [
+        [
+          {
+            "node": "Google Review Reply API (PUT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Review Reply API (PUT)": {
+      "main": [
+        [
+          {
+            "node": "Confirm Status in DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

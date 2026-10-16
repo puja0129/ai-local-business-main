@@ -17,12 +17,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const business = getStoredBusiness(session?.user?.email || undefined);
-    const automations = await getAutomations(business.id);
+    const bizId = business?.id || "default";
+    const automations = await getAutomations(bizId);
 
     return NextResponse.json({
       success: true,
       automations,
-      businessName: business.name,
+      businessName: business?.name || "Google Business Profile",
       isDemo: !session?.accessToken,
     });
   } catch (error) {
@@ -38,6 +39,12 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     const business = getStoredBusiness(session?.user?.email || undefined);
+    if (!business) {
+      return NextResponse.json(
+        { error: "No active business profile found." },
+        { status: 404 }
+      );
+    }
     const body = await request.json();
     const { name, description, triggerType, conditions, actions, status = "active" } = body;
 

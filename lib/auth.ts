@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { saveUserCredentials, getUserCredentials, syncWithGBP } from "./business-store";
 
 const googleClientId =
   process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "";
@@ -28,11 +29,23 @@ async function refreshGoogleAccessToken(token: any) {
       return token;
     }
 
+    const newExpiresAt = Math.floor(Date.now() / 1000) + (refreshedTokens.expires_in || 3600);
+    const newRefreshToken = refreshedTokens.refresh_token ?? token.refreshToken;
+
+    // Persist encrypted token update to backend store
+    if (token.email) {
+      saveUserCredentials(token.email, {
+        accessToken: refreshedTokens.access_token,
+        refreshToken: newRefreshToken,
+        expiresAt: newExpiresAt,
+      });
+    }
+
     return {
       ...token,
       accessToken: refreshedTokens.access_token,
-      expiresAt: Math.floor(Date.now() / 1000) + (refreshedTokens.expires_in || 3600),
-      refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
+      expiresAt: newExpiresAt,
+      refreshToken: newRefreshToken,
     };
   } catch (error) {
     console.warn("[Auth] Token refresh error:", error);
@@ -49,17 +62,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       authorization: {
         params: {
           access_type: "offline",
-          prompt: "consent",
+          prompt: "consent select_account",
           scope:
             process.env.GOOGLE_OAUTH_SCOPES ||
-            (process.env.GOOGLE_REQUEST_GBP_SCOPE === "true"
-              ? [
-                  "openid",
-                  "email",
-                  "profile",
-                  "https://www.googleapis.com/auth/business.manage",
-                ].join(" ")
-              : ["openid", "email", "profile"].join(" ")),
+            "openid email profile https://www.googleapis.com/auth/business.manage",
         },
       },
     }),
@@ -70,7 +76,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const email = (credentials?.email as string)?.trim() || "user@business.com";
+        const email = (credentials?.email as string)?.trim();
+        if (!email) return null;
         const name = email.split("@")[0].replace(/[._-]/g, " ");
 
         return {
@@ -86,11 +93,40 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   session: { strategy: "jwt" },
   callbacks: {
     async jwt({ token, account, user }) {
+      const email = (user?.email || token.email) as string | undefined;
+
       if (account) {
         token.accessToken = account.access_token;
-        token.refreshToken = account.refresh_token;
         token.expiresAt = account.expires_at;
+
+        if (account.refresh_token) {
+          token.refreshToken = account.refresh_token;
+        } else if (email) {
+          // If Google didn't return a refresh_token on re-auth, restore from secure store
+          const existing = getUserCredentials(email);
+          if (existing?.refreshToken) {
+            token.refreshToken = existing.refreshToken;
+          }
+        }
+
+        // Save encrypted credentials to secure backend storage and trigger discovery
+        if (email && account.access_token) {
+          saveUserCredentials(email, {
+            accessToken: account.access_token,
+            refreshToken: token.refreshToken as string | undefined,
+            expiresAt: account.expires_at,
+            scope: account.scope,
+          });
+
+          // Proactively discover accounts and locations on login
+          syncWithGBP(account.access_token, email, (user?.name || token.name) as string | undefined).catch(
+            (err) => {
+              console.warn("[Auth] Proactive GBP discovery on login notice:", err?.message || err);
+            }
+          );
+        }
       }
+
       if (user) {
         token.user = user;
         token.name = user.name;
@@ -112,8 +148,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken as string | undefined;
-      (session as any).refreshToken = token.refreshToken as string | undefined;
       (session as any).expiresAt = token.expiresAt as number | undefined;
+
+      // Security requirement: NEVER expose refreshToken to frontend session object!
       if (session.user) {
         if (token.sub) session.user.id = token.sub;
         if (token.name) session.user.name = token.name as string;

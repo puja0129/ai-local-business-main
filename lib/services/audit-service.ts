@@ -18,7 +18,13 @@ export type AuditAction =
   | "booking_created"
   | "booking_confirmed"
   | "catalog_synced"
-  | "automation_run";
+  | "automation_run"
+  | "n8n_reviews_ingested"
+  | "n8n_reply_queued"
+  | "n8n_reply_published"
+  | "n8n_performance_synced"
+  | "n8n_workflow_failed"
+  | (string & {});
 
 export async function recordAuditLog(
   businessId: string,

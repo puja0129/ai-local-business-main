@@ -29,7 +29,7 @@ export async function POST(
       runType: "manual",
       customReviewId,
       accessToken,
-      businessId: business.id,
+      businessId: business?.id || "local",
     });
 
     return NextResponse.json({

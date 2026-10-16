@@ -106,7 +106,7 @@ export function getDemoWebsiteContent(input: WebsiteGenerationInput): WebsiteSec
   const isMarketing = (input.category || "").toLowerCase().includes("market") || (input.category || "").toLowerCase().includes("agency");
   const isHealthcare = (input.category || "").toLowerCase().includes("health") || (input.category || "").toLowerCase().includes("physio") || (input.category || "").toLowerCase().includes("clinic");
   const loc = input.location || "Rajkot, Gujarat";
-  const name = input.businessName || "Radha Krishna Marketing LTD";
+  const name = input.businessName || "Local Business";
   const cat = input.category || "Marketing Agency";
 
   const defaultServices = isMarketing
@@ -239,9 +239,9 @@ export function getDemoWebsiteContent(input: WebsiteGenerationInput): WebsiteSec
     gallery,
     faq,
     contact: {
-      address: input.location || "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
-      phone: input.phone || "+91 98250 12345",
-      email: input.email || "darshikpatel10@gmail.com",
+      address: input.location || "Business Address",
+      phone: input.phone || "Phone Number",
+      email: input.email || "contact@business.com",
       hours: "Mon - Sat: 9:00 AM - 8:00 PM | Sun: By Appointment",
     },
     seo: {

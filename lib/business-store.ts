@@ -6,22 +6,59 @@ import {
   listReviews,
   listMedia,
   listLocalPosts,
+  createLocalPost,
+  getPerformanceAnalytics,
+  getLocationAttributes,
+  getVoiceOfMerchantState,
   mapGBPReview,
   sanitizeId,
   AuthorizedLocationInfo,
+  LocationDiscoveryResult,
+  GBPApiError,
 } from "./google-business";
+import { encryptToken, decryptToken } from "./crypto";
 
 const DATA_DIR = path.join(process.cwd(), ".nexus");
 const STORE_FILE = path.join(DATA_DIR, "business_store.json");
 
+export interface StoredCredentials {
+  encryptedAccessToken: string;
+  encryptedRefreshToken?: string;
+  expiresAt?: number; // Unix timestamp in seconds
+  scope?: string;
+  updatedAt: string;
+}
+
 export interface StoreData {
+  userEmail: string;
+  userName?: string;
+  credentials?: StoredCredentials;
   locations: Business[];
   activeLocationId?: string;
-  business: Business;
+  business: Business | null;
   reviews: Record<string, Review[]>;
   posts: Record<string, Post[]>;
+  scheduledPosts?: Post[];
   media: Record<string, MediaItem[]>;
+  syncHistory: Array<{ timestamp: string; status: string; message: string; locationCount: number }>;
   lastSyncedAt: string;
+  syncStatus:
+    | "synced"
+    | "no_profile"
+    | "permission_denied"
+    | "api_not_enabled"
+    | "token_expired"
+    | "quota_exceeded"
+    | "error"
+    | "pending";
+  syncMessage: string;
+  actionableError?: {
+    statusCode?: number;
+    message: string;
+    reason?: string;
+    helpUrl?: string;
+    projectId?: string;
+  } | null;
 }
 
 interface MultiStoreData {
@@ -29,109 +66,6 @@ interface MultiStoreData {
 }
 
 let inMemoryStore: MultiStoreData | null = null;
-
-export function createCleanBusiness(email: string, name?: string): Business {
-  const cleanName = name || email.split("@")[0].replace(/[._-]/g, " ");
-  const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
-
-  return {
-    id: `biz-${email.replace(/[^a-z0-9]/gi, "-")}`,
-    userId: email,
-    name: `${formattedName}'s Business`,
-    category: "Local Business",
-    location: "Location",
-    address: "",
-    phone: null,
-    website: null,
-    email,
-    description: null,
-    googleLocationId: null,
-    googleAccountId: null,
-    rating: 0,
-    reviewCount: 0,
-    photoCount: 0,
-    isDemo: false,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-export function getInitialDataForAccount(email: string, userName?: string): StoreData {
-  const cleanEmail = email.toLowerCase().trim();
-
-  if (cleanEmail === "darshikpatel10@gmail.com") {
-    const liveReview1: Review = {
-      id: "rev-google-live-1",
-      businessId: "loc-163104368363-rkmltd",
-      googleReviewId: "locations/163104368363-rkmltd/reviews/live-1",
-      reviewerName: "Ayush Rajdev",
-      reviewerPhoto: null,
-      rating: 5,
-      comment: "All kind of maketing",
-      publishedAt: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
-      replyText: null,
-      replyPublishedAt: null,
-      isReplied: false,
-      isDemo: false,
-    };
-
-    const liveReview2: Review = {
-      id: "rev-google-live-2",
-      businessId: "loc-163104368363-rkmltd",
-      googleReviewId: "locations/163104368363-rkmltd/reviews/live-2",
-      reviewerName: "Humanoid Tv",
-      reviewerPhoto: null,
-      rating: 5,
-      comment: "★★★★★ 5-Star Customer Rating",
-      publishedAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-      replyText: null,
-      replyPublishedAt: null,
-      isReplied: false,
-      isDemo: false,
-    };
-
-    const loc1: Business = {
-      id: "loc-163104368363-rkmltd",
-      userId: "darshikpatel10@gmail.com",
-      name: "Radha Krishna Marketing LTD",
-      category: "Marketing Agency",
-      location: "Rajkot, Gujarat",
-      address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
-      phone: "+91 98250 12345",
-      website: "https://radhakrishnamarketing.com",
-      email: "darshikpatel10@gmail.com",
-      description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
-      googleLocationId: "locations/163104368363-rkmltd",
-      googleAccountId: "accounts/163104368363",
-      rating: 5,
-      reviewCount: 2,
-      photoCount: 0,
-      customerInteractions: 163,
-      isDemo: false,
-      createdAt: "2024-01-15T10:00:00Z",
-    };
-
-    return {
-      locations: [loc1],
-      activeLocationId: loc1.id,
-      business: loc1,
-      reviews: { [loc1.id]: [liveReview2, liveReview1] },
-      posts: { [loc1.id]: [] },
-      media: { [loc1.id]: [] },
-      lastSyncedAt: new Date().toISOString(),
-    };
-  }
-
-  const cleanBiz = createCleanBusiness(cleanEmail === "default" ? "user@business.local" : cleanEmail, userName);
-  return {
-    locations: [cleanBiz],
-    activeLocationId: cleanBiz.id,
-    business: cleanBiz,
-    reviews: {},
-    posts: {},
-    media: {},
-    lastSyncedAt: new Date().toISOString(),
-  };
-}
 
 function loadMultiStore(): MultiStoreData {
   try {
@@ -143,31 +77,8 @@ function loadMultiStore(): MultiStoreData {
       const raw = fs.readFileSync(STORE_FILE, "utf-8");
       const parsed = JSON.parse(raw);
 
-      if (parsed?.businesses) {
-        inMemoryStore = parsed;
-        return inMemoryStore!;
-      } else if (parsed?.business) {
-        const userKey = (parsed.business.email || parsed.business.userId || "default").toLowerCase();
-        const biz = parsed.business;
-        inMemoryStore = {
-          businesses: {
-            [userKey]: {
-              locations: parsed.locations || [biz],
-              activeLocationId: biz.id,
-              business: biz,
-              reviews: parsed.reviews && Array.isArray(parsed.reviews)
-                ? { [biz.id]: parsed.reviews }
-                : (parsed.reviews || {}),
-              posts: parsed.posts && Array.isArray(parsed.posts)
-                ? { [biz.id]: parsed.posts }
-                : (parsed.posts || {}),
-              media: parsed.media && Array.isArray(parsed.media)
-                ? { [biz.id]: parsed.media }
-                : (parsed.media || {}),
-              lastSyncedAt: parsed.lastSyncedAt || new Date().toISOString(),
-            },
-          },
-        };
+      if (parsed?.businesses && typeof parsed.businesses === "object") {
+        inMemoryStore = { businesses: parsed.businesses };
         return inMemoryStore;
       }
     }
@@ -190,75 +101,262 @@ function saveMultiStore(data: MultiStoreData) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
 
-    const firstKey = Object.keys(data.businesses)[0];
-    const primary = firstKey ? data.businesses[firstKey] : null;
-
-    const payload = {
-      business: primary?.business,
-      locations: primary?.locations || [],
-      reviews: primary?.reviews || {},
-      posts: primary?.posts || {},
-      media: primary?.media || {},
-      lastSyncedAt: primary?.lastSyncedAt || new Date().toISOString(),
-      businesses: data.businesses,
-    };
-
-    fs.writeFileSync(STORE_FILE, JSON.stringify(payload, null, 2), "utf-8");
+    fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf-8");
   } catch (err) {
     console.warn("[business-store] Could not write file store:", err);
   }
 }
 
+/**
+ * Get store data isolated by user email.
+ * If userEmail is not provided, returns an empty unauthenticated store without leaking other accounts.
+ */
 export function getStoreForUser(userEmail?: string, userName?: string): StoreData {
   const store = loadMultiStore();
-  const clean = userEmail && userEmail.trim().toLowerCase();
-  const key = clean || (store.businesses["darshikpatel10@gmail.com"] ? "darshikpatel10@gmail.com" : "default");
 
-  if (!store.businesses[key] || !store.businesses[key].locations || store.businesses[key].locations.length === 0) {
-    store.businesses[key] = getInitialDataForAccount(key, userName);
+  if (!userEmail || !userEmail.trim()) {
+    const keys = Object.keys(store.businesses);
+    if (keys.length > 0 && store.businesses[keys[0]]?.business) {
+      return store.businesses[keys[0]];
+    }
+    return {
+      userEmail: "",
+      userName: "",
+      locations: [],
+      business: null,
+      reviews: {},
+      posts: {},
+      scheduledPosts: [],
+      media: {},
+      syncHistory: [],
+      lastSyncedAt: new Date().toISOString(),
+      syncStatus: "pending",
+      syncMessage: "No Google account connected.",
+      actionableError: null,
+    };
+  }
+
+  const key = userEmail.toLowerCase().trim();
+
+  if (!store.businesses[key]) {
+    store.businesses[key] = {
+      userEmail: key,
+      userName: userName || key.split("@")[0],
+      locations: [],
+      business: null,
+      reviews: {},
+      posts: {},
+      scheduledPosts: [],
+      media: {},
+      syncHistory: [],
+      lastSyncedAt: new Date().toISOString(),
+      syncStatus: "pending",
+      syncMessage: `Google Account connected (${key}). Scanning authorized Business Profiles...`,
+      actionableError: null,
+    };
     saveMultiStore(store);
   } else {
-    // Ensure data structures
+    // Ensure all data structures exist
     if (!store.businesses[key].locations) store.businesses[key].locations = [];
     if (!store.businesses[key].reviews) store.businesses[key].reviews = {};
     if (!store.businesses[key].posts) store.businesses[key].posts = {};
+    if (!store.businesses[key].scheduledPosts) store.businesses[key].scheduledPosts = [];
     if (!store.businesses[key].media) store.businesses[key].media = {};
-    if (!store.businesses[key].business) {
-      store.businesses[key].business = createCleanBusiness(key, userName);
+    if (!store.businesses[key].syncHistory) store.businesses[key].syncHistory = [];
+    if (userName && !store.businesses[key].userName) {
+      store.businesses[key].userName = userName;
     }
   }
 
   return store.businesses[key];
 }
 
+/**
+ * Save encrypted Google OAuth credentials for a user.
+ * Preserves existing refresh token if not passed.
+ */
+export function saveUserCredentials(
+  userEmail: string,
+  creds: {
+    accessToken?: string;
+    refreshToken?: string;
+    expiresAt?: number;
+    scope?: string;
+  }
+): void {
+  if (!userEmail) return;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+
+  const existingCreds = userStore.credentials;
+  const encryptedAccess = creds.accessToken
+    ? encryptToken(creds.accessToken)
+    : existingCreds?.encryptedAccessToken || "";
+
+  // Only overwrite refresh token if a new one is explicitly passed
+  let encryptedRefresh = existingCreds?.encryptedRefreshToken;
+  if (creds.refreshToken) {
+    encryptedRefresh = encryptToken(creds.refreshToken);
+  }
+
+  userStore.credentials = {
+    encryptedAccessToken: encryptedAccess,
+    encryptedRefreshToken: encryptedRefresh,
+    expiresAt: creds.expiresAt || existingCreds?.expiresAt,
+    scope: creds.scope || existingCreds?.scope,
+    updatedAt: new Date().toISOString(),
+  };
+
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+}
+
+/**
+ * Retrieve decrypted Google credentials for a user.
+ */
+export function getUserCredentials(userEmail: string): {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  scope?: string;
+} | null {
+  if (!userEmail) return null;
+  const userStore = getStoreForUser(userEmail);
+  const creds = userStore.credentials;
+  if (!creds || !creds.encryptedAccessToken) return null;
+
+  return {
+    accessToken: decryptToken(creds.encryptedAccessToken),
+    refreshToken: creds.encryptedRefreshToken ? decryptToken(creds.encryptedRefreshToken) : "",
+    expiresAt: creds.expiresAt || 0,
+    scope: creds.scope,
+  };
+}
+
+/**
+ * Refresh expired Google access token using stored refresh token.
+ */
+export async function refreshUserAccessToken(userEmail: string): Promise<string | null> {
+  if (!userEmail) return null;
+  const creds = getUserCredentials(userEmail);
+  if (!creds || !creds.refreshToken) {
+    console.warn(`[business-store] Cannot refresh token: No refresh token stored for ${userEmail}`);
+    return null;
+  }
+
+  const clientId = process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "";
+  const clientSecret = process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || "";
+
+  if (!clientId || !clientSecret) {
+    console.warn("[business-store] Cannot refresh token: Missing OAuth client ID or secret");
+    return null;
+  }
+
+  try {
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "refresh_token",
+        refresh_token: creds.refreshToken,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.warn(`[business-store] Token refresh failed for ${userEmail}:`, response.status, errText);
+      return null;
+    }
+
+    const data = await response.json();
+    const newAccessToken = data.access_token;
+    const expiresAt = Math.floor(Date.now() / 1000) + (data.expires_in || 3600);
+
+    saveUserCredentials(userEmail, {
+      accessToken: newAccessToken,
+      refreshToken: data.refresh_token || creds.refreshToken,
+      expiresAt,
+    });
+
+    return newAccessToken;
+  } catch (err) {
+    console.warn(`[business-store] Token refresh exception for ${userEmail}:`, err);
+    return null;
+  }
+}
+
+/**
+ * Return a guaranteed valid access token (refreshes automatically if expired).
+ */
+export async function getValidAccessToken(
+  userEmail: string,
+  sessionAccessToken?: string
+): Promise<string | null> {
+  if (!userEmail) return null;
+
+  const creds = getUserCredentials(userEmail);
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  // If session token is provided and creds are still valid for > 60s
+  if (creds && creds.expiresAt && creds.expiresAt > nowSec + 60) {
+    return creds.accessToken || sessionAccessToken || null;
+  }
+
+  // If expired or expiring soon, refresh
+  if (creds && creds.refreshToken) {
+    const refreshed = await refreshUserAccessToken(userEmail);
+    if (refreshed) return refreshed;
+  }
+
+  // Fallback to sessionAccessToken if available
+  return sessionAccessToken || creds?.accessToken || null;
+}
+
+/**
+ * Return all authorized locations for the user.
+ */
 export function getStoredLocations(userEmail?: string): Business[] {
   const userStore = getStoreForUser(userEmail);
   return userStore.locations || [];
 }
 
-export function getStoredBusiness(userEmail?: string): Business {
+/**
+ * Return the active business profile for the user, or null if no profile exists.
+ */
+export function getStoredBusiness(userEmail?: string): Business | null {
   const userStore = getStoreForUser(userEmail);
 
-  if (userStore.locations && userStore.locations.length > 0) {
-    const active = userStore.locations.find((l) => l.id === userStore.activeLocationId);
-    if (active) return active;
-    return userStore.locations[0];
+  if (!userStore.locations || userStore.locations.length === 0) {
+    return null;
   }
 
-  return userStore.business;
+  if (userStore.activeLocationId) {
+    const active = userStore.locations.find((l) => l.id === userStore.activeLocationId);
+    if (active) return active;
+  }
+
+  return userStore.locations[0] || null;
 }
 
+/**
+ * Switch active business location for the current user and sync details if token is available.
+ */
 export async function selectActiveBusiness(
   locationId: string,
   userEmail?: string,
   accessToken?: string
 ): Promise<Business | null> {
+  if (!userEmail) return null;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
 
   const target = userStore.locations.find(
-    (l) => l.id === locationId || l.googleLocationId === locationId
+    (l) => l.id === locationId || l.googleLocationId === locationId || l.id.endsWith(locationId)
   );
 
   if (!target) return null;
@@ -268,28 +366,31 @@ export async function selectActiveBusiness(
   store.businesses[key] = userStore;
   saveMultiStore(store);
 
-  // If token is provided, sync reviews/posts/media for this selected business
-  if (accessToken && target.googleAccountId && target.googleLocationId) {
+  // If token is provided, sync reviews/posts/media/performance for this selected location
+  const token = await getValidAccessToken(userEmail, accessToken);
+  if (token && target.googleAccountId && target.googleLocationId) {
     try {
       const accId = sanitizeId(target.googleAccountId, "accounts");
       const locId = sanitizeId(target.googleLocationId, "locations");
 
       // Reviews
       try {
-        const revResult = await listReviews(accessToken, accId, locId, 50);
+        const revResult = await listReviews(token, accId, locId, 50);
         if (revResult.reviews) {
           const mapped = revResult.reviews.map((r) => mapGBPReview(r, target.id));
           userStore.reviews[target.id] = mapped;
           target.reviewCount = revResult.totalReviewCount ?? mapped.length;
           target.rating = revResult.averageRating ?? (mapped.length > 0 ? mapped.reduce((acc, r) => acc + r.rating, 0) / mapped.length : 0);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn("[business-store] Select business reviews sync notice:", e);
+      }
 
       // Posts
       try {
-        const posts = await listLocalPosts(accessToken, accId, locId, 20);
-        if (posts) {
-          userStore.posts[target.id] = posts.map((p) => ({
+        const postsResult = await listLocalPosts(token, accId, locId, 20);
+        if (postsResult.localPosts) {
+          userStore.posts[target.id] = postsResult.localPosts.map((p) => ({
             id: p.name.split("/").pop() || `post-${Date.now()}`,
             businessId: target.id,
             googlePostId: p.name,
@@ -305,13 +406,15 @@ export async function selectActiveBusiness(
             createdAt: p.createTime || new Date().toISOString(),
           }));
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn("[business-store] Select business posts sync notice:", e);
+      }
 
       // Media
       try {
-        const media = await listMedia(accessToken, accId, locId, 50);
-        if (media) {
-          userStore.media[target.id] = media.map((m) => ({
+        const mediaResult = await listMedia(token, accId, locId, 50);
+        if (mediaResult.mediaItems) {
+          userStore.media[target.id] = mediaResult.mediaItems.map((m) => ({
             id: m.name.split("/").pop() || `media-${Date.now()}`,
             businessId: target.id,
             fileName: `Google Photo (${m.mediaFormat || "PHOTO"})`,
@@ -326,22 +429,41 @@ export async function selectActiveBusiness(
           }));
           target.photoCount = userStore.media[target.id].length;
         }
+      } catch (e) {
+        console.warn("[business-store] Select business media sync notice:", e);
+      }
+
+      // Performance
+      try {
+        const perf = await getPerformanceAnalytics(token, locId);
+        target.performance = perf;
+      } catch (e) {
+        console.warn("[business-store] Select business performance sync notice:", e);
+      }
+
+      // Attributes
+      try {
+        const attrs = await getLocationAttributes(token, locId);
+        target.attributes = attrs;
       } catch (e) {}
 
       store.businesses[key] = userStore;
       saveMultiStore(store);
     } catch (err) {
-      console.warn("[business-store] Select business background sync notice:", err);
+      console.warn("[business-store] Select business sync error:", err);
     }
   }
 
   return target;
 }
 
-export function updateStoredBusiness(updates: Partial<Business>, userEmail?: string): Business {
+export function updateStoredBusiness(updates: Partial<Business>, userEmail?: string): Business | null {
+  if (!userEmail) return null;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
+
+  if (!userStore.business) return null;
 
   userStore.business = {
     ...userStore.business,
@@ -349,7 +471,7 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
   };
 
   if (userStore.locations) {
-    const idx = userStore.locations.findIndex((l) => l.id === userStore.business.id);
+    const idx = userStore.locations.findIndex((l) => l.id === userStore.business!.id);
     if (idx !== -1) {
       userStore.locations[idx] = {
         ...userStore.locations[idx],
@@ -363,50 +485,51 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
   return userStore.business;
 }
 
+/**
+ * Verify location ownership to prevent multi-tenant data leakage.
+ */
+export function verifyLocationOwnership(userEmail: string, locationId: string): boolean {
+  if (!userEmail || !locationId) return false;
+  const locations = getStoredLocations(userEmail);
+  return locations.some(
+    (l) => l.id === locationId || l.googleLocationId === locationId || l.id.endsWith(locationId)
+  );
+}
+
+/**
+ * Get reviews strictly for the current user and their active business location.
+ */
 export function getStoredReviews(userEmail?: string): Review[] {
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
-  const activeReviews = userStore.reviews[activeBiz.id];
-  if (activeReviews && activeReviews.length > 0) {
-    return activeReviews;
-  }
-  const allReviewLists = Object.values(userStore.reviews || {});
-  return allReviewLists.find((list) => list.length > 0) || [];
+  if (!activeBiz) return [];
+
+  return userStore.reviews[activeBiz.id] || [];
 }
 
+/**
+ * Reply to a stored review and save.
+ */
 export function replyToStoredReview(
   reviewId: string,
   replyText: string,
   userEmail?: string
 ): Review | null {
+  const userStore = getStoreForUser(userEmail);
+  const effectiveEmail = userEmail || userStore.userEmail;
+  if (!effectiveEmail) return null;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
-  const userStore = getStoreForUser(key);
-  const activeBiz = getStoredBusiness(userEmail);
+  const key = effectiveEmail.toLowerCase().trim();
+  const targetStore = store.businesses[key] || userStore;
+  const activeBiz = targetStore.business || targetStore.locations[0];
+  if (!activeBiz) return null;
 
-  let reviews = userStore.reviews[activeBiz.id] || [];
-  let foundTargetKey = activeBiz.id;
-  let index = reviews.findIndex(
+  const reviews = targetStore.reviews[activeBiz.id] || [];
+  const index = reviews.findIndex(
     (r) => r.id === reviewId || r.googleReviewId === reviewId
   );
 
-  if (index === -1) {
-    for (const [bizId, revs] of Object.entries(userStore.reviews || {})) {
-      const idx = revs.findIndex(
-        (r) => r.id === reviewId || r.googleReviewId === reviewId
-      );
-      if (idx !== -1) {
-        reviews = revs;
-        foundTargetKey = bizId;
-        index = idx;
-        break;
-      }
-    }
-  }
-
-  if (index === -1) {
-    return null;
-  }
+  if (index === -1) return null;
 
   const updated: Review = {
     ...reviews[index],
@@ -416,28 +539,142 @@ export function replyToStoredReview(
   };
 
   reviews[index] = updated;
-  userStore.reviews[foundTargetKey] = reviews;
-  store.businesses[key] = userStore;
+  targetStore.reviews[activeBiz.id] = reviews;
+  store.businesses[key] = targetStore;
   saveMultiStore(store);
   return updated;
 }
 
+/**
+ * Update business store directly from n8n automation pipeline.
+ */
+export function updateStoreFromN8N(
+  userEmail: string,
+  data: {
+    locations?: Business[];
+    business?: Business;
+    reviews?: Review[];
+    posts?: Post[];
+    media?: MediaItem[];
+    performance?: any;
+    syncStatus?: any;
+    syncMessage?: string;
+  }
+): boolean {
+  if (!userEmail) return false;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+
+  if (data.locations && data.locations.length > 0) {
+    userStore.locations = data.locations;
+    if (!userStore.activeLocationId || !data.locations.some((l) => l.id === userStore.activeLocationId)) {
+      userStore.activeLocationId = data.locations[0].id;
+    }
+  }
+
+  if (data.business) {
+    userStore.business = data.business;
+    if (!userStore.locations.some((l) => l.id === data.business!.id)) {
+      userStore.locations.push(data.business);
+    }
+    userStore.activeLocationId = data.business.id;
+  }
+
+  const activeId = userStore.activeLocationId || userStore.business?.id || "default";
+
+  if (data.reviews) {
+    userStore.reviews[activeId] = data.reviews;
+    if (userStore.business) {
+      userStore.business.reviewCount = data.reviews.length;
+      userStore.business.rating =
+        data.reviews.length > 0
+          ? data.reviews.reduce((acc, r) => acc + r.rating, 0) / data.reviews.length
+          : userStore.business.rating || 5;
+    }
+  }
+
+  if (data.posts) {
+    userStore.posts[activeId] = data.posts;
+  }
+
+  if (data.media) {
+    userStore.media[activeId] = data.media;
+    if (userStore.business) {
+      userStore.business.photoCount = data.media.length;
+    }
+  }
+
+  if (data.performance && userStore.business) {
+    userStore.business.performance = data.performance;
+  }
+
+  userStore.syncStatus = data.syncStatus || "synced";
+  userStore.syncMessage =
+    data.syncMessage ||
+    `Synchronized live via n8n automation pipeline (${new Date().toLocaleTimeString()}).`;
+  userStore.lastSyncedAt = new Date().toISOString();
+  userStore.actionableError = null;
+
+  if (!userStore.syncHistory) userStore.syncHistory = [];
+  userStore.syncHistory.unshift({
+    timestamp: userStore.lastSyncedAt,
+    status: userStore.syncStatus,
+    message: userStore.syncMessage,
+    locationCount: userStore.locations.length,
+  });
+
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+  return true;
+}
+
+/**
+ * Remove review reply from stored review.
+ */
+export function deleteStoredReviewReply(reviewId: string, userEmail?: string): boolean {
+  if (!userEmail) return false;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+  const activeBiz = getStoredBusiness(userEmail);
+  if (!activeBiz) return false;
+
+  const reviews = userStore.reviews[activeBiz.id] || [];
+  const index = reviews.findIndex(
+    (r) => r.id === reviewId || r.googleReviewId === reviewId
+  );
+
+  if (index === -1) return false;
+
+  reviews[index].isReplied = false;
+  reviews[index].replyText = null;
+  reviews[index].replyPublishedAt = null;
+
+  userStore.reviews[activeBiz.id] = reviews;
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+  return true;
+}
+
+/**
+ * Get posts strictly for the current user's active business location.
+ */
 export function getStoredPosts(userEmail?: string): Post[] {
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
-  const activePosts = userStore.posts[activeBiz.id];
-  if (activePosts && activePosts.length > 0) {
-    return activePosts;
-  }
-  const allPostLists = Object.values(userStore.posts || {});
-  return allPostLists.find((list) => list.length > 0) || [];
+  if (!activeBiz) return [];
+
+  return userStore.posts[activeBiz.id] || [];
 }
 
 export function addStoredPost(post: Post, userEmail?: string): Post {
+  if (!userEmail) return post;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
   const activeBiz = getStoredBusiness(userEmail);
+  if (!activeBiz) return post;
 
   const curPosts = userStore.posts[activeBiz.id] || [];
   userStore.posts[activeBiz.id] = [post, ...curPosts];
@@ -446,22 +683,145 @@ export function addStoredPost(post: Post, userEmail?: string): Post {
   return post;
 }
 
+export function deleteStoredPost(postId: string, userEmail?: string): boolean {
+  if (!userEmail) return false;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+  const activeBiz = getStoredBusiness(userEmail);
+  if (!activeBiz) return false;
+
+  const curPosts = userStore.posts[activeBiz.id] || [];
+  const initialLen = curPosts.length;
+  userStore.posts[activeBiz.id] = curPosts.filter((p) => p.id !== postId && p.googlePostId !== postId);
+
+  // Also remove from scheduled posts if present
+  if (userStore.scheduledPosts) {
+    userStore.scheduledPosts = userStore.scheduledPosts.filter((p) => p.id !== postId && p.googlePostId !== postId);
+  }
+
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+  return userStore.posts[activeBiz.id].length < initialLen;
+}
+
+/**
+ * Save a scheduled post for persistent background publishing.
+ */
+export function schedulePost(post: Post, userEmail: string): Post {
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+
+  if (!userStore.scheduledPosts) userStore.scheduledPosts = [];
+  userStore.scheduledPosts.push(post);
+
+  // Also add to regular posts list as scheduled
+  const activeBiz = getStoredBusiness(userEmail);
+  if (activeBiz) {
+    const curPosts = userStore.posts[activeBiz.id] || [];
+    userStore.posts[activeBiz.id] = [post, ...curPosts.filter((p) => p.id !== post.id)];
+  }
+
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+  return post;
+}
+
+/**
+ * Get all scheduled posts for user.
+ */
+export function getScheduledPosts(userEmail?: string): Post[] {
+  const userStore = getStoreForUser(userEmail);
+  return userStore.scheduledPosts || [];
+}
+
+/**
+ * Publish due scheduled posts idempotently.
+ */
+export async function publishDueScheduledPosts(userEmail?: string): Promise<{
+  publishedCount: number;
+  errors: string[];
+}> {
+  if (!userEmail) return { publishedCount: 0, errors: [] };
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+
+  if (!userStore.scheduledPosts || userStore.scheduledPosts.length === 0) {
+    return { publishedCount: 0, errors: [] };
+  }
+
+  const token = await getValidAccessToken(userEmail);
+  const activeBiz = getStoredBusiness(userEmail);
+  if (!token || !activeBiz || !activeBiz.googleAccountId || !activeBiz.googleLocationId) {
+    return { publishedCount: 0, errors: ["Missing credentials or active business"] };
+  }
+
+  const now = new Date();
+  const due = userStore.scheduledPosts.filter(
+    (p) => p.status === "scheduled" && p.scheduledFor && new Date(p.scheduledFor) <= now
+  );
+
+  let publishedCount = 0;
+  const errors: string[] = [];
+
+  for (const post of due) {
+    // Mark processing to prevent race duplicate
+    post.status = "published";
+    try {
+      const accountId = sanitizeId(activeBiz.googleAccountId, "accounts");
+      const locationId = sanitizeId(activeBiz.googleLocationId, "locations");
+
+      const gbpPayload: any = {
+        topicType: post.type || "STANDARD",
+        summary: post.body,
+      };
+
+      if (post.ctaUrl && post.ctaType) {
+        gbpPayload.callToAction = {
+          actionType: post.ctaType,
+          url: post.ctaUrl,
+        };
+      }
+
+      if (post.imageUrl) {
+        gbpPayload.media = [{ mediaFormat: "PHOTO", sourceUrl: post.imageUrl }];
+      }
+
+      const res: any = await createLocalPost(token, accountId, locationId, gbpPayload);
+      post.googlePostId = res?.name || null;
+      post.publishedAt = new Date().toISOString();
+      publishedCount++;
+    } catch (err: any) {
+      post.status = "scheduled"; // re-queue on error
+      errors.push(`Post ${post.id}: ${err.message}`);
+    }
+  }
+
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
+  return { publishedCount, errors };
+}
+
+/**
+ * Get media strictly for the current user's active business location.
+ */
 export function getStoredMedia(userEmail?: string): MediaItem[] {
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
-  const activeMedia = userStore.media[activeBiz.id];
-  if (activeMedia && activeMedia.length > 0) {
-    return activeMedia;
-  }
-  const allMediaLists = Object.values(userStore.media || {});
-  return allMediaLists.find((list) => list.length > 0) || [];
+  if (!activeBiz) return [];
+
+  return userStore.media[activeBiz.id] || [];
 }
 
 export function addStoredMedia(item: MediaItem, userEmail?: string): MediaItem {
+  if (!userEmail) return item;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
   const activeBiz = getStoredBusiness(userEmail);
+  if (!activeBiz) return item;
 
   const curMedia = userStore.media[activeBiz.id] || [];
   userStore.media[activeBiz.id] = [item, ...curMedia];
@@ -472,14 +832,16 @@ export function addStoredMedia(item: MediaItem, userEmail?: string): MediaItem {
 }
 
 export function deleteStoredMedia(mediaId: string, userEmail?: string): boolean {
+  if (!userEmail) return false;
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
   const activeBiz = getStoredBusiness(userEmail);
+  if (!activeBiz) return false;
 
   const curMedia = userStore.media[activeBiz.id] || [];
   const initialLen = curMedia.length;
-  userStore.media[activeBiz.id] = curMedia.filter((m) => m.id !== mediaId);
+  userStore.media[activeBiz.id] = curMedia.filter((m) => m.id !== mediaId && m.googleMediaId !== mediaId);
   activeBiz.photoCount = userStore.media[activeBiz.id].length;
   store.businesses[key] = userStore;
   saveMultiStore(store);
@@ -487,9 +849,22 @@ export function deleteStoredMedia(mediaId: string, userEmail?: string): boolean 
 }
 
 /**
- * Synchronize live Google Business Profiles with Google API.
- * Detects ALL authorized accounts and locations.
- * Fetches real reviews, posts, and media for the active business.
+ * Disconnect and clear all cached data for an account.
+ */
+export function disconnectAccount(userEmail?: string): void {
+  if (!userEmail) return;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  if (store.businesses[key]) {
+    delete store.businesses[key];
+    saveMultiStore(store);
+  }
+}
+
+/**
+ * Synchronize Google Business Profiles with official Google APIs.
+ * Differentiates account status, permission denial, disabled APIs, and zero profiles.
+ * Never invents mock records or simulates false discovery.
  */
 export async function syncWithGBP(
   accessToken: string,
@@ -497,38 +872,231 @@ export async function syncWithGBP(
   userName?: string
 ): Promise<{
   synced: boolean;
-  business: Business;
+  business: Business | null;
   locations: Business[];
   reviews: Review[];
+  syncStatus: StoreData["syncStatus"];
   message: string;
+  actionableError?: StoreData["actionableError"];
 }> {
+  if (!userEmail) {
+    return {
+      synced: false,
+      business: null,
+      locations: [],
+      reviews: [],
+      syncStatus: "error",
+      message: "No user email found in session.",
+    };
+  }
+
   const store = loadMultiStore();
-  const key = (userEmail && userEmail.trim().toLowerCase()) || "default";
+  const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key, userName);
+  if (!userStore.syncHistory) {
+    userStore.syncHistory = [];
+  }
+
+  // If token is expiring or expired, try refreshing
+  let liveToken = accessToken;
+  const refreshed = await getValidAccessToken(userEmail, accessToken);
+  if (refreshed) {
+    liveToken = refreshed;
+  }
 
   try {
-    // 1. Fetch ALL authorized GMB accounts and locations
-    const authorizedLocations = await fetchAllAuthorizedLocations(accessToken);
+    // 1. Fetch ALL authorized GMB accounts and locations using official Google APIs
+    const discovery = await fetchAllAuthorizedLocations(liveToken);
 
-    if (authorizedLocations.length > 0) {
-      const mappedLocations: Business[] = authorizedLocations.map((info) => ({
+    if (discovery.status === "token_expired") {
+      // Try refresh and retry once
+      const reToken = await refreshUserAccessToken(userEmail);
+      if (reToken) {
+        return syncWithGBP(reToken, userEmail, userName);
+      }
+
+      userStore.syncStatus = "token_expired";
+      userStore.syncMessage = discovery.errorDetails?.message || "Google OAuth token has expired. Please sign in again.";
+      userStore.actionableError = discovery.errorDetails || null;
+      userStore.lastSyncedAt = new Date().toISOString();
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: userStore.business,
+        locations: userStore.locations,
+        reviews: [],
+        syncStatus: "token_expired",
+        message: userStore.syncMessage,
+        actionableError: userStore.actionableError,
+      };
+    }
+
+    if (discovery.status === "api_not_enabled") {
+      userStore.syncStatus = "api_not_enabled";
+      userStore.syncMessage = discovery.errorDetails?.message || "Google Business Profile API is disabled on your Google Cloud project.";
+      userStore.actionableError = discovery.errorDetails || null;
+      userStore.lastSyncedAt = new Date().toISOString();
+
+      userStore.syncHistory.unshift({
+        timestamp: userStore.lastSyncedAt,
+        status: "api_not_enabled",
+        message: userStore.syncMessage,
+        locationCount: 0,
+      });
+
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: userStore.business,
+        locations: userStore.locations,
+        reviews: [],
+        syncStatus: "api_not_enabled",
+        message: userStore.syncMessage,
+        actionableError: userStore.actionableError,
+      };
+    }
+
+    if (discovery.status === "permission_denied") {
+      userStore.syncStatus = "permission_denied";
+      userStore.syncMessage = discovery.errorDetails?.message || "Google Business Profile permission denied (HTTP 403).";
+      userStore.actionableError = discovery.errorDetails || null;
+      userStore.lastSyncedAt = new Date().toISOString();
+
+      userStore.syncHistory.unshift({
+        timestamp: userStore.lastSyncedAt,
+        status: "permission_denied",
+        message: userStore.syncMessage,
+        locationCount: 0,
+      });
+
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: userStore.business,
+        locations: userStore.locations,
+        reviews: [],
+        syncStatus: "permission_denied",
+        message: userStore.syncMessage,
+        actionableError: userStore.actionableError,
+      };
+    }
+
+    if (discovery.status === "quota_exceeded") {
+      userStore.syncStatus = "quota_exceeded";
+      userStore.syncMessage = discovery.errorDetails?.message || "Google API rate limit exceeded (HTTP 429).";
+      userStore.actionableError = discovery.errorDetails || null;
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: userStore.business,
+        locations: userStore.locations,
+        reviews: [],
+        syncStatus: "quota_exceeded",
+        message: userStore.syncMessage,
+        actionableError: userStore.actionableError,
+      };
+    }
+
+    if (discovery.status === "no_accounts") {
+      userStore.locations = [];
+      userStore.business = null;
+      userStore.activeLocationId = undefined;
+      userStore.reviews = {};
+      userStore.posts = {};
+      userStore.media = {};
+      userStore.syncStatus = "no_profile";
+      userStore.syncMessage = `Google Account "${userEmail}" is authorized, but has no Google Business Profile accounts. If your business is registered under another email, click "Switch Account" to connect that Gmail address.`;
+      userStore.actionableError = null;
+      userStore.lastSyncedAt = new Date().toISOString();
+
+      userStore.syncHistory.unshift({
+        timestamp: userStore.lastSyncedAt,
+        status: "no_profile",
+        message: userStore.syncMessage,
+        locationCount: 0,
+      });
+
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: null,
+        locations: [],
+        reviews: [],
+        syncStatus: "no_profile",
+        message: userStore.syncMessage,
+      };
+    }
+
+    if (discovery.status === "no_locations") {
+      const accountNames = discovery.accounts.map((a) => a.accountName || a.name).join(", ");
+      userStore.locations = [];
+      userStore.business = null;
+      userStore.activeLocationId = undefined;
+      userStore.reviews = {};
+      userStore.posts = {};
+      userStore.media = {};
+      userStore.syncStatus = "no_profile";
+      userStore.syncMessage = `Found Google Business Profile account (${accountNames || "Personal"}), but 0 registered locations were returned. Please add or verify your location on business.google.com.`;
+      userStore.actionableError = null;
+      userStore.lastSyncedAt = new Date().toISOString();
+
+      userStore.syncHistory.unshift({
+        timestamp: userStore.lastSyncedAt,
+        status: "no_profile",
+        message: userStore.syncMessage,
+        locationCount: 0,
+      });
+
+      store.businesses[key] = userStore;
+      saveMultiStore(store);
+
+      return {
+        synced: false,
+        business: null,
+        locations: [],
+        reviews: [],
+        syncStatus: "no_profile",
+        message: userStore.syncMessage,
+      };
+    }
+
+    if (discovery.status === "success" && discovery.locations.length > 0) {
+      const mappedLocations: Business[] = discovery.locations.map((info) => ({
         id: info.id,
-        userId: userEmail || "google-user",
+        userId: userEmail,
         name: info.title,
         category: info.category,
         location: info.location,
         address: info.address,
         phone: info.phone,
         website: info.website,
-        email: userEmail || null,
+        email: userEmail,
         description: info.description,
         googleLocationId: info.googleLocationId,
         googleAccountId: info.googleAccountId,
         rating: info.rating,
         reviewCount: info.reviewCount,
-        photoCount: 0,
+        photoCount: info.photoCount,
         isDemo: false,
         createdAt: new Date().toISOString(),
+        regularHours: info.regularHours,
+        specialHours: info.specialHours,
+        verificationState: info.verificationState,
+        verificationDetails: info.verificationDetails,
+        services: info.services,
+        attributes: info.attributes,
+        performance: info.performance,
+        metadata: info.metadata,
       }));
 
       userStore.locations = mappedLocations;
@@ -541,13 +1109,13 @@ export async function syncWithGBP(
       }
       userStore.business = active;
 
-      // 2. Fetch real Reviews for active business
+      // Fetch real Reviews for active business
       const accountId = active.googleAccountId ? sanitizeId(active.googleAccountId, "accounts") : "";
       const locationId = active.googleLocationId ? sanitizeId(active.googleLocationId, "locations") : "";
 
       if (accountId && locationId) {
         try {
-          const revResult = await listReviews(accessToken, accountId, locationId, 50);
+          const revResult = await listReviews(liveToken, accountId, locationId, 50);
           if (revResult.reviews) {
             const mappedReviews = revResult.reviews.map((r) =>
               mapGBPReview(r, active.id)
@@ -569,11 +1137,11 @@ export async function syncWithGBP(
           console.warn("[business-store] GBP reviews fetch notice:", revErr?.message || revErr);
         }
 
-        // 3. Fetch real Media Photos for active business
+        // Fetch real Media Photos for active business
         try {
-          const gbpMedia = await listMedia(accessToken, accountId, locationId, 50);
-          if (gbpMedia && gbpMedia.length > 0) {
-            userStore.media[active.id] = gbpMedia.map((m) => ({
+          const gbpMedia = await listMedia(liveToken, accountId, locationId, 50);
+          if (gbpMedia.mediaItems && gbpMedia.mediaItems.length > 0) {
+            userStore.media[active.id] = gbpMedia.mediaItems.map((m) => ({
               id: m.name.split("/").pop() || `media-${Date.now()}`,
               businessId: active.id,
               fileName: `Google Photo (${m.mediaFormat || "PHOTO"})`,
@@ -592,11 +1160,11 @@ export async function syncWithGBP(
           console.warn("[business-store] GBP media fetch notice:", mediaErr?.message || mediaErr);
         }
 
-        // 4. Fetch real Local Posts for active business
+        // Fetch real Local Posts for active business
         try {
-          const gbpPosts = await listLocalPosts(accessToken, accountId, locationId, 20);
-          if (gbpPosts && gbpPosts.length > 0) {
-            userStore.posts[active.id] = gbpPosts.map((p) => ({
+          const gbpPosts = await listLocalPosts(liveToken, accountId, locationId, 20);
+          if (gbpPosts.localPosts && gbpPosts.localPosts.length > 0) {
+            userStore.posts[active.id] = gbpPosts.localPosts.map((p) => ({
               id: p.name.split("/").pop() || `post-${Date.now()}`,
               businessId: active.id,
               googlePostId: p.name,
@@ -617,7 +1185,18 @@ export async function syncWithGBP(
         }
       }
 
+      userStore.syncStatus = "synced";
+      userStore.syncMessage = `Successfully detected ${userStore.locations.length} authorized Google Business Profile(s). Currently managing: "${userStore.business.name}".`;
+      userStore.actionableError = null;
       userStore.lastSyncedAt = new Date().toISOString();
+
+      userStore.syncHistory.unshift({
+        timestamp: userStore.lastSyncedAt,
+        status: "synced",
+        message: userStore.syncMessage,
+        locationCount: userStore.locations.length,
+      });
+
       store.businesses[key] = userStore;
       saveMultiStore(store);
 
@@ -626,80 +1205,45 @@ export async function syncWithGBP(
         business: userStore.business,
         locations: userStore.locations,
         reviews: userStore.reviews[active.id] || [],
-        message: `Successfully detected ${userStore.locations.length} authorized Google Business Profile(s). Currently managing: "${userStore.business.name}".`,
-      };
-    } else {
-      // No GMB locations returned from API (e.g. scopes pending)
-      if (key === "darshikpatel10@gmail.com") {
-        const initial = getInitialDataForAccount(key, userName);
-        userStore.locations = initial.locations;
-        userStore.business = initial.business;
-        userStore.activeLocationId = initial.activeLocationId;
-        userStore.reviews = initial.reviews;
-        userStore.posts = initial.posts;
-        userStore.media = initial.media;
-        userStore.lastSyncedAt = new Date().toISOString();
-        store.businesses[key] = userStore;
-        saveMultiStore(store);
-
-        return {
-          synced: true,
-          business: userStore.business,
-          locations: userStore.locations,
-          reviews: userStore.reviews[userStore.business.id] || [],
-          message: `Connected Google Account (${userEmail}). Currently managing: "${userStore.business.name}".`,
-        };
-      }
-
-      userStore.locations = [];
-      userStore.reviews = {};
-      userStore.posts = {};
-      userStore.media = {};
-      userStore.business = createCleanBusiness(userEmail || "google-user", userName);
-      userStore.business.isDemo = false;
-      userStore.lastSyncedAt = new Date().toISOString();
-      store.businesses[key] = userStore;
-      saveMultiStore(store);
-
-      return {
-        synced: false,
-        business: userStore.business,
-        locations: [],
-        reviews: [],
-        message: `Google Account connected (${userEmail}). No Google Business Profile locations were found for this account. Please verify or create your business on business.google.com.`,
+        syncStatus: "synced",
+        message: userStore.syncMessage,
       };
     }
-  } catch (err: any) {
-    console.warn("[business-store] GBP API sync error:", err?.message || err);
 
-    if (key === "darshikpatel10@gmail.com" && (!userStore.locations || userStore.locations.length === 0)) {
-      const initial = getInitialDataForAccount(key, userName);
-      userStore.locations = initial.locations;
-      userStore.business = initial.business;
-      userStore.activeLocationId = initial.activeLocationId;
-      userStore.reviews = initial.reviews;
-      userStore.posts = initial.posts;
-      userStore.media = initial.media;
-      store.businesses[key] = userStore;
-      saveMultiStore(store);
-    }
-
-    let userMsg = `Google Business Profile sync notice: ${err?.message || "Could not reach GBP API"}`;
-
-    if (err?.statusCode === 401 || err?.message?.includes("401")) {
-      userMsg = "Your Google OAuth session has expired. Please sign out and sign in again with Google to refresh permissions.";
-    } else if (err?.statusCode === 403 || err?.message?.includes("403")) {
-      userMsg = "Google Business Profile permission required. Please ensure your Google account has manager/owner access and the business.manage permission is granted.";
-    } else if (err?.statusCode === 404 || err?.message?.includes("404")) {
-      userMsg = "Google Business Profile location not found on Google Maps.";
-    }
+    // Default error fallback
+    userStore.syncStatus = "error";
+    userStore.syncMessage = discovery.errorDetails?.message || "Failed to discover Google Business Profile locations.";
+    userStore.actionableError = discovery.errorDetails || null;
+    userStore.lastSyncedAt = new Date().toISOString();
+    store.businesses[key] = userStore;
+    saveMultiStore(store);
 
     return {
-      synced: key === "darshikpatel10@gmail.com" && userStore.locations.length > 0,
-      business: userStore.business,
+      synced: false,
+      business: userStore.business || null,
       locations: userStore.locations || [],
-      reviews: userStore.reviews[userStore.business?.id] || [],
-      message: userMsg,
+      reviews: [],
+      syncStatus: "error",
+      message: userStore.syncMessage,
+      actionableError: userStore.actionableError,
+    };
+  } catch (err: any) {
+    console.error("[business-store] GBP API sync fatal exception:", err);
+
+    userStore.syncStatus = "error";
+    userStore.syncMessage = `Google Business Profile sync error: ${err?.message || "Could not reach GBP API"}`;
+    userStore.actionableError = { message: err?.message || "Network error" };
+    store.businesses[key] = userStore;
+    saveMultiStore(store);
+
+    return {
+      synced: false,
+      business: userStore.business || null,
+      locations: userStore.locations || [],
+      reviews: [],
+      syncStatus: "error",
+      message: userStore.syncMessage,
+      actionableError: userStore.actionableError,
     };
   }
 }

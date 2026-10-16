@@ -77,6 +77,15 @@ export async function GET() {
     const userEmail = session?.user?.email || undefined;
     const business = getStoredBusiness(userEmail);
 
+    if (!business) {
+      return NextResponse.json({
+        keywords: [],
+        snapshots: {},
+        businessName: "No Business Profile",
+        location: "Unavailable",
+      });
+    }
+
     const userKey = (userEmail || "default").toLowerCase();
     if (
       !customKeywordsStore[userKey] ||
@@ -128,8 +137,12 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
     const business = getStoredBusiness(userEmail);
-    const userKey = (userEmail || "default").toLowerCase();
 
+    if (!business) {
+      return NextResponse.json({ error: "No business profile found" }, { status: 404 });
+    }
+
+    const userKey = (userEmail || "default").toLowerCase();
     if (!customKeywordsStore[userKey]) {
       customKeywordsStore[userKey] = generateKeywordsForBusiness(
         business.id,

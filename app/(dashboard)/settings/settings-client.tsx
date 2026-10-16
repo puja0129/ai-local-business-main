@@ -26,6 +26,7 @@ import {
   Star,
   Edit3,
 } from "lucide-react";
+import { OAuthErrorHelper } from "@/components/oauth-error-helper";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -365,10 +366,21 @@ export function SettingsClient({
   };
 
   const handleDisconnect = async () => {
-    if (confirm("Are you sure you want to disconnect your Google Account? You will be signed out.")) {
+    if (confirm("Are you sure you want to disconnect your Google Account? You will be signed out and previous account data will be isolated.")) {
       setIsDisconnecting(true);
+      try {
+        await fetch("/api/business", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "disconnect" }),
+        });
+      } catch {}
       await signOut({ callbackUrl: "/login" });
     }
+  };
+
+  const handleSwitchAccount = async () => {
+    await signIn("google", { callbackUrl: "/settings" });
   };
 
   const handleConnectGoogle = async () => {
@@ -497,7 +509,16 @@ export function SettingsClient({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-end sm:self-auto">
+              <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSwitchAccount}
+                  className="text-xs h-8 text-blue-600 dark:text-blue-400 border-blue-500/30 hover:bg-blue-500/10"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                  Switch Google Account
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -525,6 +546,12 @@ export function SettingsClient({
               >
                 Connect Google Account
               </Button>
+            </div>
+          )}
+
+          {!isConnected && (
+            <div className="mt-4">
+              <OAuthErrorHelper emailAttempted={user?.email || "darshikpatel10@gmail.com"} />
             </div>
           )}
         </div>

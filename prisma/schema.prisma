@@ -1,0 +1,293 @@
+// Prisma schema for Google Business Profile SaaS & Automation Platform
+// Datasource: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  googleAccounts   GoogleAccount[]
+  locations        GoogleLocation[]
+  automations      AutomationRule[]
+  approvals        AutomationApproval[]
+  auditLogs        AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Connected Google Accounts (e.g. accounts/108239...)
+model GoogleAccount {
+  id                String   @id @default(cuid())
+  userId            String
+  googleAccountId   String   // e.g. "108239281729182"
+  accountName       String   // e.g. "accounts/108239281729182"
+  accountDisplayName String?
+  email             String
+  accountType       String?  // PERSONAL, ORGANIZATION
+  role              String?  // OWNER, MANAGER
+  verificationState String?  // VERIFIED, UNVERIFIED
+  encryptedAccessToken  String? @db.Text
+  encryptedRefreshToken String? @db.Text
+  tokenExpiresAt    DateTime?
+  status            String   @default("connected") // connected, error, revoked, expired
+  lastSyncedAt      DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locations GoogleLocation[]
+
+  @@unique([userId, googleAccountId])
+}
+
+// Accessible Business Locations under a Google Account
+model GoogleLocation {
+  id                  String   @id @default(cuid())
+  userId              String
+  googleAccountId     String
+  googleLocationId    String   // e.g. "locations/1234567890" or "1234567890"
+  locationName        String   // Display title
+  primaryCategory     String?
+  additionalCategories Json?   @default("[]")
+  addressLine1        String?
+  locality            String?  // City
+  administrativeArea  String?  // State
+  postalCode          String?
+  country             String?
+  formattedAddress    String?
+  phone               String?
+  websiteUrl          String?
+  latitude            Float?
+  longitude           Float?
+  regularHours        Json?    // Open/close hours per day
+  specialHours        Json?    // Holiday hours
+  voiceOfMerchantState String? // VERIFIED, NEEDS_VERIFICATION, PENDING_REVIEW
+  isSuspended         Boolean  @default(false)
+  hasPendingEdits     Boolean  @default(false)
+  attributes          Json?    @default("[]")
+  services            Json?    @default("[]")
+  syncStatus          String   @default("idle") // idle, syncing, synced, error
+  lastSyncedAt        DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleAccount      GoogleAccount        @relation(fields: [googleAccountId], references: [id], onDelete: Cascade)
+  reviews            Review[]
+  posts              Post[]
+  performanceReports PerformanceReport[]
+  automations        AutomationRule[]
+
+  @@unique([userId, googleLocationId])
+}
+
+// Google Business Reviews
+model Review {
+  id               String   @id @default(cuid())
+  locationId       String
+  googleReviewId   String   // e.g. "Abc123_xyz"
+  reviewerName     String
+  reviewerPhotoUrl String?
+  rating           Int      // 1 to 5 stars
+  comment          String?  @db.Text
+  createTime       DateTime
+  updateTime       DateTime?
+  isReplied        Boolean  @default(false)
+  replyComment     String?  @db.Text
+  replyUpdateTime  DateTime?
+  replyPublishedAt DateTime?
+  sentiment        String?  // POSITIVE, NEUTRAL, NEGATIVE
+  processedByAi    Boolean  @default(false)
+  aiDraftReply     String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  location GoogleLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  replies  ReviewReply[]
+
+  @@unique([locationId, googleReviewId])
+}
+
+// Review Replies history & status
+model ReviewReply {
+  id              String   @id @default(cuid())
+  reviewId        String
+  replyText       String   @db.Text
+  source          String   @default("ai") // ai, manual, n8n_automation
+  status          String   @default("pending_approval") // pending_approval, published, failed, rejected
+  publishedByGbp  Boolean  @default(false)
+  gbpResponse     Json?
+  errorMessage    String?
+  createdAt       DateTime @default(now())
+  publishedAt     DateTime?
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+// Google Business Profile Posts
+model Post {
+  id              String    @id @default(cuid())
+  locationId      String
+  googlePostId    String?   // Returned by GBP API upon publish
+  summary         String    @db.Text
+  topicType       String    @default("STANDARD") // STANDARD, EVENT, OFFER
+  actionType      String?   // LEARN_MORE, CALL, BOOK, VISIT
+  actionUrl       String?
+  mediaUrl        String?
+  imagePrompt     String?   @db.Text
+  status          String    @default("draft") // draft, scheduled, pending_approval, published, failed
+  scheduledFor    DateTime?
+  publishedAt     DateTime?
+  gbpResponse     Json?
+  errorMessage    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  location GoogleLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+}
+
+// GBP Performance Reporting Data
+model PerformanceReport {
+  id             String   @id @default(cuid())
+  locationId     String
+  metricDate     DateTime
+  metricType     String   // CALL_CLICKS, WEBSITE_CLICKS, DIRECTION_REQUESTS, IMPRESSIONS_MAPS, IMPRESSIONS_SEARCH
+  value          Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  location GoogleLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, metricDate, metricType])
+}
+
+// Automation Rules (Local & n8n integrated)
+model AutomationRule {
+  id           String   @id @default(cuid())
+  userId       String
+  locationId   String?
+  name         String
+  description  String?
+  triggerType  String   // new_review, negative_review, scheduled_post, weekly_performance
+  conditions   Json     @default("{}")
+  actions      Json     @default("[]")
+  status       String   @default("active") // active, paused, archived
+  runCount     Int      @default(0)
+  lastRunAt    DateTime?
+  n8nWebhookUrl String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location   GoogleLocation?        @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  executions AutomationRun[]
+  approvals  AutomationApproval[]
+}
+
+// Forensic Execution Logs
+model AutomationRun {
+  id             String    @id @default(cuid())
+  automationId   String
+  triggerType    String
+  status         String    // running, success, failed, awaiting_approval
+  stepLogs       Json      @default("[]")
+  durationMs     Int       @default(0)
+  errorMessage   String?
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  automation AutomationRule @relation(fields: [automationId], references: [id], onDelete: Cascade)
+}
+
+// Human-in-the-Loop Approval Queue
+model AutomationApproval {
+  id             String    @id @default(cuid())
+  userId         String
+  automationId   String?
+  itemType       String    // review_reply, google_post
+  referenceId    String?   // Review ID or Post ID
+  title          String
+  content        String    @db.Text
+  originalData   Json?
+  status         String    @default("pending") // pending, approved, rejected, published
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  automation AutomationRule? @relation(fields: [automationId], references: [id], onDelete: SetNull)
+}
+
+// Audit Logs
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// n8n Webhook Idempotency & Execution Logs
+model N8nWebhookExecution {
+  id             String    @id @default(cuid())
+  idempotencyKey String    @unique
+  workflowType   String
+  direction      String    // inbound, outbound
+  status         String    // received, processing, completed, failed
+  payload        Json
+  response       Json?
+  errorMessage   String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+}

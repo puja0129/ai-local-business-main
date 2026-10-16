@@ -140,9 +140,9 @@ export function PostsClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          businessName: business.name,
-          businessCategory: business.category,
-          location: business.location,
+          businessName: business?.name || "Local Business",
+          businessCategory: business?.category || "Local Business",
+          location: business?.location || "",
           postType,
           topic,
           tone,

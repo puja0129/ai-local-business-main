@@ -16,6 +16,42 @@ export interface AppUser {
 
 // ---- Business ----
 
+export interface GBPOperatingHours {
+  openDay?: string;
+  openTime?: string;
+  closeTime?: string;
+  isClosed?: boolean;
+}
+
+export interface GBPServiceItem {
+  serviceId?: string;
+  displayName: string;
+  description?: string;
+  price?: string;
+}
+
+export interface GBPAttributeItem {
+  attributeId: string;
+  displayName?: string;
+  value: string | boolean | string[];
+}
+
+export interface GBPPerformanceData {
+  status: "available" | "unavailable" | "error";
+  errorReason?: string;
+  timeSeries?: Array<{ date: string; views: number; actions: number }>;
+  totalViews?: number | null;
+  desktopSearchImpressions?: number | null;
+  mobileSearchImpressions?: number | null;
+  desktopMapsImpressions?: number | null;
+  mobileMapsImpressions?: number | null;
+  websiteClicks?: number | null;
+  callClicks?: number | null;
+  directionRequests?: number | null;
+  conversations?: number | null;
+  bookings?: number | null;
+}
+
 export interface Business {
   id: string;
   userId: string;
@@ -35,6 +71,27 @@ export interface Business {
   customerInteractions?: number;
   isDemo: boolean;
   createdAt: string;
+  regularHours?: GBPOperatingHours[] | any;
+  specialHours?: any;
+  verificationState?: string;
+  verificationDetails?: {
+    hasVoiceOfMerchant?: boolean;
+    hasBusinessAuthority?: boolean;
+    verifyActionRequired?: boolean;
+    reason?: string;
+  };
+  services?: GBPServiceItem[];
+  attributes?: GBPAttributeItem[];
+  performance?: GBPPerformanceData | null;
+  metadata?: {
+    mapsUri?: string | null;
+    newReviewUri?: string | null;
+    placeId?: string | null;
+    hasPendingEdits?: boolean;
+    canDelete?: boolean;
+    hasVoiceOfMerchant?: boolean;
+  };
+  labels?: string[];
 }
 
 // ---- Google Account / Location ----
@@ -103,7 +160,7 @@ export interface ReviewReply {
 
 export type PostType = "UPDATE" | "OFFER" | "EVENT";
 export type PostTone = "professional" | "friendly" | "premium" | "promotional";
-export type PostStatus = "draft" | "published" | "demo_published";
+export type PostStatus = "draft" | "published" | "demo_published" | "scheduled";
 export type PostCTA =
   | "BOOK"
   | "CALL"
@@ -124,6 +181,7 @@ export interface Post {
   imageUrl: string | null;
   status: PostStatus;
   publishedAt: string | null;
+  scheduledFor?: string | null;
   isDemo: boolean;
   createdAt: string;
 }

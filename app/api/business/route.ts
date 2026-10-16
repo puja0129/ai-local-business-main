@@ -4,9 +4,14 @@ import { isGBPConfigured } from "@/lib/google-business";
 import {
   getStoredBusiness,
   getStoredLocations,
+  getStoreForUser,
   selectActiveBusiness,
   updateStoredBusiness,
   syncWithGBP,
+  disconnectAccount,
+  getValidAccessToken,
+  verifyLocationOwnership,
+  publishDueScheduledPosts,
 } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
@@ -14,54 +19,73 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
-    const userEmail = session?.user?.email || undefined;
-    const userName = session?.user?.name || undefined;
-    const accessToken = (session as any)?.accessToken;
+    const sessionEmail = session?.user?.email || undefined;
+    const sessionName = session?.user?.name || undefined;
+    const sessionToken = (session as any)?.accessToken;
+
+    const userStore = getStoreForUser(sessionEmail, sessionName);
+    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+    const effectiveName =
+      sessionName ||
+      userStore.userName ||
+      (effectiveEmail ? effectiveEmail.split("@")[0] : null);
 
     const { searchParams } = new URL(request.url);
     const forceSync = searchParams.get("sync") === "true";
 
-    let locations = getStoredLocations(userEmail);
+    const liveToken = effectiveEmail ? await getValidAccessToken(effectiveEmail, sessionToken) : null;
+    let locations = userStore.locations;
 
-    // Only attempt live GBP sync if explicitly requested or if user has no locations yet
-    if ((forceSync || locations.length === 0) && accessToken && isGBPConfigured()) {
+    // Automatically sync with live Google Business Profile if user has access token and hasn't synced yet or forceSync is true
+    if ((forceSync || userStore.syncStatus === "pending") && liveToken && isGBPConfigured() && effectiveEmail) {
       try {
-        await syncWithGBP(accessToken, userEmail, userName);
-        locations = getStoredLocations(userEmail);
+        await syncWithGBP(liveToken, effectiveEmail, effectiveName || undefined);
+        locations = getStoredLocations(effectiveEmail);
       } catch (gbpErr) {
-        console.warn("[API Business] Live GBP sync warning:", gbpErr);
+        console.warn("[API Business] Live GBP sync notice:", gbpErr);
       }
     }
 
-    const business = getStoredBusiness(userEmail);
-
-    // Attach active session owner if available
-    if (userEmail && business) {
-      business.email = userEmail;
-    }
+    const business = getStoredBusiness(effectiveEmail);
+    const freshStore = getStoreForUser(effectiveEmail, effectiveName || undefined);
 
     return NextResponse.json({
       business,
       locations,
       totalLocations: locations.length,
+      syncStatus: freshStore.syncStatus,
+      syncMessage: freshStore.syncMessage,
+      actionableError: freshStore.actionableError || null,
+      lastSyncedAt: freshStore.lastSyncedAt || null,
       source: "google_business_profile",
       connectedAccount: {
-        owner: userName || (userEmail ? userEmail.split("@")[0] : "Google User"),
-        email: userEmail || null,
-        isConnected: !!accessToken || !!userEmail,
+        owner: effectiveName,
+        email: effectiveEmail || null,
+        image: session?.user?.image || null,
+        isConnected: !!effectiveEmail,
+        hasAccessToken: !!liveToken,
       },
     });
   } catch (error: any) {
-    console.error("[API Business] Error:", error);
-    const session = await auth().catch(() => null);
-    const business = getStoredBusiness(session?.user?.email || undefined);
-    const locations = getStoredLocations(session?.user?.email || undefined);
-    return NextResponse.json({
-      business,
-      locations,
-      totalLocations: locations.length,
-      source: "google_business_profile_fallback",
-    });
+    console.error("[API Business GET] Error:", error);
+    return NextResponse.json(
+      {
+        business: null,
+        locations: [],
+        totalLocations: 0,
+        syncStatus: "error",
+        syncMessage: error?.message || "Failed to load business profile data",
+        actionableError: null,
+        source: "google_business_profile",
+        connectedAccount: {
+          owner: null,
+          email: null,
+          isConnected: false,
+          hasAccessToken: false,
+        },
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -71,11 +95,36 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
     const userName = session?.user?.name || undefined;
-    const accessToken = (session as any)?.accessToken;
+    const sessionToken = (session as any)?.accessToken;
 
-    // Action: Switch active business
+    if (!userEmail) {
+      return NextResponse.json(
+        { error: "Authentication required", syncStatus: "permission_denied" },
+        { status: 401 }
+      );
+    }
+
+    const liveToken = await getValidAccessToken(userEmail, sessionToken);
+
+    // Action: Disconnect Google Account
+    if (body.action === "disconnect") {
+      disconnectAccount(userEmail);
+      return NextResponse.json({
+        success: true,
+        message: "Google Account disconnected and isolated cache cleared.",
+      });
+    }
+
+    // Action: Switch active business location
     if (body.action === "select_location" && body.locationId) {
-      const selected = await selectActiveBusiness(body.locationId, userEmail, accessToken);
+      if (!verifyLocationOwnership(userEmail, body.locationId)) {
+        return NextResponse.json(
+          { error: "Unauthorized: You do not have permission to access this location." },
+          { status: 403 }
+        );
+      }
+
+      const selected = await selectActiveBusiness(body.locationId, userEmail, liveToken || undefined);
       if (!selected) {
         return NextResponse.json({ error: "Location not found" }, { status: 404 });
       }
@@ -86,10 +135,25 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Action: Sync GBP from Google
-    if (body.action === "sync_gbp" && accessToken) {
-      const syncResult = await syncWithGBP(accessToken, userEmail, userName);
+    // Action: Sync GBP from Google API
+    if (body.action === "sync_gbp") {
+      if (!liveToken) {
+        return NextResponse.json(
+          {
+            error: "No Google OAuth access token found in session. Please sign in with Google to grant access.",
+            syncStatus: "permission_denied",
+          },
+          { status: 401 }
+        );
+      }
+      const syncResult = await syncWithGBP(liveToken, userEmail, userName);
       return NextResponse.json(syncResult);
+    }
+
+    // Action: Trigger scheduled publishing check
+    if (body.action === "publish_due_posts") {
+      const scheduleResult = await publishDueScheduledPosts(userEmail);
+      return NextResponse.json({ success: true, ...scheduleResult });
     }
 
     // Update active business
@@ -102,7 +166,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("[API Business POST] Error:", error);
     return NextResponse.json(
-      { error: "Failed to update business profile", details: error?.message },
+      { error: "Failed to process request: " + (error?.message || "Unknown error") },
       { status: 500 }
     );
   }

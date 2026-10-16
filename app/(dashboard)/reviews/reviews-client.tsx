@@ -28,13 +28,13 @@ export function ReviewsClient() {
   const [isFetching, setIsFetching] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
-  const [businessInfo, setBusinessInfo] = useState({
-    id: "loc-163104368363-rkmltd",
-    name: "Radha Krishna Marketing LTD",
-    category: "Marketing Agency",
-    googleReviewUri: "",
-    email: "darshikpatel10@gmail.com",
-  });
+  const [businessInfo, setBusinessInfo] = useState<{
+    id: string;
+    name: string;
+    category: string;
+    googleReviewUri: string;
+    email: string;
+  } | null>(null);
 
   const fetchRealReviews = async () => {
     setIsFetching(true);
@@ -49,11 +49,13 @@ export function ReviewsClient() {
       if (bizData.business) {
         setBusinessInfo({
           id: bizData.business.id,
-          name: bizData.business.name || "My Business Profile",
+          name: bizData.business.name || "Google Business Profile",
           category: bizData.business.category || "Local Business",
           googleReviewUri: bizData.business.website || "",
           email: bizData.connectedAccount?.email || "",
         });
+      } else {
+        setBusinessInfo(null);
       }
 
       if (bizData.locations) {
@@ -62,11 +64,13 @@ export function ReviewsClient() {
 
       if (revData.reviews !== undefined) {
         setReviews(revData.reviews);
-        setSyncNotice(
-          revData.reviews.length > 0
-            ? `Successfully loaded ${revData.reviews.length} live Google reviews for "${bizData.business?.name || "your business"}".`
-            : `0 reviews on Google Business Profile yet for "${bizData.business?.name || "your business"}".`
-        );
+        if (bizData.business) {
+          setSyncNotice(
+            revData.reviews.length > 0
+              ? `Successfully loaded ${revData.reviews.length} live Google reviews for "${bizData.business.name}".`
+              : `0 reviews on Google Business Profile yet for "${bizData.business.name}".`
+          );
+        }
       }
     } catch (err) {
       setSyncNotice("Failed to sync reviews from Google. Please ensure Google account is connected.");
@@ -160,7 +164,7 @@ export function ReviewsClient() {
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Active profile: <strong className="text-foreground">{businessInfo.name}</strong> • Real reviews from Google Business Profile
+            Active profile: <strong className="text-foreground">{businessInfo?.name || (locations.length === 0 ? "No Business Profile Found" : "Loading...")}</strong> • Real reviews from Google Business Profile
           </p>
         </div>
 
@@ -199,6 +203,28 @@ export function ReviewsClient() {
         </div>
       </div>
 
+      {locations.length === 0 && !isFetching && (
+        <div className="p-5 border border-dashed border-amber-500/40 rounded-2xl bg-amber-500/10 space-y-2">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">No Business Profile Found</h3>
+          </div>
+          <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
+            No authorized Google Business Profile locations were discovered for this account. To manage and reply to reviews, please ensure you are signed in with an authorized Google account that owns or manages a verified Business Profile on Google Maps.
+          </p>
+          <div className="pt-1 flex gap-2">
+            <a
+              href="https://business.google.com"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1"
+            >
+              Google Business Profile Manager <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+      )}
+
       {syncNotice && (
         <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-xs text-blue-700 dark:text-blue-300 flex items-center justify-between animate-fade-in">
           <span>{syncNotice}</span>
@@ -220,8 +246,12 @@ export function ReviewsClient() {
 
         <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs text-indigo-700 dark:text-indigo-400 font-medium">Customer Interactions</p>
-            <p className="text-xl font-bold text-indigo-900 dark:text-indigo-200 mt-0.5">163</p>
+            <p className="text-xs text-indigo-700 dark:text-indigo-400 font-medium">Average Rating</p>
+            <p className="text-xl font-bold text-indigo-900 dark:text-indigo-200 mt-0.5">
+              {reviews.length > 0
+                ? `${(reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviews.length).toFixed(1)} ★`
+                : "—"}
+            </p>
           </div>
           <div className="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 flex items-center justify-center">
             <Users className="h-4 w-4" />
@@ -279,7 +309,7 @@ export function ReviewsClient() {
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-md mx-auto">
                     {reviews.length === 0
-                      ? `Your connected Google Business Profile (${businessInfo.name}) currently has 0 customer reviews on Google. As soon as a customer leaves a review, it will show up here live.`
+                      ? `Your connected Google Business Profile (${businessInfo?.name || "your business"}) currently has 0 customer reviews on Google. As soon as a customer leaves a review, it will show up here live.`
                       : "There are currently no reviews matching the selected filter criteria."}
                   </p>
                   {reviews.length === 0 && (
@@ -302,8 +332,8 @@ export function ReviewsClient() {
                   <ReviewCard
                     key={review.id}
                     review={review}
-                    businessName={businessInfo.name}
-                    businessCategory={businessInfo.category}
+                    businessName={businessInfo?.name || "Google Business Profile"}
+                    businessCategory={businessInfo?.category || "Local Business"}
                     onReplyPublished={handleReplyPublished}
                   />
                 ))
@@ -318,8 +348,8 @@ export function ReviewsClient() {
         isOpen={isSwitcherOpen}
         onClose={() => setIsSwitcherOpen(false)}
         locations={locations}
-        activeLocationId={businessInfo.id}
-        userEmail={businessInfo.email}
+        activeLocationId={businessInfo?.id}
+        userEmail={businessInfo?.email}
         onSelectLocation={handleSelectLocation}
         onRefresh={handleManualSync}
       />

@@ -85,28 +85,8 @@ function getDefaultCompetitorsForBusiness(biz: Business): Competitor[] {
 
 export function CompetitorsClient() {
   const router = useRouter();
-  const [business, setBusiness] = useState<Business>({
-    id: "loc-163104368363-rkmltd",
-    userId: "darshikpatel10@gmail.com",
-    name: "Radha Krishna Marketing LTD",
-    category: "Marketing Agency",
-    location: "Rajkot, Gujarat",
-    address: "311 Nakshatra 9, MG Rd, Takshashila Society 2, Rajkot, Gujarat 360001",
-    phone: "+91 98250 12345",
-    website: "https://radhakrishnamarketing.com",
-    email: "darshikpatel10@gmail.com",
-    description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
-    googleLocationId: "locations/163104368363-rkmltd",
-    googleAccountId: "accounts/163104368363",
-    rating: 0,
-    reviewCount: 0,
-    photoCount: 0,
-    isDemo: false,
-    createdAt: new Date().toISOString(),
-  });
-  const [competitors, setCompetitors] = useState<Competitor[]>(() =>
-    getDefaultCompetitorsForBusiness(business)
-  );
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [competitors, setCompetitors] = useState<Competitor[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newComp, setNewComp] = useState({
     name: "",
@@ -137,9 +117,9 @@ export function CompetitorsClient() {
     if (!newComp.name.trim()) return;
     const comp: Competitor = {
       id: `comp-${Date.now()}`,
-      businessId: business.id,
+      businessId: business?.id || "local",
       name: newComp.name.trim(),
-      location: newComp.location || business.location || "Rajkot, Gujarat",
+      location: newComp.location || business?.location || "Location",
       website: newComp.website || null,
       gbpUrl: newComp.gbpUrl || null,
       rating: parseFloat((4.2 + Math.random() * 0.7).toFixed(1)),
@@ -150,7 +130,7 @@ export function CompetitorsClient() {
       createdAt: new Date().toISOString(),
     };
     setCompetitors((prev) => [...prev, comp]);
-    setNewComp({ name: "", location: business.location || "Rajkot, Gujarat", website: "", gbpUrl: "" });
+    setNewComp({ name: "", location: business?.location || "Location", website: "", gbpUrl: "" });
     setShowAddForm(false);
   };
 
@@ -189,11 +169,11 @@ export function CompetitorsClient() {
   const allEntries = [
     {
       id: "you",
-      name: business.name,
-      location: business.location,
-      rating: business.rating,
-      reviewCount: business.reviewCount,
-      photoCount: business.photoCount,
+      name: business?.name || "Your Business Profile",
+      location: business?.location || "",
+      rating: business?.rating || 0,
+      reviewCount: business?.reviewCount || 0,
+      photoCount: business?.photoCount || 0,
       activityLevel: "high" as const,
       isYou: true,
     },
@@ -202,7 +182,7 @@ export function CompetitorsClient() {
 
   // Chart data
   const chartData = allEntries.map((e) => ({
-    name: e.isYou ? `YOU (${business.name.slice(0, 12)}...)` : e.name.slice(0, 14),
+    name: e.isYou ? `YOU (${(business?.name || "You").slice(0, 12)}...)` : e.name.slice(0, 14),
     reviews: e.reviewCount || 0,
     photos: e.photoCount || 0,
     rating: (e.rating || 0) * 100, // scaled for chart visibility

@@ -1,0 +1,145 @@
+{
+  "name": "AI Google Post Generation & Publishing",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Weekly Schedule (Mon 09:00 AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trigger-ai-post",
+        "options": {}
+      },
+      "id": "2",
+      "name": "Webhook Trigger (Manual / Event)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [220, 480]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are an expert Google Business Profile copywriter for local businesses.\nGenerate a high-converting, professional Google update post for {{ $json.businessName }} ({{ $json.businessCategory }}) in {{ $json.location }}.\nReturn JSON with:\n- headline (max 58 chars)\n- summary (150-280 chars, compelling, ending with CTA)\n- actionType (LEARN_MORE, CALL, BOOK)\n- actionUrl (business website)\n- imagePrompt (photorealistic prompt for the post)"
+            },
+            {
+              "role": "user",
+              "content": "Create a new seasonal post showcasing our top services and customer commitment."
+            }
+          ]
+        },
+        "options": {
+          "responseFormat": "json_object",
+          "temperature": 0.75
+        }
+      },
+      "id": "3",
+      "name": "OpenAI Post Copywriter",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.1,
+      "position": [520, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://mybusiness.googleapis.com/v4/{{ $json.locationName }}/localPosts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "languageCode",
+              "value": "en-US"
+            },
+            {
+              "name": "summary",
+              "value": "={{ $node['OpenAI Post Copywriter'].json.summary }}"
+            },
+            {
+              "name": "callToAction",
+              "value": "={{ { \"actionType\": $node['OpenAI Post Copywriter'].json.actionType || \"LEARN_MORE\", \"url\": $json.websiteUrl } }}"
+            },
+            {
+              "name": "topicType",
+              "value": "STANDARD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Google Local Posts API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [820, 380]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule (Mon 09:00 AM)": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Post Copywriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger (Manual / Event)": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Post Copywriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Post Copywriter": {
+      "main": [
+        [
+          {
+            "node": "Google Local Posts API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

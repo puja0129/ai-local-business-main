@@ -30,20 +30,19 @@ type ViewportMode = "desktop" | "tablet" | "mobile";
 
 export function WebsiteGeneratorClient() {
   const [input, setInput] = useState<WebsiteGenerationInput>({
-    businessName: "Radha Krishna Marketing LTD",
-    category: "Marketing Agency",
-    location: "Rajkot, Gujarat",
-    description: "Premier Digital Marketing, Local Business SEO & Growth Consulting in Rajkot, Gujarat.",
+    businessName: "Local Business",
+    category: "Professional Services",
+    location: "Location",
+    description: "Quality services for our local community.",
     services: [
-      "Local SEO & Maps Ranking",
-      "Google Business Profile Management",
-      "WhatsApp Cloud CRM & Automation",
-      "Targeted Social Media & Google Ads",
-      "High-Converting Website Design",
+      "Consultation & Planning",
+      "Core Service Delivery",
+      "Customer Support",
+      "Satisfaction Guarantee",
     ],
-    phone: "+91 98250 12345",
-    email: "darshikpatel10@gmail.com",
-    website: "https://radhakrishnamarketing.com",
+    phone: "",
+    email: "",
+    website: "",
     brandColor: "#0284c7",
   });
 
@@ -55,36 +54,24 @@ export function WebsiteGeneratorClient() {
       .then((data) => {
         if (data.business) {
           const b = data.business;
-          const isMkt =
-            (b.category || "").toLowerCase().includes("market") ||
-            (b.category || "").toLowerCase().includes("agency");
-
-          const defaultServices = isMkt
-            ? [
-                "Local SEO & Maps Ranking",
-                "Google Business Profile Management",
-                "WhatsApp Cloud CRM & Automation",
-                "Targeted Social Media & Google Ads",
-                "High-Converting Website Design",
-              ]
-            : [
-                `${b.category || "Professional"} Consultation`,
-                "End-to-End Service Delivery",
-                "Local Customer Care",
-                "Same-Day Priority Support",
-              ];
+          const defaultServices = [
+            `${b.category || "Professional"} Services`,
+            "Local Customer Support",
+            "Consultation & Inquiries",
+            "Premium Quality Solutions",
+          ];
 
           setInput({
-            businessName: b.name || "Radha Krishna Marketing LTD",
-            category: b.category || "Marketing Agency",
-            location: b.location || "Rajkot, Gujarat",
+            businessName: b.name || "Local Business",
+            category: b.category || "Professional Services",
+            location: b.location || b.address || "Location",
             description:
               b.description ||
-              `Premier ${b.category || "Marketing Agency"} based in ${b.location || "Rajkot, Gujarat"}. We specialize in local business growth and client acquisition.`,
+              `Welcome to ${b.name || "our business"}. Serving our local community with excellence in ${b.category || "services"}.`,
             services: defaultServices,
-            phone: b.phone || "+91 98250 12345",
-            email: b.email || "darshikpatel10@gmail.com",
-            website: b.website || "https://radhakrishnamarketing.com",
+            phone: b.phone || "",
+            email: b.email || "",
+            website: b.website || "",
             brandColor: "#0284c7",
           });
           setRawServicesText(defaultServices.join(", "));

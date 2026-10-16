@@ -1,0 +1,142 @@
+{
+  "name": "Error Notification & Retry Dead-Letter Queue",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "handle-error",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Error Trigger / Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 360]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.httpCode || 500 }}",
+              "operation": "equal",
+              "value2": 401
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Is Token Expired (401)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [520, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_BASE_URL || 'http://localhost:3000' }}/api/n8n/webhooks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-auth-token",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "log_error"
+            },
+            {
+              "name": "workflowName",
+              "value": "={{ $('Error Trigger / Webhook').json.workflowName }}"
+            },
+            {
+              "name": "error",
+              "value": "={{ $('Error Trigger / Webhook').json.message }}"
+            },
+            {
+              "name": "retryCount",
+              "value": "={{ $('Error Trigger / Webhook').json.retryCount || 1 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "Log to Database Audit Trail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [820, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_BASE_URL || 'http://localhost:3000' }}/api/business",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-auth-token",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "sync_gbp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Trigger Token Refresh on App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [820, 240]
+    }
+  ],
+  "connections": {
+    "Error Trigger / Webhook": {
+      "main": [
+        [
+          {
+            "node": "Is Token Expired (401)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Token Expired (401)?": {
+      "main": [
+        [
+          {
+            "node": "Trigger Token Refresh on App",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log to Database Audit Trail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

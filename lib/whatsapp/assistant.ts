@@ -27,10 +27,10 @@ type AssistantRequest = Pick<
 export function createWhatsAppAssistantReply(input: AssistantRequest) {
   const business = getStoredBusiness();
   return processWhatsAppQuery({
-    businessName: business.name || "Our Business",
-    businessCategory: business.category || "Local Business",
-    location: business.location || "",
-    phone: business.phone || "",
+    businessName: business?.name || "Our Business",
+    businessCategory: business?.category || "Local Business",
+    location: business?.location || "",
+    phone: business?.phone || "",
     openingHours: "Mon - Sat: 9:00 AM - 6:00 PM",
     services: WHATSAPP_PHYSIO_SERVICES,
     customerName: input.customerName,

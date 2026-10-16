@@ -5,6 +5,7 @@ import {
   getStoredReviews,
   getStoredMedia,
   getStoredPosts,
+  getStoreForUser,
 } from "@/lib/business-store";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +13,39 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const session = await auth();
-    const userEmail = session?.user?.email || undefined;
+    const sessionEmail = session?.user?.email || undefined;
+    const userStore = getStoreForUser(sessionEmail);
+    const userEmail = sessionEmail || userStore.userEmail || undefined;
 
     const business = getStoredBusiness(userEmail);
     const reviews = getStoredReviews(userEmail);
     const media = getStoredMedia(userEmail);
     const posts = getStoredPosts(userEmail);
+
+    if (!business) {
+      return NextResponse.json({
+        total: 0,
+        businessName: "No Business Profile Found",
+        breakdown: {
+          reviews: { score: 0, max: 25 },
+          reviewResponses: { score: 0, max: 20 },
+          photos: { score: 0, max: 15 },
+          businessInfo: { score: 0, max: 25 },
+          posts: { score: 0, max: 15 },
+        },
+        recommendations: [
+          {
+            id: "connect_profile",
+            category: "businessInfo",
+            title: "No Google Business Profile Found",
+            description: "No authorized Google Business Profile locations were found for this account. Create or verify your business profile on Google Maps.",
+            impact: "HIGH",
+            actionLabel: "Google Business Profile",
+            actionHref: "https://business.google.com",
+          },
+        ],
+      });
+    }
 
     // Dynamic scoring logic
     // 1. Business Info Completeness (Max 25)
