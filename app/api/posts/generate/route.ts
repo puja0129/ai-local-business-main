@@ -4,7 +4,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { generatePost, getDemoPost, isOpenAIConfigured } from "@/lib/openai";
+import { generatePost, getDemoPost } from "@/lib/ai/post-generator";
+import { isGeminiConfigured } from "@/lib/ai";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,11 +28,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const openAIReady = isOpenAIConfigured();
+    const aiReady = isGeminiConfigured();
     let post;
     let isDemo = false;
 
-    if (openAIReady) {
+    if (aiReady) {
       try {
         post = await generatePost({
           businessName,
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
         });
         isDemo = false;
       } catch (err) {
-        console.warn("[posts/generate] OpenAI failed, falling back to demo post:", err);
+        console.warn("[posts/generate] Gemini failed, falling back to demo post:", err);
         post = getDemoPost(topic);
         isDemo = true;
       }

@@ -2,7 +2,7 @@
  * WhatsApp AI Concierge Assistant Engine
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 
 export interface WhatsAppAssistantInput {
   businessName: string;
@@ -37,10 +37,8 @@ export interface WhatsAppAssistantOutput {
 export async function processWhatsAppQuery(
   input: WhatsAppAssistantInput
 ): Promise<WhatsAppAssistantOutput> {
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const serviceCatalog = input.services
         .map((s) => `- ${s.name}: ${s.price} (${s.duration}) — ${s.description}`)
         .join("\n");
@@ -63,23 +61,13 @@ STRICT OPERATING RULES:
 3. If customer confirms date/time, provide an appointment confirmation summary with 📅, ⏰, 📍.
 4. Keep messages warm, polite, and formatted nicely for WhatsApp.`;
 
-      const formattedHistory = (input.conversationHistory || []).map((msg) => ({
-        role: (msg.sender === "customer" ? "user" : "assistant") as "user" | "assistant",
-        content: msg.text,
-      }));
+      const historyText = (input.conversationHistory || [])
+        .map((m) => `${m.sender === "customer" ? "Customer" : "Assistant"}: ${m.text}`)
+        .join("\n");
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...formattedHistory,
-          { role: "user", content: input.incomingMessage },
-        ],
-        max_tokens: 350,
-        temperature: 0.6,
-      });
+      const userPrompt = `${historyText ? `Previous Conversation:\n${historyText}\n\n` : ""}Customer (${input.customerName || "Customer"}): "${input.incomingMessage}"\n\nGenerate your helpful WhatsApp response:`;
 
-      const reply = response.choices[0]?.message?.content?.trim() || "";
+      const reply = (await generateText(userPrompt, systemPrompt)).trim();
 
       let appointmentIntent = null;
       const lower = input.incomingMessage.toLowerCase();
@@ -104,7 +92,7 @@ STRICT OPERATING RULES:
         isDemo: false,
       };
     } catch (err: any) {
-      console.warn("[AI WhatsApp Assistant] OpenAI notice, using smart local assistant:", err?.message);
+      console.warn("[AI WhatsApp Assistant] Gemini notice, using smart local assistant:", err?.message);
     }
   }
 

@@ -63,6 +63,7 @@ interface SettingsClientProps {
   } | null;
   isGoogleConfigured: boolean;
   initialWhatsAppHealth?: HealthInfo;
+  initialGeminiHealth?: HealthInfo;
   initialOpenAIHealth?: HealthInfo;
   initialSupabaseHealth?: HealthInfo;
 }
@@ -74,9 +75,10 @@ export function SettingsClient({
     status: "NEEDS_CONFIGURATION",
     message: "Missing WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.",
   },
+  initialGeminiHealth,
   initialOpenAIHealth = {
     status: "NEEDS_CONFIGURATION",
-    message: "Missing OPENAI_API_KEY.",
+    message: "Missing GEMINI_API_KEY.",
   },
   initialSupabaseHealth = {
     status: "NEEDS_CONFIGURATION",
@@ -369,6 +371,104 @@ export function SettingsClient({
     }
   };
 
+  // Google Gemini AI State & Handlers
+  const [geminiHealth, setGeminiHealth] = useState<HealthInfo>(
+    initialGeminiHealth || initialOpenAIHealth || {
+      status: "NEEDS_CONFIGURATION",
+      message: "Missing GEMINI_API_KEY in environment.",
+    }
+  );
+  const [isTestingGemini, setIsTestingGemini] = useState(false);
+  const [geminiTestResult, setGeminiTestResult] = useState<{
+    status: "idle" | "testing" | "success" | "error";
+    message: string;
+  }>({ status: "idle", message: "" });
+  const [isGeminiModalOpen, setIsGeminiModalOpen] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState("");
+  const [isSubmittingGemini, setIsSubmittingGemini] = useState(false);
+  const [geminiModalError, setGeminiModalError] = useState<string | null>(null);
+  const [geminiModalSuccess, setGeminiModalSuccess] = useState<string | null>(null);
+
+  const handleTestGemini = async () => {
+    setIsTestingGemini(true);
+    setGeminiTestResult({ status: "testing", message: "Connecting to Google Gemini API (gemini-2.5-flash)..." });
+    try {
+      const res = await fetch("/api/gemini/test", { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setGeminiTestResult({
+          status: "success",
+          message: "Connected",
+        });
+        setGeminiHealth({
+          status: "CONNECTED",
+          message: data.message || "Connected & Active: Google Gemini API authenticated successfully (gemini-2.5-flash).",
+        });
+      } else {
+        const errMsg = data.message || data.error || "Failed to connect to Google Gemini API.";
+        setGeminiTestResult({
+          status: "error",
+          message: errMsg,
+        });
+        setGeminiHealth({
+          status: "ERROR",
+          message: errMsg,
+        });
+      }
+    } catch (err: any) {
+      const errMsg = err?.message || "Failed to reach Gemini API endpoint.";
+      setGeminiTestResult({
+        status: "error",
+        message: errMsg,
+      });
+      setGeminiHealth({
+        status: "ERROR",
+        message: errMsg,
+      });
+    } finally {
+      setIsTestingGemini(false);
+    }
+  };
+
+  const handleConnectGemini = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingGemini(true);
+    setGeminiModalError(null);
+    setGeminiModalSuccess(null);
+
+    try {
+      const res = await fetch("/api/gemini/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: geminiKeyInput }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || "Failed to verify Google Gemini API Key.");
+      }
+
+      setGeminiModalSuccess("Connected to Google Gemini successfully!");
+      setGeminiHealth({
+        status: "CONNECTED",
+        message: data.message || "Connected & Active: Google Gemini API authenticated successfully (gemini-2.5-flash).",
+      });
+      setGeminiTestResult({
+        status: "success",
+        message: "Connected",
+      });
+
+      setTimeout(() => {
+        setIsGeminiModalOpen(false);
+        setGeminiModalSuccess(null);
+      }, 1500);
+    } catch (err: any) {
+      setGeminiModalError(err.message || "Connection failed.");
+    } finally {
+      setIsSubmittingGemini(false);
+    }
+  };
+
   // OpenAI Modal State & Handler
   const [isOpenAIModalOpen, setIsOpenAIModalOpen] = useState(false);
   const [isSubmittingOpenAI, setIsSubmittingOpenAI] = useState(false);
@@ -469,6 +569,7 @@ export function SettingsClient({
       if (res.ok) {
         const data = await res.json();
         if (data.whatsapp) setWhatsappHealth(data.whatsapp);
+        if (data.gemini) setGeminiHealth(data.gemini);
         if (data.openai) setOpenaiHealth(data.openai);
         if (data.supabase) setSupabaseHealth(data.supabase);
       }
@@ -723,6 +824,82 @@ export function SettingsClient({
           </div>
         </div>
 
+        {/* Google Gemini AI Engine Section */}
+        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-blue-500" />
+              <h2 className="font-semibold text-sm">Google Gemini AI Engine</h2>
+              <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono text-blue-600 dark:text-blue-400 border-blue-500/30">
+                gemini-2.5-flash
+              </Badge>
+            </div>
+            {geminiHealth.status === "CONNECTED" ? (
+              <Badge variant="success" className="gap-1 text-xs py-0.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
+                <CheckCircle2 className="h-3 w-3" /> Connected
+              </Badge>
+            ) : (
+              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium border ${getStatusBadge(geminiHealth.status).variant}`}>
+                {getStatusBadge(geminiHealth.status).label}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Powers AI review writing on /review/[slug], 1-click Google review replies, marketing post captions, competitor intelligence, and automated website generation.
+          </p>
+
+          <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-foreground">
+                {geminiTestResult.status === "success"
+                  ? geminiTestResult.message
+                  : geminiTestResult.status === "error"
+                  ? geminiTestResult.message
+                  : geminiHealth.message}
+              </p>
+              <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                Model: gemini-2.5-flash &nbsp;|&nbsp; Variable: GEMINI_API_KEY (Server-side)
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <Button
+                id="test-gemini-btn"
+                size="sm"
+                variant="outline"
+                onClick={handleTestGemini}
+                disabled={isTestingGemini}
+                className="text-xs h-8 gap-1.5 border-blue-500/40 hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isTestingGemini ? "animate-spin" : ""}`} />
+                {isTestingGemini ? "Testing..." : "Test Gemini"}
+              </Button>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => setIsGeminiModalOpen(true)}
+                className="text-xs h-8 gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                {geminiHealth.status === "CONNECTED" ? "Update Key" : "Configure Key"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Test feedback banner */}
+          {geminiTestResult.status === "success" && (
+            <div className="mt-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span><strong>Connected:</strong> Google Gemini API authenticated successfully and active with model gemini-2.5-flash.</span>
+            </div>
+          )}
+          {geminiTestResult.status === "error" && (
+            <div className="mt-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+              <X className="h-4 w-4 shrink-0" />
+              <span><strong>Error:</strong> {geminiTestResult.message}</span>
+            </div>
+          )}
+        </div>
+
         {/* WhatsApp Connection Modal */}
         <Dialog open={isConnectModalOpen} onOpenChange={setIsConnectModalOpen}>
           <DialogContent className="sm:max-w-[480px]">
@@ -888,16 +1065,16 @@ export function SettingsClient({
                 onAction: () => setIsConnectModalOpen(true),
               },
               {
-                name: "OpenAI API (GPT-4o & DALL-E)",
-                key: "OPENAI_API_KEY",
-                status: getStatusBadge(openaiHealth.status).label,
-                badgeVariant: getStatusBadge(openaiHealth.status).variant,
+                name: "Google Gemini AI (gemini-2.5-flash)",
+                key: "GEMINI_API_KEY",
+                status: geminiHealth.status === "CONNECTED" ? "Connected" : getStatusBadge(geminiHealth.status).label,
+                badgeVariant: getStatusBadge(geminiHealth.status).variant,
                 details:
-                  openaiHealth.status === "CONNECTED"
-                    ? "OpenAI API authenticated and ready (GPT-4o & DALL-E active)."
-                    : "Connect your OpenAI API key to power review replies, post generator, and chatbot.",
-                actionLabel: openaiHealth.status === "CONNECTED" ? "Update Key" : "Connect",
-                onAction: () => setIsOpenAIModalOpen(true),
+                  geminiHealth.status === "CONNECTED"
+                    ? (geminiTestResult.message ? `Connected: ${geminiTestResult.message}` : "Connected & Active: Google Gemini ready (gemini-2.5-flash).")
+                    : (geminiHealth.message || "Missing GEMINI_API_KEY in environment."),
+                actionLabel: isTestingGemini ? "Testing..." : "Test Gemini",
+                onAction: handleTestGemini,
               },
               {
                 name: "Supabase (Database & Storage)",
@@ -948,6 +1125,82 @@ export function SettingsClient({
             ))}
           </div>
         </div>
+
+        {/* Google Gemini Connection Modal */}
+        <Dialog open={isGeminiModalOpen} onOpenChange={setIsGeminiModalOpen}>
+          <DialogContent className="sm:max-w-[460px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-blue-600" />
+                Connect Google Gemini API
+              </DialogTitle>
+              <DialogDescription>
+                Provide your Google Gemini API key to enable AI review generation, 1-click review replies, post captions, and website generator using model <code>gemini-2.5-flash</code>.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleConnectGemini} className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="gemini-modal-key" className="text-xs font-semibold">
+                  Google Gemini API Key <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="gemini-modal-key"
+                  placeholder="AIzaSy... or AQ.Ab8..."
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.target.value)}
+                  required
+                  type="password"
+                  className="text-xs font-mono"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Get your free API key from{" "}
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary hover:underline font-medium"
+                  >
+                    aistudio.google.com/app/apikey
+                  </a>
+                </p>
+              </div>
+
+              {geminiModalError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+                  {geminiModalError}
+                </div>
+              )}
+
+              {geminiModalSuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {geminiModalSuccess}
+                </div>
+              )}
+
+              <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsGeminiModalOpen(false)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmittingGemini}
+                  className="text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  {isSubmittingGemini ? "Verifying with Gemini..." : "Verify & Save Key"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* OpenAI Connection Modal */}
         <Dialog open={isOpenAIModalOpen} onOpenChange={setIsOpenAIModalOpen}>

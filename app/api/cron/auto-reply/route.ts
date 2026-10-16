@@ -8,7 +8,7 @@ import {
   matchAndMarkGoogleReview,
 } from "@/lib/business-store";
 import { listReviews, replyToReview, sanitizeId } from "@/lib/google-business";
-import { getOpenAIClient, isOpenAIConfigured } from "@/lib/ai/openai";
+import { generateText, isGeminiConfigured } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -22,32 +22,26 @@ async function generateAutoReplyText(
   const firstName = reviewerName ? reviewerName.trim().split(" ")[0] : "Customer";
   const phone = businessPhone || "our support phone";
 
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-      const prompt = `You are the owner of "${businessName}". Write a genuine, human response to a Google review.
-Reviewer: ${firstName}
-Rating: ${rating} out of 5 stars
-Comment: "${comment || "(Star rating only)"}"
-
+      const systemPrompt = `You are the owner of "${businessName}". Write a genuine, human response to a Google review.
 RULES:
 1. Address them by their first name (${firstName}) and mention our business name (${businessName}).
 2. Max 3 sentences (short, punchy, heartfelt).
 3. If 4-5 stars: Warmly thank them for visiting and supporting us.
-4. If 1-3 stars: Sincerly apologize for falling short and offer our direct contact number (${phone}) so we can resolve this personally.
+4. If 1-3 stars: Sincerely apologize for falling short and offer our direct contact number (${phone}) so we can resolve this personally.
 5. No cliché copy-paste templates. Sound completely unique and natural.`;
 
-      const res = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        max_tokens: 150,
-        temperature: 0.7,
-      });
+      const userPrompt = `Reviewer: ${firstName}
+Rating: ${rating} out of 5 stars
+Comment: "${comment || "(Star rating only)"}"
 
-      const reply = res.choices[0]?.message?.content?.trim();
-      if (reply) return reply;
+Write the response now:`;
+
+      const reply = await generateText(userPrompt, systemPrompt);
+      if (reply && reply.trim().length > 5) return reply.trim();
     } catch (e: any) {
-      console.warn("[Auto-Reply Cron] OpenAI fallback:", e?.message);
+      console.warn("[Auto-Reply Cron] Gemini fallback:", e?.message);
     }
   }
 

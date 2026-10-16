@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getOpenAIClient, isOpenAIConfigured } from "@/lib/ai/openai";
+import { generateText, isGeminiConfigured } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -109,10 +109,9 @@ export async function POST(request: NextRequest) {
 
     const detectedLang = userLanguage || detectLanguage(text);
 
-    // Call OpenAI LLM if configured
-    if (isOpenAIConfigured()) {
+    // Call Google Gemini LLM if configured
+    if (isGeminiConfigured()) {
       try {
-        const client = getOpenAIClient();
         const tagsString = Array.isArray(tags) && tags.length > 0 ? tags.join(", ") : "None specified";
 
         const systemPrompt = `You are an AI assistant helping a real customer write a natural, first-person Google review for "${businessName}" (${businessCategory}).
@@ -130,27 +129,17 @@ Customer Star Rating: ${rating}/5
 
 Generate the natural first-person review now:`;
 
-        const completion = await client.chat.completions.create({
-          model: "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          max_tokens: 200,
-          temperature: 0.6,
-        });
-
-        const aiReview = completion.choices[0]?.message?.content?.trim();
-        if (aiReview && aiReview.length > 10) {
+        const aiReview = await generateText(userPrompt, systemPrompt);
+        if (aiReview && aiReview.trim().length > 10) {
           return NextResponse.json({
             success: true,
-            improvedText: aiReview,
+            improvedText: aiReview.trim(),
             language: detectedLang,
-            source: "openai",
+            source: "gemini",
           });
         }
       } catch (aiErr: any) {
-        console.warn("[Review Funnel AI] OpenAI API notice, falling back to local engine:", aiErr?.message);
+        console.warn("[Review Funnel AI] Gemini API notice, falling back to local engine:", aiErr?.message);
       }
     }
 

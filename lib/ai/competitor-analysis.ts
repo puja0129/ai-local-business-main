@@ -2,17 +2,15 @@
  * AI Competitor Analysis Service
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 import type { Competitor, CompetitorAnalysisResult, Business } from "@/types";
 
 export async function analyzeCompetitors(
   business: Business,
   competitors: Competitor[]
 ): Promise<{ analysis: CompetitorAnalysisResult; isDemo: boolean }> {
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const systemPrompt = `You are a Local SEO and Business Strategy expert.
 Compare a primary local business against its local competitors based on rating, review count, photo count, and recent activity levels.
 Return a valid JSON object matching this structure:
@@ -31,7 +29,7 @@ Return a valid JSON object matching this structure:
   ]
 }
 Ensure exactly 4-5 recommendedActions prioritized as 'high', 'medium', 'low'.
-Allowed actionHref values: '/reviews', '/media', '/posts', '/profile-score', '/whatsapp'. Pure JSON only.`;
+Allowed actionHref values: '/reviews', '/media', '/posts', '/profile-score', '/whatsapp'. Return pure JSON only.`;
 
       const userPrompt = `Primary Business:
 Name: ${business.name}
@@ -51,26 +49,21 @@ ${competitors
 
 Provide comprehensive competitor benchmarking and high-impact actions.`;
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 700,
-        temperature: 0.7,
-        response_format: { type: "json_object" },
-      });
+      const raw = await generateText(userPrompt, systemPrompt);
+      const cleanJson = raw
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const parsed = JSON.parse(cleanJson) as CompetitorAnalysisResult;
 
-      const raw = response.choices[0]?.message?.content ?? "{}";
-      const parsed = JSON.parse(raw) as CompetitorAnalysisResult;
-
-      return {
-        analysis: parsed,
-        isDemo: false,
-      };
+      if (parsed.summary && Array.isArray(parsed.recommendedActions)) {
+        return {
+          analysis: parsed,
+          isDemo: false,
+        };
+      }
     } catch (err: any) {
-      console.warn("[AI Competitor Analysis] OpenAI notice, using localized analysis engine:", err?.message);
+      console.warn("[AI Competitor Analysis] Gemini notice, using localized analysis engine:", err?.message);
     }
   }
 

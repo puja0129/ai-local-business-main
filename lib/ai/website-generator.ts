@@ -3,16 +3,14 @@
  * Produces structured JSON website content and SEO meta tags.
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 import type { WebsiteGenerationInput, WebsiteSection } from "@/types";
 
 export async function generateWebsiteContent(
   input: WebsiteGenerationInput
 ): Promise<{ content: WebsiteSection; isDemo: boolean }> {
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const systemPrompt = `You are an elite local business website architect and conversion copywriter.
 Generate a complete, high-converting structured website for a local business.
 Return a valid JSON object matching this exact structure:
@@ -73,25 +71,20 @@ Services Offered: ${input.services.join(", ")}
 Phone: ${input.phone}
 Email: ${input.email}
 
-Generate complete website JSON now.`;
+Generate complete website JSON now:`;
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 1500,
-        temperature: 0.7,
-        response_format: { type: "json_object" },
-      });
+      const raw = await generateText(userPrompt, systemPrompt);
+      const cleanJson = raw
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const parsed = JSON.parse(cleanJson) as WebsiteSection;
 
-      const raw = response.choices[0]?.message?.content ?? "{}";
-      const parsed = JSON.parse(raw) as WebsiteSection;
-
-      return { content: parsed, isDemo: false };
+      if (parsed.hero && parsed.services && Array.isArray(parsed.services)) {
+        return { content: parsed, isDemo: false };
+      }
     } catch (err: any) {
-      console.warn("[AI Website Generator] OpenAI notice, using localized generator engine:", err?.message);
+      console.warn("[AI Website Generator] Gemini notice, using localized generator engine:", err?.message);
     }
   }
 

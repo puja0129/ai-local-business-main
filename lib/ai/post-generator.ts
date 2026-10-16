@@ -2,7 +2,7 @@
  * AI Google Business Profile Post Generator
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 
 export interface GeneratePostInput {
   businessName: string;
@@ -24,14 +24,15 @@ export interface GeneratedPost {
 export async function generatePost(
   input: GeneratePostInput
 ): Promise<GeneratedPost> {
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const systemPrompt = `You are a social media and Google Business Profile post copywriter.
-Create engaging, professional posts for local businesses.
-Return a JSON object with: title (max 60 chars), body (max 300 chars), imagePrompt (commercial photo prompt for the post).
-No markdown fences around the JSON, just raw JSON.`;
+Create engaging, high-conversion posts for local businesses.
+Return a valid JSON object with exactly these fields:
+- "title": (max 60 chars)
+- "body": (engaging caption, max 300 chars)
+- "imagePrompt": (commercial photograph prompt for the post)
+Return raw JSON only, no markdown explanation.`;
 
       const userPrompt = `Business: ${input.businessName} (${input.businessCategory}) in ${input.location}
 Post Type: ${input.postType}
@@ -40,23 +41,19 @@ Tone: ${input.tone}
 Language: ${input.language}
 CTA: ${input.cta}
 
-Create a compelling Google Business Profile post.`;
+Generate the post JSON now:`;
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 400,
-        temperature: 0.8,
-        response_format: { type: "json_object" },
-      });
-
-      const raw = response.choices[0]?.message?.content ?? "{}";
-      return JSON.parse(raw) as GeneratedPost;
+      const raw = await generateText(userPrompt, systemPrompt);
+      const cleanJson = raw
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const parsed = JSON.parse(cleanJson) as GeneratedPost;
+      if (parsed.title && parsed.body) {
+        return parsed;
+      }
     } catch (err: any) {
-      console.warn("[AI Post Generator] OpenAI error, falling back to local engine:", err?.message);
+      console.warn("[AI Post Generator] Gemini error, falling back to local engine:", err?.message);
     }
   }
 

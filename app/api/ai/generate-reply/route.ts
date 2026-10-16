@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       language,
       message: isDemo
         ? "Demo Mode — AI response simulated."
-        : "AI response generated successfully via OpenAI.",
+        : "AI response generated successfully via Google Gemini.",
     });
   } catch (error) {
     console.error("[generate-reply] Error:", error);

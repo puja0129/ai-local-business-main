@@ -2,7 +2,7 @@
  * AI Review Reply Generation Service
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 import type { ReviewTone } from "@/types";
 
 export interface GenerateReplyInput {
@@ -22,10 +22,8 @@ export async function generateReviewReply(
   const language = input.language ?? "English";
   const businessName = input.businessName || "Our Business";
 
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const systemPrompt = `You are the business owner and manager for "${businessName}", a local ${input.businessCategory || "business"}.
 Write a genuine, personalized reply to a Google Business Profile review.
 
@@ -57,20 +55,12 @@ Review Text: "${input.reviewText || "(No written comment, star rating only)"}"
 
 Generate the owner's response now.`;
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 300,
-        temperature: 0.7,
-      });
-
-      const reply = response.choices[0]?.message?.content?.trim() ?? "";
-      return { reply, isDemo: false, model: "gpt-4o-mini" };
+      const reply = await generateText(userPrompt, systemPrompt);
+      if (reply && reply.trim().length > 5) {
+        return { reply: reply.trim(), isDemo: false, model: "gemini-2.5-flash" };
+      }
     } catch (err: any) {
-      console.warn("[AI Review Reply] OpenAI generation notice, falling back to local engine:", err?.message);
+      console.warn("[AI Review Reply] Gemini generation notice, falling back to local engine:", err?.message);
     }
   }
 

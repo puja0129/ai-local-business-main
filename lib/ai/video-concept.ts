@@ -3,7 +3,7 @@
  * Creates compelling short-form video reels and scripts for local businesses.
  */
 
-import { getOpenAIClient, isOpenAIConfigured } from "./openai";
+import { generateText, isGeminiConfigured } from "../ai";
 import type { VideoConcept } from "@/types";
 
 export interface GenerateVideoConceptInput {
@@ -21,10 +21,8 @@ export async function generateVideoConcept(
   const duration = input.durationSeconds || 15;
   const tone = input.tone || "Engaging & Premium";
 
-  if (isOpenAIConfigured()) {
+  if (isGeminiConfigured()) {
     try {
-      const client = getOpenAIClient();
-
       const systemPrompt = `You are a viral social media director specializing in short-form video reels (Instagram Reels, TikTok, YouTube Shorts, Google Business Updates) for local businesses.
 Create a structured video storyboard script.
 Return a valid JSON object matching this exact structure:
@@ -49,19 +47,12 @@ Tone: ${tone}
 
 Generate the video reel concept now.`;
 
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 600,
-        temperature: 0.7,
-        response_format: { type: "json_object" },
-      });
-
-      const raw = response.choices[0]?.message?.content ?? "{}";
-      const parsed = JSON.parse(raw);
+      const raw = await generateText(userPrompt, systemPrompt);
+      const cleanJson = raw
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const parsed = JSON.parse(cleanJson);
 
       return {
         concept: {
@@ -70,12 +61,12 @@ Generate the video reel concept now.`;
           hook: parsed.hook || "Looking for a fresh new look?",
           scenes: parsed.scenes || [],
           callToAction: parsed.callToAction || "Book your appointment today.",
-          caption: parsed.caption || `Experience premium care at ${input.businessName}! #LocalBusiness #HairCare`,
+          caption: parsed.caption || `Experience premium care at ${input.businessName}! #LocalBusiness #Growth`,
         },
         isDemo: false,
       };
     } catch (err: any) {
-      console.warn("[AI Video Concept] OpenAI notice, using localized video engine:", err?.message);
+      console.warn("[AI Video Concept] Gemini notice, using localized video engine:", err?.message);
     }
   }
 

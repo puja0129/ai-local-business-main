@@ -7,6 +7,7 @@ import {
   getValidAccessToken,
 } from "@/lib/business-store";
 import { checkWhatsAppHealth } from "@/lib/whatsapp/client";
+import { checkGeminiHealth } from "@/lib/ai";
 import { checkOpenAIHealth } from "@/lib/ai/openai";
 import { checkSupabaseHealth } from "@/lib/supabase";
 
@@ -32,9 +33,9 @@ export async function GET() {
     const isAuthenticated = !!effectiveEmail;
 
     // Run external health checks in parallel
-    const [whatsappResult, openaiResult, supabaseResult] = await Promise.all([
+    const [whatsappResult, geminiResult, supabaseResult] = await Promise.all([
       checkWhatsAppHealth(),
-      checkOpenAIHealth(),
+      checkGeminiHealth(),
       checkSupabaseHealth(),
     ]);
 
@@ -101,7 +102,8 @@ export async function GET() {
           : "No active Google user session.",
       },
       whatsapp: whatsappResult,
-      openai: openaiResult,
+      gemini: geminiResult,
+      openai: geminiResult,
       supabase: supabaseResult,
     });
   } catch (error: any) {
