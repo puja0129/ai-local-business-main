@@ -892,7 +892,7 @@ export function SettingsClient({
 
           {!isConnected && (
             <div className="mt-4">
-              <OAuthErrorHelper emailAttempted={user?.email || "darshikpatel10@gmail.com"} />
+              <OAuthErrorHelper emailAttempted={user?.email || "your-email@gmail.com"} />
             </div>
           )}
         </div>

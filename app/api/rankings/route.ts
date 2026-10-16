@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const sessionEmail = session?.user?.email || undefined;
     const sessionName = session?.user?.name || undefined;
     const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || "darshikpatel10@gmail.com";
+    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
     const business = getStoredBusiness(effectiveEmail);
 
     if (!business) {
@@ -25,8 +25,8 @@ export async function GET(request: NextRequest) {
         snapshots: {},
         grids: {},
         averageRanks: {},
-        businessName: "Radha Krishna Marketing",
-        location: "Bodakdev, Ahmedabad, Gujarat",
+        businessName: userStore.userName ? `${userStore.userName}'s Business` : null,
+        location: null,
       });
     }
 

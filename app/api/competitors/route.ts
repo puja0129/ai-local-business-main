@@ -16,7 +16,7 @@ export async function GET() {
     const sessionEmail = session?.user?.email || undefined;
     const sessionName = session?.user?.name || undefined;
     const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || "darshikpatel10@gmail.com";
+    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
     const business = getStoredBusiness(effectiveEmail);
 
     if (!business) {

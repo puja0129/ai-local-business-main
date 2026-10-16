@@ -122,22 +122,25 @@ export function ReviewsClient() {
       if (bizData.business) {
         setBusinessInfo({
           id: bizData.business.id,
-          name: bizData.business.name || "Radha Krishna Marketing",
-          category: bizData.business.category || "Digital Marketing Agency",
+          name: bizData.business.name || "My Business",
+          category: bizData.business.category || "Local Business",
           googleReviewUri: bizData.business.website || "",
           email: bizData.connectedAccount?.email || "",
-          slug: bizData.business.slug || "radha-krishna-marketing",
-          googlePlaceId: bizData.business.googlePlaceId || bizData.business.placeId || "ChIJ7894981048102948",
+          slug: bizData.business.slug || "my-business",
+          googlePlaceId: bizData.business.googlePlaceId || bizData.business.placeId || "",
         });
       } else {
+        const userEmail = bizData.connectedAccount?.email || "";
+        const userName = bizData.connectedAccount?.owner || (userEmail ? userEmail.split("@")[0] : "My Business");
+        const userSlug = (userEmail ? userEmail.split("@")[0] : "business").toLowerCase().replace(/[^a-z0-9]/g, "-");
         setBusinessInfo({
           id: "default",
-          name: "Radha Krishna Marketing",
-          category: "Digital Marketing Agency",
-          googleReviewUri: "https://search.google.com/local/writereview?placeid=ChIJ7894981048102948",
-          email: "darshikpatel10@gmail.com",
-          slug: "radha-krishna-marketing",
-          googlePlaceId: "ChIJ7894981048102948",
+          name: userName,
+          category: "Local Business",
+          googleReviewUri: "",
+          email: userEmail,
+          slug: userSlug,
+          googlePlaceId: "",
         });
       }
 
@@ -346,7 +349,7 @@ export function ReviewsClient() {
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Active profile: <strong className="text-foreground">{businessInfo?.name || "Radha Krishna Marketing"}</strong> • Follows Google Review Policies (No Gating · No Incentives)
+            Active profile: <strong className="text-foreground">{businessInfo?.name || "Your Business"}</strong> • Follows Google Review Policies (No Gating · No Incentives)
           </p>
         </div>
 
@@ -575,8 +578,8 @@ export function ReviewsClient() {
                   <ReviewCard
                     key={review.id}
                     review={review}
-                    businessName={businessInfo?.name || "Radha Krishna Marketing"}
-                    businessCategory={businessInfo?.category || "Digital Marketing Agency"}
+                    businessName={businessInfo?.name || "Your Business"}
+                    businessCategory={businessInfo?.category || "Local Business"}
                     onReplyPublished={handleReplyPublished}
                   />
                 ))
@@ -756,7 +759,7 @@ export function ReviewsClient() {
             </div>
 
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {businessInfo?.name || "Radha Krishna Marketing"}
+              {businessInfo?.name || "Your Business"}
             </h3>
 
             {/* Stars */}

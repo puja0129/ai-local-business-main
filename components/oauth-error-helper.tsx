@@ -9,11 +9,13 @@ interface OAuthErrorHelperProps {
   defaultExpanded?: boolean;
 }
 
-export function OAuthErrorHelper({ emailAttempted = "darshikpatel10@gmail.com", defaultExpanded = false }: OAuthErrorHelperProps) {
+export function OAuthErrorHelper({ emailAttempted = "your-email@gmail.com", defaultExpanded = false }: OAuthErrorHelperProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [copied, setCopied] = useState(false);
 
-  const redirectUri = "http://localhost:3000/api/auth/callback/google";
+  const redirectUri = typeof window !== "undefined"
+    ? `${window.location.origin}/api/auth/callback/google`
+    : "http://localhost:3000/api/auth/callback/google";
 
   const handleCopyUri = () => {
     navigator.clipboard.writeText(redirectUri);
@@ -28,10 +30,10 @@ export function OAuthErrorHelper({ emailAttempted = "darshikpatel10@gmail.com", 
           <ShieldAlert className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
           <div>
             <h4 className="font-semibold text-amber-900 dark:text-amber-200 text-sm">
-              Fix Google OAuth "Error 403: access_denied"
+              Fix Google OAuth "Error 403: access_denied" (Project 163104368363)
             </h4>
             <p className="text-amber-800/80 dark:text-amber-300/80 text-xs mt-0.5 leading-relaxed">
-              If Google displays <span className="font-medium">"Access blocked: WhatsApp SaaS has not completed the Google verification process"</span>, your Google Cloud project is in <strong>Testing mode</strong>.
+              If Google displays <span className="font-medium">"Access blocked: WhatsApp SaaS has not completed the Google verification process"</span> (Project 163...), your Google Cloud OAuth app is in <strong>Testing mode</strong>. Add your Gmail as a Test User or click Publish App in Google Cloud Console.
             </p>
           </div>
         </div>

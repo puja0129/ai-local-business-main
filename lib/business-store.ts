@@ -118,10 +118,6 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
   const store = loadMultiStore();
 
   if (!userEmail || !userEmail.trim()) {
-    const keys = Object.keys(store.businesses);
-    if (keys.length > 0 && store.businesses[keys[0]]?.business) {
-      return store.businesses[keys[0]];
-    }
     return {
       userEmail: "",
       userName: "",
@@ -469,7 +465,35 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
   const key = userEmail.toLowerCase().trim();
   const userStore = getStoreForUser(key);
 
-  if (!userStore.business) return null;
+  if (!userStore.business) {
+    const newBizId = `biz-${Date.now()}`;
+    const newBiz: Business = {
+      id: newBizId,
+      userId: key,
+      name: updates.name || (userStore.userName ? `${userStore.userName}'s Business` : "My Business"),
+      category: updates.category || "Local Business",
+      location: updates.location || "Local",
+      address: updates.address || "",
+      phone: updates.phone ?? null,
+      website: updates.website ?? null,
+      email: key,
+      description: updates.description ?? null,
+      googleLocationId: updates.googleLocationId ?? null,
+      googleAccountId: updates.googleAccountId ?? null,
+      rating: updates.rating || 5.0,
+      reviewCount: updates.reviewCount || 0,
+      photoCount: updates.photoCount || 0,
+      isDemo: false,
+      createdAt: new Date().toISOString(),
+      ...updates,
+    };
+    userStore.business = newBiz;
+    userStore.locations = [newBiz];
+    userStore.activeLocationId = newBizId;
+    store.businesses[key] = userStore;
+    saveMultiStore(store);
+    return newBiz;
+  }
 
   userStore.business = {
     ...userStore.business,
@@ -483,6 +507,8 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
         ...userStore.locations[idx],
         ...updates,
       };
+    } else {
+      userStore.locations.push(userStore.business);
     }
   }
 
@@ -1331,8 +1357,11 @@ export async function addReviewRequest(
   data: Partial<ReviewRequest>,
   userEmail?: string
 ): Promise<ReviewRequest> {
+  const effectiveEmail = userEmail || "";
+  if (!effectiveEmail) {
+    throw new Error("User email is required to add review request.");
+  }
   const store = loadMultiStore();
-  const effectiveEmail = userEmail || Object.keys(store.businesses)[0] || "darshikpatel10@gmail.com";
   const userStore = getStoreForUser(effectiveEmail);
 
   const reqId = data.id || `req-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;

@@ -36,6 +36,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getHourGreeting, cn } from "@/lib/utils";
 import { BusinessSwitcherModal } from "@/components/business-switcher-modal";
@@ -84,6 +86,16 @@ export function DashboardClient() {
   const [isPublishingReply, setIsPublishingReply] = useState(false);
   const [isGeneratingAIReply, setIsGeneratingAIReply] = useState(false);
   const [replyNotice, setReplyNotice] = useState<string | null>(null);
+
+  // Quick Connect Real Business Profile form state
+  const [bizFormName, setBizFormName] = useState("");
+  const [bizFormCategory, setBizFormCategory] = useState("Local Business");
+  const [bizFormAddress, setBizFormAddress] = useState("");
+  const [bizFormPhone, setBizFormPhone] = useState("");
+  const [bizFormWebsite, setBizFormWebsite] = useState("");
+  const [bizFormPlaceId, setBizFormPlaceId] = useState("");
+  const [isSavingBizForm, setIsSavingBizForm] = useState(false);
+  const [bizFormNotice, setBizFormNotice] = useState<string | null>(null);
 
   const loadDashboardData = useCallback(async (sync = false) => {
     try {
@@ -167,6 +179,40 @@ export function DashboardClient() {
 
   const handleSwitchGoogleAccount = () => {
     signIn("google", { callbackUrl: "/dashboard" });
+  };
+
+  const handleConnectRealBusiness = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bizFormName.trim()) return;
+    setIsSavingBizForm(true);
+    setBizFormNotice(null);
+    try {
+      const res = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "connect_real_business",
+          name: bizFormName.trim(),
+          category: bizFormCategory.trim(),
+          address: bizFormAddress.trim(),
+          phone: bizFormPhone.trim(),
+          website: bizFormWebsite.trim(),
+          googlePlaceId: bizFormPlaceId.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.business) {
+        setBusiness(data.business);
+        setBizFormNotice(`Success: "${data.business.name}" connected! Real data loaded.`);
+        await loadDashboardData();
+      } else {
+        setBizFormNotice(data.error || "Failed to save business details.");
+      }
+    } catch (err: any) {
+      setBizFormNotice(err?.message || "Failed to connect business.");
+    } finally {
+      setIsSavingBizForm(false);
+    }
   };
 
   // Review reply handlers
@@ -572,54 +618,148 @@ export function DashboardClient() {
         </Card>
       )}
 
-      {/* CASE 1C: No Business Profile Found for this connected Google Account (HTTP 200 with 0 profiles) */}
+      {/* CASE 1C: Connect Real Business for this Account */}
       {user?.email && locations.length === 0 && !loading && (syncStatus === "no_profile" || syncStatus === "pending") && (
-        <Card className="border-amber-500/40 bg-amber-500/10 shadow-sm animate-fade-in">
-          <CardContent className="p-6 space-y-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <AlertCircle className="h-5 w-5" />
+        <Card className="border border-blue-500/40 bg-gradient-to-br from-blue-500/10 via-card to-emerald-500/10 shadow-sm animate-fade-in">
+          <CardContent className="p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4 flex-wrap">
+              <div className="flex items-start gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-blue-600/15 border border-blue-600/30 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Building2 className="h-6 w-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-foreground">
+                    Connect Real Business for {user.email}
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
+                    Google account <strong>{user.email}</strong> is authenticated. Enter your business details below to load your real Google review link, AI review replies, ranking radar, and local website.
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-amber-950 dark:text-amber-100">
-                  No Google Business Profile Found for {user.email}
-                </h3>
-                <p className="text-xs text-amber-900/80 dark:text-amber-200/80 leading-relaxed max-w-3xl">
-                  This Google account is authorized and connected, but the Google Business Profile API returned zero business locations.
-                  If your business is registered under another Gmail account, please click &quot;Switch Google Account&quot; to sign in with that email, or invite this account as a Manager on Google Business Profile.
-                </p>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSyncNow}
+                  disabled={isSyncing}
+                  className="text-xs h-8 gap-1.5"
+                >
+                  <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
+                  Scan Google APIs
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleSwitchGoogleAccount}
+                  className="text-xs h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Switch Gmail
+                </Button>
               </div>
             </div>
 
-            <div className="pt-2 flex items-center gap-3 flex-wrap">
-              <Button
-                size="sm"
-                onClick={handleSwitchGoogleAccount}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 gap-1.5"
-              >
-                <Users className="h-3.5 w-3.5" />
-                Switch Google Account
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleSyncNow}
-                disabled={isSyncing}
-                className="text-xs h-8 gap-1.5"
-              >
-                <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
-                Scan Again
-              </Button>
-              <a
-                href="https://business.google.com"
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-semibold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1 ml-auto"
-              >
-                Open Google Business Profile Manager
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
+            {bizFormNotice && (
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs rounded-xl flex items-center justify-between">
+                <span>{bizFormNotice}</span>
+                <button onClick={() => setBizFormNotice(null)} className="font-bold ml-2">✕</button>
+              </div>
+            )}
+
+            <form onSubmit={handleConnectRealBusiness} className="space-y-4 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="space-y-1">
+                  <Label htmlFor="biz-name" className="text-xs font-semibold">
+                    Business Name <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="biz-name"
+                    required
+                    value={bizFormName}
+                    onChange={(e) => setBizFormName(e.target.value)}
+                    placeholder="e.g. Patel Healthcare Clinic"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="biz-category" className="text-xs font-semibold">
+                    Category
+                  </Label>
+                  <Input
+                    id="biz-category"
+                    value={bizFormCategory}
+                    onChange={(e) => setBizFormCategory(e.target.value)}
+                    placeholder="e.g. Dental Clinic / Salon / Restaurant"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="biz-placeid" className="text-xs font-semibold">
+                    Google Place ID (Optional)
+                  </Label>
+                  <Input
+                    id="biz-placeid"
+                    value={bizFormPlaceId}
+                    onChange={(e) => setBizFormPlaceId(e.target.value)}
+                    placeholder="ChIJ... for direct review links"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="biz-address" className="text-xs font-semibold">
+                    Address / City
+                  </Label>
+                  <Input
+                    id="biz-address"
+                    value={bizFormAddress}
+                    onChange={(e) => setBizFormAddress(e.target.value)}
+                    placeholder="e.g. S.G. Highway, Ahmedabad"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="biz-phone" className="text-xs font-semibold">
+                    Phone Number
+                  </Label>
+                  <Input
+                    id="biz-phone"
+                    value={bizFormPhone}
+                    onChange={(e) => setBizFormPhone(e.target.value)}
+                    placeholder="+91 98250 12345"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="biz-website" className="text-xs font-semibold">
+                    Website URL
+                  </Label>
+                  <Input
+                    id="biz-website"
+                    value={bizFormWebsite}
+                    onChange={(e) => setBizFormWebsite(e.target.value)}
+                    placeholder="https://mybusiness.com"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center gap-3">
+                <Button
+                  type="submit"
+                  disabled={isSavingBizForm || !bizFormName.trim()}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8 px-4 font-semibold gap-1.5"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {isSavingBizForm ? "Saving..." : "Save & Connect My Business"}
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       )}

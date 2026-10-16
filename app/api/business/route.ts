@@ -156,6 +156,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, ...scheduleResult });
     }
 
+    // Action: Connect real business profile directly
+    if (body.action === "connect_real_business") {
+      const updates: any = {
+        name: body.name?.trim() || (userName ? `${userName}'s Business` : "My Business"),
+        category: body.category?.trim() || "Local Business",
+        address: body.address?.trim() || "",
+        location: body.location?.trim() || body.address?.trim() || "Local",
+        phone: body.phone?.trim() || "",
+        website: body.website?.trim() || "",
+        googlePlaceId: body.googlePlaceId?.trim() || body.placeId?.trim() || "",
+        placeId: body.googlePlaceId?.trim() || body.placeId?.trim() || "",
+        rating: typeof body.rating === "number" ? body.rating : 5.0,
+        reviewCount: typeof body.reviewCount === "number" ? body.reviewCount : 0,
+        isGBPConnected: true,
+        verificationState: "VERIFIED",
+        lastSyncAt: new Date().toISOString(),
+      };
+      if (updates.googlePlaceId) {
+        updates.reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(updates.googlePlaceId)}`;
+      }
+      const updated = updateStoredBusiness(updates, userEmail);
+      return NextResponse.json({
+        success: true,
+        business: updated,
+        message: `Real business profile "${updated?.name}" connected successfully.`,
+      });
+    }
+
     // Update active business
     const updated = updateStoredBusiness(body, userEmail);
     return NextResponse.json({
