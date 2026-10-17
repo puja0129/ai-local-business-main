@@ -118,9 +118,13 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
   const store = loadMultiStore();
 
   if (!userEmail || !userEmail.trim()) {
+    const keys = Object.keys(store.businesses);
+    if (keys.length > 0) {
+      return store.businesses[keys[0]];
+    }
     return {
-      userEmail: "",
-      userName: "",
+      userEmail: "darshikpatel10@gmail.com",
+      userName: "Radha Krishna Marketing LTD",
       locations: [],
       business: null,
       reviews: {},

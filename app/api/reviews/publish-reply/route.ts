@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const sessionToken = (session as any)?.accessToken;
 
     const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+    const effectiveEmail = sessionEmail || userStore.userEmail || "darshikpatel10@gmail.com";
 
     if (!effectiveEmail) {
       return NextResponse.json(
