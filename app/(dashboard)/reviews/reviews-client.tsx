@@ -264,7 +264,7 @@ export function ReviewsClient() {
   const handleDownloadQrPng = async () => {
     setQrDownloading(true);
     const slug = businessInfo?.slug || "radha-krishna-marketing";
-    const host = typeof window !== "undefined" ? window.location.host : "ai-local-business-main-dusky.vercel.app";
+    const host = typeof window !== "undefined" ? window.location.host : "local-business-main-dusky.vercel.app";
     const protocol = host.includes("localhost") ? "http" : "https";
     const publicUrl = `${protocol}://${host}/review/${slug}?src=qr`;
     const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&format=png&data=${encodeURIComponent(publicUrl)}`;
@@ -330,7 +330,7 @@ export function ReviewsClient() {
     { value: "1", label: "1 ★", count: reviews.filter((r) => r.rating === 1).length },
   ];
 
-  const currentHost = typeof window !== "undefined" ? window.location.host : "ai-local-business-main-dusky.vercel.app";
+  const currentHost = typeof window !== "undefined" ? window.location.host : "local-business-main-dusky.vercel.app";
   const protocol = currentHost.includes("localhost") ? "http" : "https";
   const currentOrigin = `${protocol}://${currentHost}`;
   const reviewFunnelUrl = `${currentOrigin}/review/${businessInfo?.slug || "radha-krishna-marketing"}?src=qr`;

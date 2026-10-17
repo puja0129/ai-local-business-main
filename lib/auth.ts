@@ -3,6 +3,14 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { saveUserCredentials, getUserCredentials, syncWithGBP } from "./business-store";
 
+// Ensure canonical Vercel URL is used for OAuth redirect_uri
+if (process.env.NEXTAUTH_URL && process.env.NEXTAUTH_URL.includes("ai-local-business-main-dusky")) {
+  process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
+}
+if (process.env.AUTH_URL && process.env.AUTH_URL.includes("ai-local-business-main-dusky")) {
+  process.env.AUTH_URL = process.env.AUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
+}
+
 if (!process.env.AUTH_SECRET) {
   process.env.AUTH_SECRET = process.env.NEXTAUTH_SECRET || "ai-local-business-dev-secret-key-1234567890";
 }

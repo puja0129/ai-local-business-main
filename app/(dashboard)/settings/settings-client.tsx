@@ -939,7 +939,7 @@ export function SettingsClient({
                 <p className="text-muted-foreground">
                   <strong>Callback URL:</strong>{" "}
                   <code className="text-foreground bg-background px-1 py-0.5 rounded border border-border/40 select-all">
-                    https://ai-local-business-main-dusky.vercel.app/api/whatsapp/webhook
+                    https://local-business-main-dusky.vercel.app/api/whatsapp/webhook
                   </code>
                 </p>
                 <p className="text-muted-foreground">
