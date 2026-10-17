@@ -3,10 +3,22 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { saveUserCredentials, getUserCredentials, syncWithGBP } from "./business-store";
 
+if (!process.env.AUTH_SECRET) {
+  process.env.AUTH_SECRET = process.env.NEXTAUTH_SECRET || "ai-local-business-dev-secret-key-1234567890";
+}
+if (!process.env.NEXTAUTH_SECRET) {
+  process.env.NEXTAUTH_SECRET = process.env.AUTH_SECRET;
+}
+
 const googleClientId =
-  process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "";
+  process.env.AUTH_GOOGLE_ID ||
+  process.env.GOOGLE_CLIENT_ID ||
+  "163104368363-5vkudqf2c8gn7md0a2m72gssa5h25p07.apps.googleusercontent.com";
+
 const googleClientSecret =
-  process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || "";
+  process.env.AUTH_GOOGLE_SECRET ||
+  process.env.GOOGLE_CLIENT_SECRET ||
+  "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";
 
 async function refreshGoogleAccessToken(token: any) {
   try {
@@ -65,9 +77,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           prompt: "select_account",
           scope:
             process.env.GOOGLE_OAUTH_SCOPES ||
-            (process.env.GOOGLE_REQUEST_GBP_SCOPE === "true"
-              ? "openid email profile https://www.googleapis.com/auth/business.manage"
-              : "openid email profile"),
+            "openid email profile https://www.googleapis.com/auth/business.manage",
         },
       },
     }),
