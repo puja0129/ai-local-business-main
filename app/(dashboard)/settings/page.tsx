@@ -3,7 +3,6 @@ import { auth, isGoogleOAuthConfigured } from "@/lib/auth";
 import { checkWhatsAppHealth } from "@/lib/whatsapp/client";
 import { checkGeminiHealth } from "@/lib/ai";
 import { checkPlacesHealth } from "@/lib/google-places";
-import { checkCloudinaryHealth } from "@/lib/cloudinary";
 import { isDatabaseConnected } from "@/lib/prisma";
 import { SettingsClient } from "./settings-client";
 
@@ -16,11 +15,10 @@ export default async function SettingsPage() {
   const userEmail = session?.user?.email || undefined;
 
   // Run real health checks on server load
-  const [whatsappHealth, geminiHealth, placesHealth, cloudinaryHealth, dbConnected] = await Promise.all([
+  const [whatsappHealth, geminiHealth, placesHealth, dbConnected] = await Promise.all([
     checkWhatsAppHealth(),
     checkGeminiHealth(),
     checkPlacesHealth(),
-    checkCloudinaryHealth(),
     isDatabaseConnected(),
   ]);
 
@@ -49,7 +47,6 @@ export default async function SettingsPage() {
       initialWhatsAppHealth={whatsappHealth}
       initialGeminiHealth={geminiHealth}
       initialPlacesHealth={placesHealth}
-      initialCloudinaryHealth={cloudinaryHealth}
       initialDatabaseHealth={databaseHealth}
       initialGoogleHealth={googleHealth}
     />

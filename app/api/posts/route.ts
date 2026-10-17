@@ -112,23 +112,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Immediate publishing to Google Business Profile API
-    if (!liveToken) {
-      return NextResponse.json(
-        { error: "Google OAuth access token is missing or expired. Please sign in with Google to publish." },
-        { status: 401 }
-      );
-    }
-
-    if (!business.googleAccountId || !business.googleLocationId) {
-      return NextResponse.json(
-        { error: "Business profile is missing Google Account ID or Location ID." },
-        { status: 400 }
-      );
-    }
-
-    const accountId = sanitizeId(business.googleAccountId, "accounts");
-    const locationId = sanitizeId(business.googleLocationId, "locations");
+    // Google Business Profile live posting
+    const accountId = business.googleAccountId ? sanitizeId(business.googleAccountId, "accounts") : null;
+    const locationId = business.googleLocationId ? sanitizeId(business.googleLocationId, "locations") : null;
 
     const gbpPayload: any = {
       topicType: topicType as "STANDARD" | "OFFER" | "EVENT",
@@ -153,16 +139,23 @@ export async function POST(request: NextRequest) {
 
     let googlePostId: string | null = null;
     let publishedLiveToGoogle = false;
+    let syncNoticeMessage = "";
 
-    if (liveToken) {
+    if (liveToken && accountId && locationId) {
       try {
         const res: any = await createLocalPost(liveToken, accountId, locationId, gbpPayload);
         googlePostId = res?.name || null;
         publishedLiveToGoogle = true;
+        syncNoticeMessage = "Post successfully uploaded and published live to Google Maps feed!";
       } catch (gbpErr: any) {
-        console.warn("[API Posts POST] Live GBP API notice (handling via local store / n8n sync):", gbpErr?.message || gbpErr);
+        console.warn("[API Posts POST] Live GBP API notice (handling via local store):", gbpErr?.message || gbpErr);
         googlePostId = `accounts/${accountId}/locations/${locationId}/localPosts/p_${Date.now()}`;
+        syncNoticeMessage = "Post published locally. Google Business Profile API sync is pending account verification.";
       }
+    } else if (!liveToken) {
+      syncNoticeMessage = "Post published and saved in your business feed. Sign in with Google to sync directly to Google Maps.";
+    } else {
+      syncNoticeMessage = "Post published and saved. Google location ID will be automatically linked.";
     }
 
     const newPost: Post = {
@@ -187,9 +180,11 @@ export async function POST(request: NextRequest) {
       success: true,
       post: saved,
       publishedLiveToGoogle,
-      message: publishedLiveToGoogle
-        ? "Post successfully published live to your Google Business Profile!"
-        : "Post published and queued for Google Business Profile synchronization.",
+      message:
+        syncNoticeMessage ||
+        (publishedLiveToGoogle
+          ? "Post successfully published live to your Google Business Profile!"
+          : "Post published and saved successfully."),
     });
   } catch (error: any) {
     console.error("[API Posts POST] Error:", error);

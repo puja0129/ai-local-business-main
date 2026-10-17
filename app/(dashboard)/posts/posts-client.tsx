@@ -188,9 +188,10 @@ export function PostsClient() {
       setPosts((prev) => [data.post, ...prev]);
       setPublishedId(data.post.id);
       setPublishNotice(
-        data.publishedLiveToGoogle
-          ? "Published live to Google Business Profile!"
-          : "Post published and saved successfully."
+        data.message ||
+          (data.publishedLiveToGoogle
+            ? "Published live to Google Business Profile!"
+            : "Post published and saved successfully.")
       );
       setTimeout(() => setPublishNotice(null), 5000);
       setShowCreateForm(false);

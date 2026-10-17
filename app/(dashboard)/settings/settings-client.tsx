@@ -64,10 +64,7 @@ interface SettingsClientProps {
   isGoogleConfigured: boolean;
   initialWhatsAppHealth?: HealthInfo;
   initialGeminiHealth?: HealthInfo;
-  initialOpenAIHealth?: HealthInfo;
-  initialSupabaseHealth?: HealthInfo;
   initialPlacesHealth?: HealthInfo;
-  initialCloudinaryHealth?: HealthInfo;
   initialDatabaseHealth?: HealthInfo;
   initialGoogleHealth?: HealthInfo;
 }
@@ -80,21 +77,9 @@ export function SettingsClient({
     message: "Missing WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.",
   },
   initialGeminiHealth,
-  initialOpenAIHealth = {
-    status: "NEEDS_CONFIGURATION",
-    message: "Missing GEMINI_API_KEY.",
-  },
-  initialSupabaseHealth = {
-    status: "NEEDS_CONFIGURATION",
-    message: "Missing NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  },
   initialPlacesHealth = {
     status: "NEEDS_CONFIGURATION",
     message: "Missing GOOGLE_PLACES_API_KEY in environment.",
-  },
-  initialCloudinaryHealth = {
-    status: "NEEDS_CONFIGURATION",
-    message: "Missing CLOUDINARY credentials in environment.",
   },
   initialDatabaseHealth = {
     status: "NEEDS_CONFIGURATION",
@@ -393,7 +378,7 @@ export function SettingsClient({
 
   // Google Gemini AI State & Handlers
   const [geminiHealth, setGeminiHealth] = useState<HealthInfo>(
-    initialGeminiHealth || initialOpenAIHealth || {
+    initialGeminiHealth || {
       status: "NEEDS_CONFIGURATION",
       message: "Missing GEMINI_API_KEY in environment.",
     }
@@ -489,142 +474,8 @@ export function SettingsClient({
     }
   };
 
-  // OpenAI Modal State & Handler
-  const [isOpenAIModalOpen, setIsOpenAIModalOpen] = useState(false);
-  const [isSubmittingOpenAI, setIsSubmittingOpenAI] = useState(false);
-  const [openaiKey, setOpenaiKey] = useState("");
-  const [openaiError, setOpenaiError] = useState<string | null>(null);
-  const [openaiSuccess, setOpenaiSuccess] = useState<string | null>(null);
-
-  const handleConnectOpenAI = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmittingOpenAI(true);
-    setOpenaiError(null);
-    setOpenaiSuccess(null);
-
-    try {
-      const res = await fetch("/api/openai/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey: openaiKey }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to verify OpenAI API Key.");
-      }
-
-      setOpenaiSuccess(data.message || "Connected to OpenAI successfully!");
-      setOpenaiHealth({
-        status: "CONNECTED",
-        message: "Connected & Active: OpenAI API authenticated successfully (GPT-4o & DALL-E ready).",
-      });
-
-      setTimeout(() => {
-        setIsOpenAIModalOpen(false);
-        setOpenaiSuccess(null);
-      }, 1500);
-    } catch (err: any) {
-      setOpenaiError(err.message || "Connection failed.");
-    } finally {
-      setIsSubmittingOpenAI(false);
-    }
-  };
-
-  // Supabase Modal State & Handler
-  const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
-  const [isSubmittingSupabase, setIsSubmittingSupabase] = useState(false);
-  const [supabaseForm, setSupabaseForm] = useState({
-    url: "",
-    anonKey: "",
-    serviceRoleKey: "",
-  });
-  const [supabaseError, setSupabaseError] = useState<string | null>(null);
-  const [supabaseSuccess, setSupabaseSuccess] = useState<string | null>(null);
-
-  const handleConnectSupabase = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmittingSupabase(true);
-    setSupabaseError(null);
-    setSupabaseSuccess(null);
-
-    try {
-      const res = await fetch("/api/supabase/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(supabaseForm),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to verify Supabase configuration.");
-      }
-
-      setSupabaseSuccess(data.message || "Connected to Supabase successfully!");
-      setSupabaseHealth({
-        status: "CONNECTED",
-        message: "Connected & Active: Supabase PostgreSQL database reachable and responsive.",
-      });
-
-      setTimeout(() => {
-        setIsSupabaseModalOpen(false);
-        setSupabaseSuccess(null);
-      }, 1500);
-    } catch (err: any) {
-      setSupabaseError(err.message || "Connection failed.");
-    } finally {
-      setIsSubmittingSupabase(false);
-    }
-  };
-
-
-  // Cloudinary Modal State & Handler
-  const [isCloudinaryModalOpen, setIsCloudinaryModalOpen] = useState(false);
-  const [isSubmittingCloudinary, setIsSubmittingCloudinary] = useState(false);
-  const [cloudinaryForm, setCloudinaryForm] = useState({
-    cloudName: "",
-    apiKey: "",
-    apiSecret: "",
-  });
-  const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
-  const [cloudinarySuccess, setCloudinarySuccess] = useState<string | null>(null);
-
-  const handleConnectCloudinary = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmittingCloudinary(true);
-    setCloudinaryError(null);
-    setCloudinarySuccess(null);
-    try {
-      const res = await fetch("/api/cloudinary/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cloudinaryForm),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to verify Cloudinary credentials.");
-      }
-      setCloudinarySuccess(data.message || "Connected to Cloudinary successfully!");
-      setCloudinaryHealth({
-        status: "CONNECTED",
-        message: "Connected & Active: Cloudinary Media Storage configured.",
-      });
-      setTimeout(() => {
-        setIsCloudinaryModalOpen(false);
-        setCloudinarySuccess(null);
-      }, 1500);
-    } catch (err: any) {
-      setCloudinaryError(err.message || "Connection failed.");
-    } finally {
-      setIsSubmittingCloudinary(false);
-    }
-  };
-
   const [whatsappHealth, setWhatsappHealth] = useState<HealthInfo>(initialWhatsAppHealth);
-  const [openaiHealth, setOpenaiHealth] = useState<HealthInfo>(initialOpenAIHealth);
-  const [supabaseHealth, setSupabaseHealth] = useState<HealthInfo>(initialSupabaseHealth);
   const [placesHealth, setPlacesHealth] = useState<HealthInfo>(initialPlacesHealth);
-  const [cloudinaryHealth, setCloudinaryHealth] = useState<HealthInfo>(initialCloudinaryHealth);
   const [databaseHealth, setDatabaseHealth] = useState<HealthInfo>(initialDatabaseHealth);
   const [googleHealth, setGoogleHealth] = useState<HealthInfo>(initialGoogleHealth);
 
@@ -649,7 +500,6 @@ export function SettingsClient({
         if (service === "database") setDatabaseHealth(updated);
         if (service === "google" || service === "gbp") setGoogleHealth(updated);
         if (service === "places") setPlacesHealth(updated);
-        if (service === "cloudinary") setCloudinaryHealth(updated);
         if (service === "whatsapp") setWhatsappHealth(updated);
       } else {
         const errMsg = data.message || data.error || `Connection test failed for ${service}.`;
@@ -665,7 +515,6 @@ export function SettingsClient({
         if (service === "database") setDatabaseHealth(updated);
         if (service === "google" || service === "gbp") setGoogleHealth(updated);
         if (service === "places") setPlacesHealth(updated);
-        if (service === "cloudinary") setCloudinaryHealth(updated);
         if (service === "whatsapp") setWhatsappHealth(updated);
       }
     } catch (err: any) {
@@ -687,10 +536,7 @@ export function SettingsClient({
         const data = await res.json();
         if (data.whatsapp) setWhatsappHealth(data.whatsapp);
         if (data.gemini) setGeminiHealth(data.gemini);
-        if (data.openai) setOpenaiHealth(data.openai);
-        if (data.supabase) setSupabaseHealth(data.supabase);
         if (data.places) setPlacesHealth(data.places);
-        if (data.cloudinary) setCloudinaryHealth(data.cloudinary);
         if (data.database) setDatabaseHealth(data.database);
         if (data.googleOAuth) {
           setGoogleHealth({
@@ -1178,8 +1024,8 @@ export function SettingsClient({
                 status: databaseHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(databaseHealth.status).label,
                 badgeVariant: getStatusBadge(databaseHealth.status).variant,
                 details: databaseHealth.message || "Database connection status pending verification.",
-                onAction: () => setIsSupabaseModalOpen(true),
-                actionLabel: "Configure DB",
+                onAction: () => handleTestService("database"),
+                actionLabel: "Test DB",
               },
               {
                 id: "google",
@@ -1200,16 +1046,6 @@ export function SettingsClient({
                 details: placesHealth.message || "Missing GOOGLE_PLACES_API_KEY in environment.",
                 onAction: () => setIsFindPlaceModalOpen(true),
                 actionLabel: "Find Place ID",
-              },
-              {
-                id: "cloudinary",
-                name: "Cloudinary Media Studio",
-                key: "CLOUDINARY_CLOUD_NAME, API_KEY & API_SECRET",
-                status: cloudinaryHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(cloudinaryHealth.status).label,
-                badgeVariant: getStatusBadge(cloudinaryHealth.status).variant,
-                details: cloudinaryHealth.message || "Missing Cloudinary credentials for media upload.",
-                onAction: () => setIsCloudinaryModalOpen(true),
-                actionLabel: "Configure Cloudinary",
               },
               {
                 id: "whatsapp",
@@ -1355,279 +1191,7 @@ export function SettingsClient({
           </DialogContent>
         </Dialog>
 
-        {/* OpenAI Connection Modal */}
-        <Dialog open={isOpenAIModalOpen} onOpenChange={setIsOpenAIModalOpen}>
-          <DialogContent className="sm:max-w-[460px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-purple-600" />
-                Connect OpenAI API
-              </DialogTitle>
-              <DialogDescription>
-                Provide your OpenAI API key to enable GPT-4o AI review replies, marketing post generator, and WhatsApp AI Concierge.
-              </DialogDescription>
-            </DialogHeader>
 
-            <form onSubmit={handleConnectOpenAI} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="openai-key" className="text-xs font-semibold">
-                  OpenAI API Key <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="openai-key"
-                  placeholder="sk-proj-..."
-                  value={openaiKey}
-                  onChange={(e) => setOpenaiKey(e.target.value)}
-                  required
-                  type="password"
-                  className="text-xs font-mono"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Get your key from{" "}
-                  <a
-                    href="https://platform.openai.com/api-keys"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    platform.openai.com/api-keys
-                  </a>
-                </p>
-              </div>
-
-              {openaiError && (
-                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-                  {openaiError}
-                </div>
-              )}
-
-              {openaiSuccess && (
-                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {openaiSuccess}
-                </div>
-              )}
-
-              <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsOpenAIModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={isSubmittingOpenAI}
-                  className="text-xs bg-purple-600 hover:bg-purple-700 text-white"
-                >
-                  {isSubmittingOpenAI ? "Verifying with OpenAI..." : "Verify & Connect OpenAI"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Supabase Connection Modal */}
-        <Dialog open={isSupabaseModalOpen} onOpenChange={setIsSupabaseModalOpen}>
-          <DialogContent className="sm:max-w-[480px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Database className="h-5 w-5 text-emerald-600" />
-                Connect Supabase Database
-              </DialogTitle>
-              <DialogDescription>
-                Connect your Supabase project for persistent cloud storage, review records, WhatsApp messages, and audit logs.
-              </DialogDescription>
-            </DialogHeader>
-
-            <form onSubmit={handleConnectSupabase} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="supabase-url" className="text-xs font-semibold">
-                  Supabase Project URL <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="supabase-url"
-                  placeholder="https://xyzcompany.supabase.co"
-                  value={supabaseForm.url}
-                  onChange={(e) => setSupabaseForm({ ...supabaseForm, url: e.target.value })}
-                  required
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="supabase-anon" className="text-xs font-semibold">
-                  Supabase Anon (Public) Key <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="supabase-anon"
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  value={supabaseForm.anonKey}
-                  onChange={(e) => setSupabaseForm({ ...supabaseForm, anonKey: e.target.value })}
-                  required
-                  type="password"
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="supabase-service" className="text-xs font-semibold">
-                  Service Role Key <span className="text-muted-foreground font-normal">(Optional, for server operations)</span>
-                </Label>
-                <Input
-                  id="supabase-service"
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  value={supabaseForm.serviceRoleKey}
-                  onChange={(e) => setSupabaseForm({ ...supabaseForm, serviceRoleKey: e.target.value })}
-                  type="password"
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <p className="text-[11px] text-muted-foreground">
-                Find your project credentials in{" "}
-                <a
-                  href="https://supabase.com/dashboard"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  Supabase Dashboard &gt; Project Settings &gt; API
-                </a>
-              </p>
-
-              {supabaseError && (
-                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-                  {supabaseError}
-                </div>
-              )}
-
-              {supabaseSuccess && (
-                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {supabaseSuccess}
-                </div>
-              )}
-
-              <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsSupabaseModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={isSubmittingSupabase}
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {isSubmittingSupabase ? "Verifying with Supabase..." : "Verify & Connect Supabase"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Cloudinary Connection Modal */}
-        <Dialog open={isCloudinaryModalOpen} onOpenChange={setIsCloudinaryModalOpen}>
-          <DialogContent className="sm:max-w-[460px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-indigo-600" />
-                Connect Cloudinary Media Studio
-              </DialogTitle>
-              <DialogDescription>
-                Configure Cloudinary to enable photo/video storage for Google Business Profile media posts and WhatsApp catalog items.
-              </DialogDescription>
-            </DialogHeader>
-
-            <form onSubmit={handleConnectCloudinary} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="cloudinary-cloud-name" className="text-xs font-semibold">
-                  Cloud Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="cloudinary-cloud-name"
-                  placeholder="e.g. dxyz1234"
-                  value={cloudinaryForm.cloudName}
-                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, cloudName: e.target.value })}
-                  required
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="cloudinary-api-key" className="text-xs font-semibold">
-                  API Key <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="cloudinary-api-key"
-                  placeholder="e.g. 192837465019283"
-                  value={cloudinaryForm.apiKey}
-                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, apiKey: e.target.value })}
-                  required
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="cloudinary-api-secret" className="text-xs font-semibold">
-                  API Secret <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="cloudinary-api-secret"
-                  placeholder="e.g. abcd_1234_efgh_5678"
-                  value={cloudinaryForm.apiSecret}
-                  onChange={(e) => setCloudinaryForm({ ...cloudinaryForm, apiSecret: e.target.value })}
-                  required
-                  type="password"
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              {cloudinaryError && (
-                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-                  {cloudinaryError}
-                </div>
-              )}
-
-              {cloudinarySuccess && (
-                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {cloudinarySuccess}
-                </div>
-              )}
-
-              <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsCloudinaryModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={isSubmittingCloudinary}
-                  className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
-                >
-                  {isSubmittingCloudinary ? "Verifying with Cloudinary..." : "Verify & Save Credentials"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
 
         {/* Google Business Profile Details */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">

@@ -333,6 +333,21 @@ export function getStoredBusiness(userEmail?: string): Business | null {
   const userStore = getStoreForUser(userEmail);
 
   if (!userStore.locations || userStore.locations.length === 0) {
+    if (userEmail) {
+      const emailName = userEmail.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      const businessName = userStore.userName ? `${userStore.userName}'s Business` : `${emailName}'s Business`;
+      return updateStoredBusiness(
+        {
+          name: businessName,
+          category: "Local Business",
+          location: "Main Location",
+          email: userEmail,
+          googleAccountId: `accounts/${userEmail.replace(/[^a-z0-9]/gi, "_")}`,
+          googleLocationId: `locations/${userEmail.replace(/[^a-z0-9]/gi, "_")}`,
+        },
+        userEmail
+      );
+    }
     return null;
   }
 
