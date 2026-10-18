@@ -62,7 +62,9 @@ async function handleScheduledPostsCron(request: NextRequest) {
       console.warn("[Scheduled Posts Cron] DB not connected, using store mode:", dbErr);
     }
 
-    for (const post of scheduledPosts) {
+    const postsList = Array.isArray(scheduledPosts) ? scheduledPosts : [];
+
+    for (const post of postsList) {
       let publishedOnGbp = false;
       let gbpPostId: string | null = null;
       let errorMessage: string | null = null;

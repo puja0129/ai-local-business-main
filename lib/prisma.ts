@@ -40,7 +40,10 @@ export const prisma =
     get(_target, prop) {
       if (prop === "$queryRaw") return () => Promise.reject(new Error("Prisma client not connected"));
       return new Proxy({} as any, {
-        get() {
+        get(_t, method) {
+          if (typeof method === "string" && (method.includes("Many") || method.includes("findMany"))) {
+            return () => Promise.resolve([]);
+          }
           return () => Promise.resolve(null);
         },
       });
