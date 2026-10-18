@@ -31,6 +31,7 @@ import {
   HelpCircle,
   ChevronDown,
   ChevronUp,
+  Search,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -96,6 +97,12 @@ export function DashboardClient() {
   const [bizFormPlaceId, setBizFormPlaceId] = useState("");
   const [isSavingBizForm, setIsSavingBizForm] = useState(false);
   const [bizFormNotice, setBizFormNotice] = useState<string | null>(null);
+
+  // Google Places search inside Dashboard
+  const [placeSearchQuery, setPlaceSearchQuery] = useState("");
+  const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
+  const [placeSearchResults, setPlaceSearchResults] = useState<any[]>([]);
+  const [placeSearchError, setPlaceSearchError] = useState<string | null>(null);
 
   const loadDashboardData = useCallback(async (sync = false) => {
     try {
@@ -213,6 +220,43 @@ export function DashboardClient() {
     } finally {
       setIsSavingBizForm(false);
     }
+  };
+
+  const handleSearchPlaces = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const query = placeSearchQuery.trim() || bizFormName.trim();
+    if (!query) return;
+    setIsSearchingPlaces(true);
+    setPlaceSearchError(null);
+    try {
+      const res = await fetch("/api/settings/place-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "search", query }),
+      });
+      const data = await res.json();
+      if (res.ok && data.results) {
+        setPlaceSearchResults(data.results);
+        if (data.results.length === 0) {
+          setPlaceSearchError("No matching places found on Google Maps. Try typing your business name and city.");
+        }
+      } else {
+        setPlaceSearchError(data.error || "Failed to search Google Maps.");
+      }
+    } catch (err: any) {
+      setPlaceSearchError(err?.message || "Places search failed.");
+    } finally {
+      setIsSearchingPlaces(false);
+    }
+  };
+
+  const handleSelectPlaceResult = (place: any) => {
+    setBizFormName(place.name || "");
+    setBizFormCategory(place.primaryType || "Local Business");
+    setBizFormAddress(place.formattedAddress || "");
+    setBizFormPlaceId(place.id || "");
+    setPlaceSearchResults([]);
+    setPlaceSearchQuery("");
   };
 
   // Review reply handlers
@@ -534,7 +578,7 @@ export function DashboardClient() {
       )}
 
       {/* CASE 1B: Permission Denied (HTTP 403) */}
-      {user?.email && syncStatus === "permission_denied" && actionableError?.reason !== "SERVICE_DISABLED" && (
+      {user?.email && syncStatus === "permission_denied" && actionableError?.reason !== "SERVICE_DISABLED" && locations.length > 0 && (
         <Card className="border-rose-500/40 bg-rose-500/10 shadow-sm animate-fade-in">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-start gap-3.5">
@@ -619,7 +663,7 @@ export function DashboardClient() {
       )}
 
       {/* CASE 1C: Connect Real Business for this Account */}
-      {user?.email && locations.length === 0 && !loading && (syncStatus === "no_profile" || syncStatus === "pending") && (
+      {user?.email && locations.length === 0 && !loading && (
         <Card className="border border-blue-500/40 bg-gradient-to-br from-blue-500/10 via-card to-emerald-500/10 shadow-sm animate-fade-in">
           <CardContent className="p-6 space-y-5">
             <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -629,10 +673,10 @@ export function DashboardClient() {
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-lg font-bold text-foreground">
-                    Connect Real Business for {user.email}
+                    Connect Google Business Profile for {user.email}
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
-                    Google account <strong>{user.email}</strong> is authenticated. Enter your business details below to load your real Google review link, AI review replies, ranking radar, and local website.
+                    Google account <strong>{user.email}</strong> is authenticated. Search your business on Google Maps below or enter details to connect real Google reviews, AI auto-replies, and local rankings.
                   </p>
                 </div>
               </div>
@@ -658,6 +702,74 @@ export function DashboardClient() {
                   Switch Gmail
                 </Button>
               </div>
+            </div>
+
+            {/* Quick Search on Google Maps */}
+            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 space-y-3">
+              <div className="flex items-center gap-2">
+                <Search className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-xs font-bold text-foreground">Find Your Business on Google Maps</span>
+                <span className="text-[10px] text-muted-foreground ml-auto">Search name & city</span>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  value={placeSearchQuery}
+                  onChange={(e) => setPlaceSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSearchPlaces();
+                    }
+                  }}
+                  placeholder="e.g. Patel Healthcare Clinic Ahmedabad"
+                  className="h-8 text-xs bg-background"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleSearchPlaces()}
+                  disabled={isSearchingPlaces || (!placeSearchQuery.trim() && !bizFormName.trim())}
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 px-3 gap-1.5 flex-shrink-0 font-medium"
+                >
+                  <Search className={`h-3 w-3 ${isSearchingPlaces ? "animate-spin" : ""}`} />
+                  {isSearchingPlaces ? "Searching..." : "Search Google"}
+                </Button>
+              </div>
+
+              {placeSearchError && (
+                <p className="text-[11px] text-rose-500 font-medium">{placeSearchError}</p>
+              )}
+
+              {placeSearchResults.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[11px] font-semibold text-muted-foreground">Select your business to autofill details:</p>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {placeSearchResults.map((place) => (
+                      <div
+                        key={place.id}
+                        onClick={() => handleSelectPlaceResult(place)}
+                        className="p-2.5 rounded-lg border border-border bg-card hover:bg-accent/40 cursor-pointer flex items-center justify-between gap-3 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold truncate text-foreground">{place.name}</p>
+                          <p className="text-[11px] text-muted-foreground truncate">{place.formattedAddress}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            {place.rating && (
+                              <span className="text-[10px] text-amber-500 font-bold flex items-center gap-0.5">
+                                ★ {place.rating} ({place.userRatingCount || 0})
+                              </span>
+                            )}
+                            <span className="text-[10px] text-muted-foreground font-mono">ID: {place.id}</span>
+                          </div>
+                        </div>
+                        <Button size="sm" type="button" className="h-7 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white flex-shrink-0">
+                          Select
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {bizFormNotice && (
