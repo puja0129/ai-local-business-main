@@ -21,14 +21,10 @@ export async function GET(request: NextRequest) {
   if (accept.includes("application/json") || searchParams.get("json") === "true") {
     const clientId = process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "";
     const redirectUri =
-      process.env.GOOGLE_REDIRECT_URI ||
-      (origin.includes("localhost")
-        ? "http://localhost:3000/api/auth/callback/google"
-        : "https://local-business-main-dusky.vercel.app/api/auth/callback/google");
-    const scope =
-      searchParams.get("scope") ||
-      process.env.GOOGLE_OAUTH_SCOPES ||
-      "openid email profile";
+      process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://local-business-main-dusky.vercel.app/api/auth/callback/google"
+        : (process.env.GOOGLE_REDIRECT_URI || "http://localhost:3000/api/auth/callback/google");
+    const scope = "openid email profile";
 
     return NextResponse.json({
       authUrl: signinUrl,

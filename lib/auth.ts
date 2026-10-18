@@ -88,15 +88,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         params: {
           access_type: "offline",
           prompt: "select_account",
-          scope:
-            process.env.GOOGLE_REQUEST_GBP_SCOPE === "true"
-              ? "openid email profile https://www.googleapis.com/auth/business.manage"
-              : "openid email profile",
+          scope: "openid email profile",
           redirect_uri:
-            process.env.GOOGLE_REDIRECT_URI ||
-            (process.env.NODE_ENV === "production" || process.env.VERCEL
+            process.env.NODE_ENV === "production" || process.env.VERCEL
               ? "https://local-business-main-dusky.vercel.app/api/auth/callback/google"
-              : "http://localhost:3000/api/auth/callback/google"),
+              : (process.env.GOOGLE_REDIRECT_URI || "http://localhost:3000/api/auth/callback/google"),
         },
       },
       checks: ["state"],
