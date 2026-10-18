@@ -744,6 +744,22 @@
       "syncStatus": "synced",
       "syncMessage": "Live Google Business Profile connected: \"Radha Krishna Marketing\" (2 authorized locations).",
       "actionableError": null
+    },
+    "radhakrishnamarketingltd@gmail.com": {
+      "userEmail": "radhakrishnamarketingltd@gmail.com",
+      "userName": "radhakrishnamarketingltd",
+      "locations": [],
+      "business": null,
+      "reviews": {},
+      "posts": {},
+      "scheduledPosts": [],
+      "media": {},
+      "reviewRequests": [],
+      "syncHistory": [],
+      "lastSyncedAt": "2026-10-18T08:59:59.386Z",
+      "syncStatus": "pending",
+      "syncMessage": "Google Account connected (radhakrishnamarketingltd@gmail.com). Scanning authorized Business Profiles...",
+      "actionableError": null
     }
   }
 }
