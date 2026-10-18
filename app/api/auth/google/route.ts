@@ -26,8 +26,9 @@ export async function GET(request: NextRequest) {
         ? "http://localhost:3000/api/auth/callback/google"
         : "https://local-business-main-dusky.vercel.app/api/auth/callback/google");
     const scope =
+      searchParams.get("scope") ||
       process.env.GOOGLE_OAUTH_SCOPES ||
-      "openid email profile https://www.googleapis.com/auth/business.manage";
+      "openid email profile";
 
     return NextResponse.json({
       authUrl: signinUrl,

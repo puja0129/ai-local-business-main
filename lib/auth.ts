@@ -90,7 +90,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           prompt: "select_account",
           scope:
             process.env.GOOGLE_OAUTH_SCOPES ||
-            "openid email profile https://www.googleapis.com/auth/business.manage",
+            "openid email profile",
           redirect_uri:
             process.env.GOOGLE_REDIRECT_URI ||
             (process.env.NODE_ENV === "production" || process.env.VERCEL
