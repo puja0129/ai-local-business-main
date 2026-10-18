@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Persist reply to store
-    const updatedReview = replyToStoredReview(reviewId, replyText.trim(), effectiveEmail);
+    const updatedReview = replyToStoredReview(reviewId, replyText.trim(), sessionEmail);
 
     // Record audit log
     if (business?.id) {

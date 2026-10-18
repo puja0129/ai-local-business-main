@@ -49,7 +49,7 @@ Generate the exact owner reply (max 3 sentences, same language):`;
 
       const reply = await generateText(userPrompt, systemPrompt);
       if (reply && reply.trim().length > 5) {
-        return { reply: reply.trim().replace(/^["']|["']$/g, ""), isDemo: false, model: "gemini-2.5-flash" };
+        return { reply: reply.trim().replace(/^["']|["']$/g, ""), isDemo: false, model: "gemini-3.8-flash" };
       }
     } catch (err: any) {
       console.warn("[AI Review Reply] Gemini generation notice, falling back to local engine:", err?.message);

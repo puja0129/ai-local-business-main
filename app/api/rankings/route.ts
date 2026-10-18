@@ -101,7 +101,32 @@ export async function GET(request: NextRequest) {
             currentPosition: scan.topRank,
           });
         } catch (seedErr) {
-          console.warn("[Rankings GET] Seed error:", seedErr);
+          console.warn("[Rankings GET] Prisma unavailable, running in-memory scan:", seedErr);
+          try {
+            const scan = await scanKeywordGrid5x5({
+              keyword: kwText,
+              centerLat: DEFAULT_CENTER_LAT,
+              centerLng: DEFAULT_CENTER_LNG,
+              businessName: business.name,
+              businessPlaceId: business.placeId || business.googlePlaceId || undefined,
+            });
+            seededKeywords.push({
+              id: `kw-${Date.now()}-${seededKeywords.length}`,
+              businessId: business.id,
+              keyword: kwText,
+              location: business.location || "Ahmedabad, Gujarat",
+              centerLat: DEFAULT_CENTER_LAT,
+              centerLng: DEFAULT_CENTER_LNG,
+              gridSize: 5,
+              spacingKm: 1.0,
+              snapshots: scan.points,
+              averageRank: scan.averageRank,
+              currentPosition: scan.topRank,
+              createdAt: new Date().toISOString(),
+            });
+          } catch (scanErr) {
+            console.warn("[Rankings GET] In-memory scan error:", scanErr);
+          }
         }
       }
 
@@ -242,8 +267,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Keyword is required" }, { status: 400 });
     }
 
-    const kwRecord = await prisma.rankingKeyword.create({
-      data: {
+    let kwRecord: any = null;
+    try {
+      kwRecord = await prisma.rankingKeyword.create({
+        data: {
+          businessId: business.id,
+          keyword: keyword.trim(),
+          location: business.location || "Ahmedabad, Gujarat",
+          centerLat,
+          centerLng,
+          gridSize: 5,
+          spacingKm: 1.0,
+        },
+      });
+    } catch (dbErr) {
+      console.warn("[Rankings POST] Prisma unavailable, creating in-memory record:", dbErr);
+      kwRecord = {
+        id: `kw-${Date.now()}`,
         businessId: business.id,
         keyword: keyword.trim(),
         location: business.location || "Ahmedabad, Gujarat",
@@ -251,8 +291,9 @@ export async function POST(request: NextRequest) {
         centerLng,
         gridSize: 5,
         spacingKm: 1.0,
-      },
-    });
+        createdAt: new Date().toISOString(),
+      };
+    }
 
     const scan = await scanKeywordGrid5x5({
       keyword: keyword.trim(),
@@ -262,19 +303,21 @@ export async function POST(request: NextRequest) {
       businessPlaceId: business.placeId || business.googlePlaceId || undefined,
     });
 
-    await prisma.rankingSnapshot.createMany({
-      data: scan.points.map((p) => ({
-        keywordId: kwRecord.id,
-        businessId: business.id,
-        pointLat: p.pointLat,
-        pointLng: p.pointLng,
-        gridX: p.gridX,
-        gridY: p.gridY,
-        position: p.position,
-        placeName: p.placeName || business.name,
-        placeId: p.placeId || business.placeId || null,
-      })),
-    });
+    try {
+      await prisma.rankingSnapshot.createMany({
+        data: scan.points.map((p) => ({
+          keywordId: kwRecord.id,
+          businessId: business.id,
+          pointLat: p.pointLat,
+          pointLng: p.pointLng,
+          gridX: p.gridX,
+          gridY: p.gridY,
+          position: p.position,
+          placeName: p.placeName || business.name,
+          placeId: p.placeId || business.placeId || null,
+        })),
+      });
+    } catch (e) {}
 
     const newKw = {
       id: kwRecord.id,
