@@ -13,6 +13,25 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const userEmail = session?.user?.email || undefined;
+
+    // Return zero stats if not logged in
+    if (!userEmail) {
+      return NextResponse.json({
+        success: true,
+        stats: {
+          totalRequests: 0,
+          delivered: 0,
+          opened: 0,
+          reviewsCompleted: 0,
+          conversionRate: 0,
+          privateFeedbackCount: 0,
+          averageRating: 0,
+        },
+        recentRequests: [],
+        business: null,
+      });
+    }
+
     const biz = getStoredBusiness(userEmail);
 
     const stats = await getFunnelStats(biz?.id, userEmail);

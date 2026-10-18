@@ -11,39 +11,49 @@ export async function GET() {
   const sessionName = session?.user?.name || undefined;
   const sessionToken = (session as any)?.accessToken;
 
+  // If user is not logged in, return null/zero state
+  if (!sessionEmail) {
+    return NextResponse.json({
+      user: null,
+      hasLiveSession: false,
+      isGoogleConnected: false,
+      isGoogleOAuthConfigured: isConfigured,
+      business: null,
+      syncStatus: "disconnected",
+      syncMessage: "Please sign in to access your business profile.",
+      actionableError: null,
+      businessOwner: null,
+    });
+  }
+
   const userStore = getStoreForUser(sessionEmail, sessionName);
-  const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+  const effectiveEmail = sessionEmail;
   const effectiveName =
     sessionName ||
     userStore.userName ||
     (effectiveEmail ? effectiveEmail.split("@")[0] : null);
-  const liveToken = effectiveEmail ? await getValidAccessToken(effectiveEmail, sessionToken) : null;
+  const liveToken = await getValidAccessToken(effectiveEmail, sessionToken);
   const business = getStoredBusiness(effectiveEmail);
-  const isAuthenticated = !!effectiveEmail;
 
-  const user = isAuthenticated
-    ? {
-        name: effectiveName,
-        email: effectiveEmail,
-        image: session?.user?.image || null,
-      }
-    : null;
+  const user = {
+    name: effectiveName,
+    email: effectiveEmail,
+    image: session?.user?.image || null,
+  };
 
   return NextResponse.json({
     user,
-    hasLiveSession: !!sessionEmail,
-    isGoogleConnected: isAuthenticated,
+    hasLiveSession: true,
+    isGoogleConnected: true,
     isGoogleOAuthConfigured: isConfigured,
     business,
     syncStatus: userStore.syncStatus,
     syncMessage: userStore.syncMessage,
     actionableError: userStore.actionableError || null,
-    businessOwner: user
-      ? {
-          name: user.name || "Google User",
-          email: user.email || "",
-          businessName: business?.name || null,
-        }
-      : null,
+    businessOwner: {
+      name: user.name || "Google User",
+      email: user.email || "",
+      businessName: business?.name || null,
+    },
   });
 }

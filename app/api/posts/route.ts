@@ -24,10 +24,19 @@ export async function GET() {
   try {
     const session = await auth();
     const sessionEmail = session?.user?.email || undefined;
-    const userStore = getStoreForUser(sessionEmail);
-    const userEmail = sessionEmail || userStore.userEmail || undefined;
-    const posts = getStoredPosts(userEmail);
-    const business = getStoredBusiness(userEmail);
+
+    // Return zero posts if not logged in
+    if (!sessionEmail) {
+      return NextResponse.json({
+        posts: [],
+        count: 0,
+        businessId: null,
+        isReal: false,
+      });
+    }
+
+    const posts = getStoredPosts(sessionEmail);
+    const business = getStoredBusiness(sessionEmail);
 
     return NextResponse.json({
       posts,

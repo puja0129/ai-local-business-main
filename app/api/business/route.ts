@@ -23,8 +23,23 @@ export async function GET(request: NextRequest) {
     const sessionName = session?.user?.name || undefined;
     const sessionToken = (session as any)?.accessToken;
 
+    // Return zero/null business data if not logged in
+    if (!sessionEmail) {
+      return NextResponse.json({
+        business: null,
+        locations: [],
+        totalLocations: 0,
+        syncStatus: "disconnected",
+        syncMessage: "Please sign in to access your business profile.",
+        actionableError: null,
+        lastSyncedAt: null,
+        source: "google_business_profile",
+        isReal: false,
+      });
+    }
+
     const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+    const effectiveEmail = sessionEmail;
     const effectiveName =
       sessionName ||
       userStore.userName ||

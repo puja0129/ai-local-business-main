@@ -18,8 +18,20 @@ export async function GET(request: Request) {
     const sessionName = session?.user?.name || undefined;
     const sessionToken = (session as any)?.accessToken;
 
+    // Return zero reviews if not logged in
+    if (!sessionEmail) {
+      return NextResponse.json({
+        reviews: [],
+        count: 0,
+        isReal: false,
+        businessId: null,
+        businessName: null,
+        rating: 0,
+      });
+    }
+
     const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || undefined;
+    const effectiveEmail = sessionEmail;
     const effectiveName = sessionName || userStore.userName || undefined;
 
     const validToken = effectiveEmail
