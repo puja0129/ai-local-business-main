@@ -760,6 +760,87 @@
       "syncStatus": "pending",
       "syncMessage": "Google Account connected (radhakrishnamarketingltd@gmail.com). Scanning authorized Business Profiles...",
       "actionableError": null
+    },
+    "ayushrajdev2@gmail.com": {
+      "userEmail": "ayushrajdev2@gmail.com",
+      "userName": "ayushrajdev2",
+      "locations": [
+        {
+          "id": "biz-1792317050957",
+          "userId": "ayushrajdev2@gmail.com",
+          "name": "ayushrajdev2's Business",
+          "category": "Local Business",
+          "location": "Main Location",
+          "address": "",
+          "phone": null,
+          "website": null,
+          "email": "ayushrajdev2@gmail.com",
+          "description": null,
+          "googleLocationId": "locations/ayushrajdev2_gmail_com",
+          "googleAccountId": "accounts/ayushrajdev2_gmail_com",
+          "rating": 5,
+          "reviewCount": 0,
+          "photoCount": 0,
+          "isDemo": false,
+          "createdAt": "2026-10-18T09:50:50.957Z"
+        }
+      ],
+      "business": {
+        "id": "biz-1792317050957",
+        "userId": "ayushrajdev2@gmail.com",
+        "name": "ayushrajdev2's Business",
+        "category": "Local Business",
+        "location": "Main Location",
+        "address": "",
+        "phone": null,
+        "website": null,
+        "email": "ayushrajdev2@gmail.com",
+        "description": null,
+        "googleLocationId": "locations/ayushrajdev2_gmail_com",
+        "googleAccountId": "accounts/ayushrajdev2_gmail_com",
+        "rating": 5,
+        "reviewCount": 0,
+        "photoCount": 0,
+        "isDemo": false,
+        "createdAt": "2026-10-18T09:50:50.957Z"
+      },
+      "reviews": {},
+      "posts": {},
+      "scheduledPosts": [],
+      "media": {},
+      "reviewRequests": [],
+      "syncHistory": [
+        {
+          "timestamp": "2026-10-18T09:51:00.231Z",
+          "status": "permission_denied",
+          "message": "Google Business Profile permission denied (HTTP 403). Make sure this Google account has Owner or Manager permissions on business.google.com and granted the 'business.manage' scope.",
+          "locationCount": 0
+        },
+        {
+          "timestamp": "2026-10-18T09:50:47.246Z",
+          "status": "permission_denied",
+          "message": "Google Business Profile permission denied (HTTP 403). Make sure this Google account has Owner or Manager permissions on business.google.com and granted the 'business.manage' scope.",
+          "locationCount": 0
+        }
+      ],
+      "lastSyncedAt": "2026-10-18T09:51:00.231Z",
+      "syncStatus": "permission_denied",
+      "syncMessage": "Google Business Profile permission denied (HTTP 403). Make sure this Google account has Owner or Manager permissions on business.google.com and granted the 'business.manage' scope.",
+      "actionableError": {
+        "statusCode": 403,
+        "message": "Google Business Profile permission denied (HTTP 403). Make sure this Google account has Owner or Manager permissions on business.google.com and granted the 'business.manage' scope.",
+        "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+        "helpUrl": "https://business.google.com",
+        "rawError": "{\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Request had insufficient authentication scopes.\",\n    \"status\": \"PERMISSION_DENIED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\",\n        \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\",\n        \"domain\": \"googleapis.com\",\n        \"metadata\": {\n          \"service\": \"mybusinessaccountmanagement.googleapis.com\",\n          \"method\": \"google.mybusiness.accountmanagement.v1.Accounts.ListAccounts\"\n        }\n      }\n    ]\n  }\n}\n"
+      },
+      "credentials": {
+        "encryptedAccessToken": "51ef4bea2bfeae51ccbd8533:54136f830307adf06efce8b738c5f991:ac6202ac19229543fdc92f51a1df978ea738d045025fed7518a3cbb3cdb005f143a95221f9c364f62001b0bd34e5f4b75d1d0af43b4a8b83628619e8191ce2fd6295fb3b5b81122eb025694d946666b7e58528b55af6c298937e2956ba5de3f11c2238e60c63a1379479d3b066ec12b7454ebd2ff44e15feb309ada896514f990854f2dd59a86a37c44188d30ae1a6d964ea2aad40e9318a7a49407bb978054f171b7427b38d498452a0a1d7fb22b210bb29fa00cec2c5e02f50588120ea45f2ac1ef95f1302f576194424a384522aece189a3405714cbc4f1304dda8b80ea3ce6faca03efa71440e46ba33fcf842f91e29794739bb27f308d7e4c3d15f4fb47f618c38673176a25afb4bd9abd85db2d7aa942a31979c1deef30ef3d3d3fcb84c4b2562206821165d82a3064241ac04fa771069100c768df5e4cf59291ba156a9649edfd7079455b53a07f8303eaeaffd094683ba85449e18012d2df3b35",
+        "encryptedRefreshToken": "bc910a78d17c1b0ae56298f5:68b381be278f8082235ccae37b0d4bcb:641dc817408d5cb957deeaa8c53e24587e9cf9a52cf581c78698aa468aab89f0095306ba26c05c399c01283cff8722409c687b430341800a11361dbe477a4ed27e682fc878ffb352ae779a1771ef9dacee78d94b7770c0b39d3dbacda0eef67bb8c7574ad99af8",
+        "expiresAt": 1792320657,
+        "scope": "openid https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email",
+        "updatedAt": "2026-10-18T09:50:59.836Z"
+      },
+      "activeLocationId": "biz-1792317050957"
     }
   }
 }
