@@ -4,11 +4,16 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { saveUserCredentials, getUserCredentials, syncWithGBP } from "./business-store";
 
 // Ensure canonical Vercel URL is used for OAuth redirect_uri
-if (process.env.NEXTAUTH_URL && process.env.NEXTAUTH_URL.includes("ai-local-business-main-dusky")) {
-  process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
-}
-if (process.env.AUTH_URL && process.env.AUTH_URL.includes("ai-local-business-main-dusky")) {
-  process.env.AUTH_URL = process.env.AUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
+if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+  process.env.NEXTAUTH_URL = "https://local-business-main-dusky.vercel.app";
+  process.env.AUTH_URL = "https://local-business-main-dusky.vercel.app";
+} else {
+  if (process.env.NEXTAUTH_URL && process.env.NEXTAUTH_URL.includes("ai-local-business-main-dusky")) {
+    process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
+  }
+  if (process.env.AUTH_URL && process.env.AUTH_URL.includes("ai-local-business-main-dusky")) {
+    process.env.AUTH_URL = process.env.AUTH_URL.replace("ai-local-business-main-dusky", "local-business-main-dusky");
+  }
 }
 
 if (!process.env.AUTH_SECRET) {
@@ -88,6 +93,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             "openid email profile https://www.googleapis.com/auth/business.manage",
         },
       },
+      checks: ["state"],
     }),
     CredentialsProvider({
       name: "Business Account",
