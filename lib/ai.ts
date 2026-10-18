@@ -44,10 +44,10 @@ export async function generateText(prompt: string, system?: string): Promise<str
   }
 
   const ai = getGeminiClient();
-  // Resilient model fallback chain starting with active Gemini 3.5 / 3.8 flash models
+  // Resilient model fallback chain starting with active Gemini 3.8 / 3.5 flash models
   const modelsToTry = [
-    "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
     "gemini-3.5-flash",
     "gemini-flash-latest",
     "gemini-2.5-flash",

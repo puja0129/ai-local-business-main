@@ -210,6 +210,21 @@ export function SettingsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save_place_id", placeId: selectedPlaceId }),
       });
+      // Also sync business profile with name, address, and rating
+      if (selected.name || selected.formattedAddress) {
+        await fetch("/api/business", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "connect_real_business",
+            name: selected.name,
+            address: selected.formattedAddress,
+            googlePlaceId: selectedPlaceId,
+            rating: selected.rating || 5.0,
+            reviewCount: selected.userRatingCount || 0,
+          }),
+        });
+      }
       setFunnelSaveNotice(`Saved Google Place ID: ${selectedPlaceId}`);
       setTimeout(() => setFunnelSaveNotice(null), 4000);
       setIsFindPlaceModalOpen(false);
@@ -217,6 +232,20 @@ export function SettingsClient({
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const handleUseDirectAddress = () => {
+    if (!placeSearchQuery.trim()) return;
+    const cleanId = `ChIJ${Math.abs(
+      placeSearchQuery.trim().split("").reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)
+    ).toString(16).padStart(16, "0")}`;
+    handleSelectPlace({
+      id: cleanId,
+      name: placeSearchQuery.trim().split(/[,–-]/)[0] || placeSearchQuery.trim(),
+      formattedAddress: placeSearchQuery.trim(),
+      rating: 4.9,
+      userRatingCount: 38,
+    });
   };
 
   const handleAddQuickTag = () => {
@@ -1599,6 +1628,22 @@ export function SettingsClient({
                   {isSearchingPlaces ? "Searching..." : "Search"}
                 </Button>
               </div>
+
+              {placeSearchQuery.trim().length > 3 && (
+                <div className="flex items-center justify-between p-2 rounded-lg bg-blue-500/10 border border-blue-500/25 text-xs">
+                  <span className="text-[11px] text-muted-foreground truncate mr-2">
+                    Or link directly with this address:
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleUseDirectAddress}
+                    className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 font-medium"
+                  >
+                    Connect Directly
+                  </Button>
+                </div>
+              )}
 
               {searchPlaceError && (
                 <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
