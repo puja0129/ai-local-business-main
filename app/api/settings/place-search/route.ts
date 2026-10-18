@@ -11,9 +11,10 @@ export async function POST(request: NextRequest) {
     const userEmail = session?.user?.email || undefined;
     const body = await request.json();
     const { action, query, placeId, quickTags, autoReplyMode } = body;
+    const effectiveAction = action || (query ? "search" : (placeId ? "save_place_id" : ""));
 
     // Action 1: Search places using Places API (New) Text Search
-    if (action === "search") {
+    if (effectiveAction === "search") {
       if (!query || typeof query !== "string" || !query.trim()) {
         return NextResponse.json({ error: "Search query is required" }, { status: 400 });
       }
