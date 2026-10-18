@@ -44,7 +44,7 @@ Generate the Google Business Profile caption now:`;
     return NextResponse.json({
       success: true,
       caption,
-      model: isGeminiConfigured() ? "gemini-2.5-flash" : "local-template",
+      model: isGeminiConfigured() ? "gemini-3.8-flash" : "local-template",
     });
   } catch (err: any) {
     return NextResponse.json(

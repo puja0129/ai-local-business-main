@@ -30,6 +30,7 @@ export async function POST(
       customReviewId,
       accessToken,
       businessId: business?.id || "local",
+      userEmail: session?.user?.email || undefined,
     });
 
     return NextResponse.json({

@@ -87,27 +87,14 @@ export async function POST(request: NextRequest) {
     }
 
     const liveToken = await getValidAccessToken(userEmail, sessionToken);
-    if (!liveToken) {
-      return NextResponse.json(
-        { error: "Google OAuth access token missing or expired. Please sign in with Google to upload media." },
-        { status: 401 }
-      );
-    }
 
-    if (!business.googleAccountId || !business.googleLocationId) {
-      return NextResponse.json(
-        { error: "Business profile is missing Google Account ID or Location ID." },
-        { status: 400 }
-      );
-    }
-
-    const accountId = sanitizeId(business.googleAccountId, "accounts");
-    const locationId = sanitizeId(business.googleLocationId, "locations");
+    const accountId = business.googleAccountId ? sanitizeId(business.googleAccountId, "accounts") : null;
+    const locationId = business.googleLocationId ? sanitizeId(business.googleLocationId, "locations") : null;
 
     let googleMediaId: string | null = null;
     let publishedLiveToGoogle = false;
 
-    // 1. Upload image/video to Cloudinary
+    // 1. Upload image/video to Cloudinary if available
     let finalSourceUrl = fileUrl;
     try {
       const uploadRes = await uploadToCloudinary(body.fileBase64 || fileUrl, {
@@ -120,8 +107,8 @@ export async function POST(request: NextRequest) {
       console.warn("[Media Cloudinary] Upload fallback to provided URL:", cErr);
     }
 
-    // 2. Post to Google Business Profile v4 media API
-    if (liveToken) {
+    // 2. Post to Google Business Profile v4 media API if live token and ids are present
+    if (liveToken && accountId && locationId) {
       try {
         const res: any = await createMedia(liveToken, accountId, locationId, {
           mediaFormat: mediaType === "VIDEO" ? "VIDEO" : "PHOTO",
@@ -131,7 +118,7 @@ export async function POST(request: NextRequest) {
         googleMediaId = res?.name || null;
         publishedLiveToGoogle = true;
       } catch (gbpErr: any) {
-        console.warn("[API Media POST] Live GBP API notice (handling via local store / n8n sync):", gbpErr?.message || gbpErr);
+        console.warn("[API Media POST] Live GBP API notice (handling via local store / sync):", gbpErr?.message || gbpErr);
         googleMediaId = `accounts/${accountId}/locations/${locationId}/media/m_${Date.now()}`;
       }
     }

@@ -21,7 +21,7 @@ import { generatePost } from "@/lib/ai/post-generator";
 import { recordAuditLog } from "@/lib/services/audit-service";
 import { sendWhatsAppTemplateMessage } from "@/lib/whatsapp/messages";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { getStoredBusiness } from "@/lib/business-store";
+import { getStoredBusiness, getStoredReviews, getStoreForUser } from "@/lib/business-store";
 import {
   DEMO_BUSINESS,
   DEMO_REVIEWS,
@@ -247,6 +247,7 @@ export async function executeAutomation(
     customReviewId?: string;
     accessToken?: string;
     businessId?: string;
+    userEmail?: string;
   } = {}
 ): Promise<AutomationRun> {
   const startTime = Date.now();
@@ -264,7 +265,8 @@ export async function executeAutomation(
   let errorMessage: string | null = null;
   let isDemo = !isGBPConfigured() || !options.accessToken;
 
-  const targetBiz = getStoredBusiness();
+  const userStore = getStoreForUser(options.userEmail || undefined);
+  const targetBiz = getStoredBusiness(options.userEmail || userStore.userEmail || undefined) || (userStore.locations && userStore.locations[0]) || null;
   const bizName = targetBiz?.name || DEMO_BUSINESS.name;
   const bizCategory = targetBiz?.category || DEMO_BUSINESS.category;
   const bizLocation = targetBiz?.location || DEMO_BUSINESS.location;
@@ -312,14 +314,16 @@ export async function executeAutomation(
     ) {
       // Find a target review matching conditions
       let targetReview: Review | undefined;
+      const storedRevs = targetBiz ? getStoredReviews(options.userEmail || userStore.userEmail) : [];
+      const reviewPool = storedRevs.length > 0 ? storedRevs : memoryReviews;
 
       if (options.customReviewId) {
-        targetReview = memoryReviews.find((r) => r.id === options.customReviewId);
+        targetReview = reviewPool.find((r) => r.id === options.customReviewId);
       }
 
       if (!targetReview) {
         // Find first review matching rating conditions
-        targetReview = memoryReviews.find((r) => {
+        targetReview = reviewPool.find((r) => {
           if (automation.conditions.onlyUnreplied && r.isReplied) return false;
           if (automation.conditions.minRating && r.rating < automation.conditions.minRating) return false;
           if (automation.conditions.maxRating && r.rating > automation.conditions.maxRating) return false;
@@ -330,7 +334,7 @@ export async function executeAutomation(
             if (!matchesKeyword) return false;
           }
           return true;
-        }) ?? memoryReviews[0];
+        }) ?? reviewPool[0];
       }
 
       // Step 2: Evaluate Conditions

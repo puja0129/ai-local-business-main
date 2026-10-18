@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyCronOrSession } from "@/lib/cron-auth";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getStoredBusiness, getValidAccessToken } from "@/lib/business-store";
+import {
+  getStoredBusiness,
+  getValidAccessToken,
+  publishDueScheduledPosts,
+  getStoreForUser,
+} from "@/lib/business-store";
 import { createLocalPost, sanitizeId } from "@/lib/google-business";
 
 export const dynamic = "force-dynamic";
@@ -22,17 +28,39 @@ async function handleScheduledPostsCron(request: NextRequest) {
     }
 
     const now = new Date();
-
-    // Find all posts ready to be published
-    const scheduledPosts = await prisma.post.findMany({
-      where: {
-        status: "scheduled",
-        scheduledFor: { lte: now },
-      },
-      include: { business: true },
-    });
-
     const publishedResults = [];
+
+    // 1. Process store mode scheduled posts
+    try {
+      const session = await auth().catch(() => null);
+      const userStore = getStoreForUser(session?.user?.email || undefined);
+      const email = session?.user?.email || userStore.userEmail;
+      if (email) {
+        const storeRes = await publishDueScheduledPosts(email);
+        if (storeRes.publishedCount > 0) {
+          publishedResults.push({
+            storeModeCount: storeRes.publishedCount,
+            message: `Published ${storeRes.publishedCount} scheduled posts via local store.`,
+          });
+        }
+      }
+    } catch (storeErr) {
+      console.warn("[Scheduled Posts Cron] Store publish notice:", storeErr);
+    }
+
+    // 2. Process database scheduled posts if DB is connected
+    let scheduledPosts: any[] = [];
+    try {
+      scheduledPosts = await prisma.post.findMany({
+        where: {
+          status: "scheduled",
+          scheduledFor: { lte: now },
+        },
+        include: { business: true },
+      });
+    } catch (dbErr) {
+      console.warn("[Scheduled Posts Cron] DB not connected, using store mode:", dbErr);
+    }
 
     for (const post of scheduledPosts) {
       let publishedOnGbp = false;
