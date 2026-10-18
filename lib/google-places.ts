@@ -218,6 +218,65 @@ export async function searchPlaceByText(
   }
 }
 
+export async function getPlaceDetailsById(
+  placeId: string,
+  apiKey?: string
+): Promise<GooglePlaceDetails | null> {
+  const key = apiKey || getGoogleApiKey();
+  if (!key || !placeId || !placeId.trim()) {
+    return null;
+  }
+
+  try {
+    const cleanId = placeId.trim();
+    const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(cleanId)}`;
+    const fieldMask = [
+      "id",
+      "displayName",
+      "formattedAddress",
+      "nationalPhoneNumber",
+      "internationalPhoneNumber",
+      "websiteUri",
+      "rating",
+      "userRatingCount",
+      "regularOpeningHours",
+      "photos",
+      "reviews",
+    ].join(",");
+
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": fieldMask,
+      },
+    });
+
+    if (!res.ok) {
+      console.warn("[Google Places] getPlaceDetailsById failed:", res.status);
+      return null;
+    }
+
+    const place = await res.json();
+    return {
+      id: place.id || cleanId,
+      name: place.displayName?.text || "",
+      formattedAddress: place.formattedAddress,
+      nationalPhoneNumber: place.nationalPhoneNumber || place.internationalPhoneNumber,
+      websiteUri: place.websiteUri,
+      rating: place.rating,
+      userRatingCount: place.userRatingCount,
+      regularOpeningHours: place.regularOpeningHours,
+      photos: place.photos || [],
+      reviews: place.reviews || [],
+    };
+  } catch (err) {
+    console.warn("[Google Places] Error in getPlaceDetailsById:", err);
+    return null;
+  }
+}
+
 export async function checkPlacesHealth(): Promise<{
   status: "CONNECTED" | "NEEDS_CONFIGURATION" | "ERROR";
   message: string;

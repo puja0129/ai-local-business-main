@@ -956,9 +956,12 @@ export function DashboardClient() {
                         Website <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     )}
-                    {business.metadata?.mapsUri && (
+                    {(business.metadata?.mapsUri || business.googlePlaceId) && (
                       <a
-                        href={business.metadata.mapsUri}
+                        href={
+                          business.metadata?.mapsUri ||
+                          `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(business.googlePlaceId!)}`
+                        }
                         target="_blank"
                         rel="noreferrer"
                         className="text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium"
@@ -967,9 +970,9 @@ export function DashboardClient() {
                         View on Google Maps <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     )}
-                    {business.metadata?.newReviewUri && (
+                    {(business.reviewLink || business.metadata?.newReviewUri) && (
                       <a
-                        href={business.metadata.newReviewUri}
+                        href={business.reviewLink || business.metadata?.newReviewUri}
                         target="_blank"
                         rel="noreferrer"
                         className="text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 font-medium"

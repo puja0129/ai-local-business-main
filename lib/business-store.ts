@@ -19,7 +19,10 @@ import {
 } from "./google-business";
 import { encryptToken, decryptToken } from "./crypto";
 
-const DATA_DIR = path.join(process.cwd(), ".nexus");
+const DATA_DIR =
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+    ? path.join("/tmp", ".nexus")
+    : path.join(process.cwd(), ".nexus");
 const STORE_FILE = path.join(DATA_DIR, "business_store.json");
 
 export interface StoredCredentials {
@@ -492,6 +495,10 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
     userStore.business = newBiz;
     userStore.locations = [newBiz];
     userStore.activeLocationId = newBizId;
+    userStore.syncStatus = "synced";
+    userStore.syncMessage = "Business profile connected successfully.";
+    userStore.actionableError = null;
+    userStore.lastSyncedAt = new Date().toISOString();
     store.businesses[key] = userStore;
     saveMultiStore(store);
     return newBiz;
@@ -502,7 +509,12 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
     ...updates,
   };
 
-  if (userStore.locations) {
+  userStore.syncStatus = "synced";
+  userStore.syncMessage = "Business profile connected successfully.";
+  userStore.actionableError = null;
+  userStore.lastSyncedAt = new Date().toISOString();
+
+  if (userStore.locations && userStore.locations.length > 0) {
     const idx = userStore.locations.findIndex((l) => l.id === userStore.business!.id);
     if (idx !== -1) {
       userStore.locations[idx] = {
@@ -512,7 +524,10 @@ export function updateStoredBusiness(updates: Partial<Business>, userEmail?: str
     } else {
       userStore.locations.push(userStore.business);
     }
+  } else {
+    userStore.locations = [userStore.business];
   }
+  userStore.activeLocationId = userStore.business.id;
 
   store.businesses[key] = userStore;
   saveMultiStore(store);
@@ -540,6 +555,23 @@ export function getStoredReviews(userEmail?: string): Review[] {
   if (!activeBiz) return [];
 
   return userStore.reviews[activeBiz.id] || [];
+}
+
+/**
+ * Save reviews for a business location.
+ */
+export function setStoredReviews(
+  businessId: string,
+  reviews: Review[],
+  userEmail?: string
+): void {
+  if (!userEmail || !businessId) return;
+  const store = loadMultiStore();
+  const key = userEmail.toLowerCase().trim();
+  const userStore = getStoreForUser(key);
+  userStore.reviews[businessId] = reviews;
+  store.businesses[key] = userStore;
+  saveMultiStore(store);
 }
 
 /**
