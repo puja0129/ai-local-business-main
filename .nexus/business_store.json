@@ -1587,11 +1587,11 @@
         "rawError": "{\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Request had insufficient authentication scopes.\",\n    \"status\": \"PERMISSION_DENIED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\",\n        \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\",\n        \"domain\": \"googleapis.com\",\n        \"metadata\": {\n          \"method\": \"google.mybusiness.accountmanagement.v1.Accounts.ListAccounts\",\n          \"service\": \"mybusinessaccountmanagement.googleapis.com\"\n        }\n      }\n    ]\n  }\n}\n"
       },
       "credentials": {
-        "encryptedAccessToken": "51ef4bea2bfeae51ccbd8533:54136f830307adf06efce8b738c5f991:ac6202ac19229543fdc92f51a1df978ea738d045025fed7518a3cbb3cdb005f143a95221f9c364f62001b0bd34e5f4b75d1d0af43b4a8b83628619e8191ce2fd6295fb3b5b81122eb025694d946666b7e58528b55af6c298937e2956ba5de3f11c2238e60c63a1379479d3b066ec12b7454ebd2ff44e15feb309ada896514f990854f2dd59a86a37c44188d30ae1a6d964ea2aad40e9318a7a49407bb978054f171b7427b38d498452a0a1d7fb22b210bb29fa00cec2c5e02f50588120ea45f2ac1ef95f1302f576194424a384522aece189a3405714cbc4f1304dda8b80ea3ce6faca03efa71440e46ba33fcf842f91e29794739bb27f308d7e4c3d15f4fb47f618c38673176a25afb4bd9abd85db2d7aa942a31979c1deef30ef3d3d3fcb84c4b2562206821165d82a3064241ac04fa771069100c768df5e4cf59291ba156a9649edfd7079455b53a07f8303eaeaffd094683ba85449e18012d2df3b35",
-        "encryptedRefreshToken": "bc910a78d17c1b0ae56298f5:68b381be278f8082235ccae37b0d4bcb:641dc817408d5cb957deeaa8c53e24587e9cf9a52cf581c78698aa468aab89f0095306ba26c05c399c01283cff8722409c687b430341800a11361dbe477a4ed27e682fc878ffb352ae779a1771ef9dacee78d94b7770c0b39d3dbacda0eef67bb8c7574ad99af8",
-        "expiresAt": 1792320657,
+        "encryptedAccessToken": "534d1514fec3e47415b117bf:a08170e7df7dd666cbdf072ce5214363:d7fc8a2f4920b4a1906c861d8f056ebb9c6190b793eada2a067fa93f047ce938970517de83625350bfd06ba5fde97d0979a2db9adbe40ccd95e03cc9abae2378306c51c268a7656050affa15e94310c3d805697738b236209512c83089e908d77fd545972dd0bab3449240c7b25d6de3ebc0e831f30109dd3b8f766e9a6b8e8ef0f63cdebc67db2fcf4c295fb27bb9d8705d373cfb686d2ccd9114c061e508e0a1c93f17bce9f274bfd818b22ecba282c8f9231d20f93e7ac52964dbfbecde5131975cb4ed6763d48e2963a5e4c26add6cf9a688d19c50778b54154a9f17e70106f3f9f982b15fc2804c6b9620f9e5231ceb18d5e64fb3fbf521f4b53602b92cbe172e2bc7ef",
+        "encryptedRefreshToken": "e36ff65c0b4d2ae7e68b9b99:dbc81646e067165f2199144c2d719ff5:7e9119cffa0e0f293624e6d1caa5aecaf1928999f77eb18b65f5ef5936a281d8fd3212dffea2fb264e4698e70d32f0275c7b4a7e08f891e5d97b3284f51333c25f0bb25d38e8ae901680e3c632165da20cba8457559fa6fb51d078ce9c223337b8f5251a43564c",
+        "expiresAt": 1792325590,
         "scope": "openid https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email",
-        "updatedAt": "2026-10-18T09:50:59.836Z"
+        "updatedAt": "2026-10-18T11:13:11.260Z"
       },
       "activeLocationId": "biz-1792317050957"
     },

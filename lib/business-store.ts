@@ -118,13 +118,9 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
   const store = loadMultiStore();
 
   if (!userEmail || !userEmail.trim()) {
-    const keys = Object.keys(store.businesses);
-    if (keys.length > 0) {
-      return store.businesses[keys[0]];
-    }
     return {
-      userEmail: "darshikpatel10@gmail.com",
-      userName: "Radha Krishna Marketing LTD",
+      userEmail: "",
+      userName: "",
       locations: [],
       business: null,
       reviews: {},
@@ -133,7 +129,7 @@ export function getStoreForUser(userEmail?: string, userName?: string): StoreDat
       media: {},
       reviewRequests: [],
       syncHistory: [],
-      lastSyncedAt: new Date().toISOString(),
+      lastSyncedAt: "",
       syncStatus: "pending",
       syncMessage: "No Google account connected.",
       actionableError: null,
@@ -326,6 +322,7 @@ export async function getValidAccessToken(
  * Return all authorized locations for the user.
  */
 export function getStoredLocations(userEmail?: string): Business[] {
+  if (!userEmail || !userEmail.trim()) return [];
   const userStore = getStoreForUser(userEmail);
   return userStore.locations || [];
 }
@@ -334,25 +331,11 @@ export function getStoredLocations(userEmail?: string): Business[] {
  * Return the active business profile for the user, or null if no profile exists.
  */
 export function getStoredBusiness(userEmail?: string): Business | null {
+  if (!userEmail || !userEmail.trim()) return null;
   const userStore = getStoreForUser(userEmail);
 
   if (!userStore.locations || userStore.locations.length === 0) {
-    if (userEmail) {
-      const emailName = userEmail.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-      const businessName = userStore.userName ? `${userStore.userName}'s Business` : `${emailName}'s Business`;
-      return updateStoredBusiness(
-        {
-          name: businessName,
-          category: "Local Business",
-          location: "Main Location",
-          email: userEmail,
-          googleAccountId: `accounts/${userEmail.replace(/[^a-z0-9]/gi, "_")}`,
-          googleLocationId: `locations/${userEmail.replace(/[^a-z0-9]/gi, "_")}`,
-        },
-        userEmail
-      );
-    }
-    return null;
+    return userStore.business || null;
   }
 
   if (userStore.activeLocationId) {
@@ -551,6 +534,7 @@ export function verifyLocationOwnership(userEmail: string, locationId: string): 
  * Get reviews strictly for the current user and their active business location.
  */
 export function getStoredReviews(userEmail?: string): Review[] {
+  if (!userEmail || !userEmail.trim()) return [];
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
   if (!activeBiz) return [];
@@ -712,6 +696,7 @@ export function deleteStoredReviewReply(reviewId: string, userEmail?: string): b
  * Get posts strictly for the current user's active business location.
  */
 export function getStoredPosts(userEmail?: string): Post[] {
+  if (!userEmail || !userEmail.trim()) return [];
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
   if (!activeBiz) return [];
@@ -859,6 +844,7 @@ export async function publishDueScheduledPosts(userEmail?: string): Promise<{
  * Get media strictly for the current user's active business location.
  */
 export function getStoredMedia(userEmail?: string): MediaItem[] {
+  if (!userEmail || !userEmail.trim()) return [];
   const userStore = getStoreForUser(userEmail);
   const activeBiz = getStoredBusiness(userEmail);
   if (!activeBiz) return [];

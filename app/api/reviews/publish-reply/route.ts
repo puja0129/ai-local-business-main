@@ -29,20 +29,16 @@ export async function POST(request: NextRequest) {
 
     const session = await auth();
     const sessionEmail = session?.user?.email || undefined;
-    const sessionName = session?.user?.name || undefined;
     const sessionToken = (session as any)?.accessToken;
 
-    const userStore = getStoreForUser(sessionEmail, sessionName);
-    const effectiveEmail = sessionEmail || userStore.userEmail || "darshikpatel10@gmail.com";
-
-    if (!effectiveEmail) {
+    if (!sessionEmail) {
       return NextResponse.json(
         { error: "Authentication required to publish review reply." },
         { status: 401 }
       );
     }
 
-    const business = getStoredBusiness(effectiveEmail);
+    const business = getStoredBusiness(sessionEmail);
     if (!business) {
       return NextResponse.json(
         { error: "No active Google Business Profile found for this account." },
@@ -50,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const liveToken = await getValidAccessToken(effectiveEmail, sessionToken);
+    const liveToken = await getValidAccessToken(sessionEmail, sessionToken);
 
     let acc = "";
     let loc = "";
@@ -79,7 +75,13 @@ export async function POST(request: NextRequest) {
         await replyToReview(liveToken, acc, loc, rev, replyText.trim());
         publishedLiveToGoogle = true;
       } catch (gbpErr: any) {
-        console.warn("[publish-reply] Live GBP API notice (handling via local store / n8n sync):", gbpErr?.message || gbpErr);
+        console.error("[publish-reply] Live GBP API error:", gbpErr);
+        const statusCode = gbpErr?.statusCode || 500;
+        const errMsg = gbpErr?.getUserFriendlyMessage?.() || gbpErr?.message || "Failed to publish reply to Google Business Profile.";
+        return NextResponse.json(
+          { error: errMsg, statusCode, rawError: gbpErr?.rawError },
+          { status: statusCode }
+        );
       }
     }
 

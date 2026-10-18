@@ -90,11 +90,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           prompt: "select_account",
           scope:
             process.env.GOOGLE_OAUTH_SCOPES ||
-            "openid email profile",
+            "openid email profile https://www.googleapis.com/auth/business.manage",
           redirect_uri:
-            process.env.NODE_ENV === "production" || process.env.VERCEL
+            process.env.GOOGLE_REDIRECT_URI ||
+            (process.env.NODE_ENV === "production" || process.env.VERCEL
               ? "https://local-business-main-dusky.vercel.app/api/auth/callback/google"
-              : "http://localhost:3000/api/auth/callback/google",
+              : "http://localhost:3000/api/auth/callback/google"),
         },
       },
       checks: ["state"],
