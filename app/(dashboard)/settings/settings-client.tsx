@@ -776,59 +776,6 @@ export function SettingsClient({
           )}
         </div>
 
-        {/* WhatsApp Business API Connection Section */}
-        <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-emerald-600" />
-              <h2 className="font-semibold text-sm">WhatsApp Business Cloud API</h2>
-            </div>
-            {isWhatsAppActive ? (
-              <Badge variant="success" className="gap-1 text-xs py-0.5">
-                <CheckCircle2 className="h-3 w-3" /> API Connected & Verified
-              </Badge>
-            ) : (
-              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium border ${getStatusBadge(whatsappHealth.status).variant}`}>
-                {getStatusBadge(whatsappHealth.status).label}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground mb-4">
-            Connect Meta WhatsApp Cloud API credentials to send automated review requests and run AI Chatbot live.
-          </p>
-
-          <div className="p-3.5 rounded-lg bg-muted/40 border border-border/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-foreground">
-                {whatsappHealth.message}
-              </p>
-              <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                Variables: WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Button
-                size="sm"
-                variant={isWhatsAppActive ? "outline" : "default"}
-                onClick={() => setIsConnectModalOpen(true)}
-                className={`text-xs h-8 gap-1.5 ${
-                  !isWhatsAppActive ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                {isWhatsAppActive ? "Update Meta Keys" : "Connect WhatsApp API"}
-              </Button>
-              <Link
-                href="/whatsapp"
-                className="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1"
-              >
-                Open Suite
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-          </div>
-        </div>
-
         {/* Google Gemini AI Engine Section */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
           <div className="flex items-center justify-between mb-1">
@@ -905,120 +852,6 @@ export function SettingsClient({
           )}
         </div>
 
-        {/* WhatsApp Connection Modal */}
-        <Dialog open={isConnectModalOpen} onOpenChange={setIsConnectModalOpen}>
-          <DialogContent className="sm:max-w-[480px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-emerald-600" />
-                Connect Meta WhatsApp Cloud API
-              </DialogTitle>
-              <DialogDescription>
-                Enter your Meta Developer credentials to enable automated messaging, AI chatbot replies, and live booking confirmations.
-              </DialogDescription>
-            </DialogHeader>
-
-            <form onSubmit={handleConnectWhatsApp} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="wa-token" className="text-xs font-semibold">
-                  Meta Access Token <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="wa-token"
-                  placeholder="EAA..."
-                  value={waForm.accessToken}
-                  onChange={(e) => setWaForm({ ...waForm, accessToken: e.target.value })}
-                  required
-                  type="password"
-                  className="text-xs font-mono"
-                />
-                <p className="text-[10px] text-muted-foreground">
-                  Temporary Access Token or System User Token from Meta Developer Portal.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="wa-phone-id" className="text-xs font-semibold">
-                  Phone Number ID <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="wa-phone-id"
-                  placeholder="e.g. 104829104859201"
-                  value={waForm.phoneNumberId}
-                  onChange={(e) => setWaForm({ ...waForm, phoneNumberId: e.target.value })}
-                  required
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="wa-waba-id" className="text-xs font-semibold">
-                  WhatsApp Business Account ID <span className="text-muted-foreground font-normal">(Optional)</span>
-                </Label>
-                <Input
-                  id="wa-waba-id"
-                  placeholder="e.g. 103928174620194"
-                  value={waForm.wabaId}
-                  onChange={(e) => setWaForm({ ...waForm, wabaId: e.target.value })}
-                  className="text-xs font-mono"
-                />
-              </div>
-
-              <div className="p-3 rounded-lg bg-muted/60 border border-border/60 space-y-1.5 text-[11px]">
-                <p className="font-semibold text-foreground flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-emerald-600" />
-                  Webhook Setup for Meta Developers:
-                </p>
-                <p className="text-muted-foreground">
-                  <strong>Callback URL:</strong>{" "}
-                  <code className="text-foreground bg-background px-1 py-0.5 rounded border border-border/40 select-all">
-                    https://local-business-main-dusky.vercel.app/api/whatsapp/webhook
-                  </code>
-                </p>
-                <p className="text-muted-foreground">
-                  <strong>Verify Token:</strong>{" "}
-                  <code className="text-foreground bg-background px-1 py-0.5 rounded border border-border/40 select-all">
-                    ai_local_business_verify_token_2026
-                  </code>
-                </p>
-              </div>
-
-              {connectError && (
-                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-                  {connectError}
-                </div>
-              )}
-
-              {connectSuccess && (
-                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {connectSuccess}
-                </div>
-              )}
-
-              <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsConnectModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={isSubmittingWhatsApp}
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {isSubmittingWhatsApp ? "Verifying with Meta..." : "Verify & Connect Live"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
         {/* API Configuration Status Overview */}
         <div className="border border-border bg-card rounded-xl p-5 shadow-xs">
           <div className="flex items-center justify-between mb-1">
@@ -1079,16 +912,6 @@ export function SettingsClient({
                 details: placesHealth.message || "Missing GOOGLE_PLACES_API_KEY in environment.",
                 onAction: () => setIsFindPlaceModalOpen(true),
                 actionLabel: "Find Place ID",
-              },
-              {
-                id: "whatsapp",
-                name: "Meta WhatsApp Cloud API (Graph API v21.0)",
-                key: "WHATSAPP_ACCESS_TOKEN & PHONE_NUMBER_ID",
-                status: whatsappHealth.status === "CONNECTED" ? "Connected & Active" : getStatusBadge(whatsappHealth.status).label,
-                badgeVariant: getStatusBadge(whatsappHealth.status).variant,
-                details: whatsappHealth.message || "Connect Meta WhatsApp Cloud API credentials.",
-                onAction: () => setIsConnectModalOpen(true),
-                actionLabel: whatsappHealth.status === "CONNECTED" ? "Update Keys" : "Connect",
               },
             ].map((item) => (
               <div
