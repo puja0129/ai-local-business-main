@@ -378,17 +378,17 @@ export function DashboardClient() {
     : [];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-5 sm:space-y-6 animate-fade-in text-foreground">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">
             {greeting}, {user?.name || "Business Owner"} 👋
           </h1>
-          <p className="text-muted-foreground mt-0.5 text-sm flex items-center gap-2 flex-wrap">
+          <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
             {user?.email ? (
               <>
-                <span className="font-mono text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-md">
+                <span className="font-mono text-[11px] sm:text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-md truncate max-w-[280px]">
                   Connected: {user.email}
                 </span>
                 {business ? (
@@ -422,13 +422,13 @@ export function DashboardClient() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto">
           {locations.length > 1 && (
             <Button
               size="sm"
               variant="outline"
               onClick={() => setIsSwitcherOpen(true)}
-              className="text-xs h-8 gap-1.5 border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
+              className="text-xs h-8 gap-1.5 border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 flex-1 sm:flex-initial"
             >
               <Building2 className="h-3.5 w-3.5" />
               Switch Business ({locations.length})
@@ -881,15 +881,15 @@ export function DashboardClient() {
         <>
           {/* Main Business Profile Card */}
           <Card className="border border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-card to-emerald-500/10 shadow-xs">
-            <CardContent className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div className="flex items-start gap-4 min-w-0">
-                <div className="w-14 h-14 rounded-2xl bg-blue-600/15 border border-blue-600/30 text-blue-600 flex items-center justify-center font-bold text-2xl flex-shrink-0 shadow-xs">
+            <CardContent className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+              <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-blue-600/15 border border-blue-600/30 text-blue-600 flex items-center justify-center font-bold text-xl sm:text-2xl flex-shrink-0 shadow-xs">
                   {business.name?.[0] || "B"}
                 </div>
 
-                <div className="space-y-1.5 min-w-0">
+                <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl font-bold text-foreground tracking-tight truncate">
+                    <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight truncate">
                       {business.name}
                     </h2>
 
@@ -944,7 +944,7 @@ export function DashboardClient() {
                   </p>
 
                   {/* Profile Links & Description */}
-                  <div className="flex items-center gap-3 pt-1 text-xs flex-wrap">
+                  <div className="flex items-center gap-2.5 sm:gap-3 pt-1 text-xs flex-wrap">
                     {business.website && (
                       <a
                         href={business.website.startsWith("http") ? business.website : `https://${business.website}`}
@@ -994,12 +994,12 @@ export function DashboardClient() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-start lg:self-center flex-shrink-0">
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start lg:justify-end flex-wrap pt-2.5 lg:pt-0 border-t border-border/40 lg:border-t-0 flex-shrink-0">
                 {locations.length > 1 && (
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-xs h-8 gap-1.5"
+                    className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
                     onClick={() => setIsSwitcherOpen(true)}
                   >
                     <Building2 className="h-3 w-3" />
@@ -1009,7 +1009,7 @@ export function DashboardClient() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-xs h-8 gap-1.5"
+                  className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
                   onClick={() => router.push("/settings")}
                 >
                   Manage Profile
@@ -1144,10 +1144,10 @@ export function DashboardClient() {
           )}
 
           {/* Performance & Real KPI Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
             {/* 1. Google Rating */}
             <Card>
-              <CardContent className="p-5">
+              <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500">
                     <Star className="h-5 w-5 fill-amber-500" />
@@ -1166,7 +1166,7 @@ export function DashboardClient() {
 
             {/* 2. Total Reviews */}
             <Card>
-              <CardContent className="p-5">
+              <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
                     <MessageSquare className="h-5 w-5" />
@@ -1185,7 +1185,7 @@ export function DashboardClient() {
 
             {/* 3. Performance: Views & Searches */}
             <Card>
-              <CardContent className="p-5">
+              <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500">
                     <Eye className="h-5 w-5" />
@@ -1210,7 +1210,7 @@ export function DashboardClient() {
 
             {/* 4. Performance: Website & Call Actions */}
             <Card>
-              <CardContent className="p-5">
+              <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
                     <MousePointerClick className="h-5 w-5" />
@@ -1235,7 +1235,7 @@ export function DashboardClient() {
 
             {/* 5. Photos & Media Count */}
             <Card>
-              <CardContent className="p-5">
+              <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500">
                     <Camera className="h-5 w-5" />
@@ -1254,7 +1254,7 @@ export function DashboardClient() {
           </div>
 
           {/* Performance & Review Activity Chart */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
             <Card className="lg:col-span-2">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1470,7 +1470,7 @@ export function DashboardClient() {
 
                       {/* Display Existing Google Reply */}
                       {review.replyText && (
-                        <div className="ml-12 p-3 rounded-lg bg-muted/40 border border-border/60 text-xs space-y-1">
+                        <div className="ml-0 sm:ml-12 p-3 rounded-lg bg-muted/40 border border-border/60 text-xs space-y-1">
                           <div className="flex items-center justify-between text-[11px] font-semibold text-primary">
                             <span>Response from the owner:</span>
                             {review.replyPublishedAt && (
@@ -1485,7 +1485,7 @@ export function DashboardClient() {
 
                       {/* Reply Box Drawer */}
                       {isReplying && (
-                        <div className="ml-12 p-3.5 rounded-xl border border-primary/30 bg-primary/5 space-y-3 animate-fade-in">
+                        <div className="ml-0 sm:ml-12 p-3 sm:p-3.5 rounded-xl border border-primary/30 bg-primary/5 space-y-3 animate-fade-in">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                               <MessageSquare className="h-3.5 w-3.5 text-primary" />

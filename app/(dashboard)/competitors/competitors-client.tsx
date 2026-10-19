@@ -166,37 +166,37 @@ export function CompetitorsClient() {
   }));
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Competitor Benchmarks & Strategy</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Competitor Benchmarks & Strategy</h1>
             <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20">
               Places API (3 km)
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Real Google Places top 10 competitors within 3 km of{" "}
             <strong className="text-foreground">{business?.name || "your business"}</strong>.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
           <Button
             size="sm"
             variant="outline"
             onClick={handleScanNearby}
             disabled={isScanning}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 text-xs gap-1.5 flex-1 sm:flex-initial"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isScanning && "animate-spin")} />
-            {isScanning ? "Scanning 3 km Radius..." : "Scan Nearby (3 km)"}
+            {isScanning ? "Scanning..." : "Scan Nearby (3 km)"}
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => setShowAddForm(!showAddForm)}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 text-xs gap-1.5 flex-1 sm:flex-initial"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             Add Custom
@@ -205,7 +205,7 @@ export function CompetitorsClient() {
             size="sm"
             onClick={handleAnalyzeWithGemini}
             disabled={isAnalyzing}
-            className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground shadow-xs"
+            className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground shadow-xs w-full sm:w-auto"
           >
             <Sparkles className={cn("h-3.5 w-3.5", isAnalyzing && "animate-spin")} />
             {isAnalyzing ? "Gemini Strategizing..." : "AI: How to Beat Them"}

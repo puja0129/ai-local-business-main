@@ -122,18 +122,18 @@ export function ProfileScoreClient() {
     scoreTotal >= 80 ? "text-emerald-600" : scoreTotal >= 60 ? "text-amber-600" : "text-red-600";
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">AI Profile Optimization Score</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">AI Profile Optimization Score</h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">
               <Globe className="w-3 h-3" />
               Live 10-Field Audit
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Calculated dynamically from real Google Business Profile fields for{" "}
             <strong className="text-foreground">{data.businessName}</strong>.
           </p>
@@ -143,7 +143,7 @@ export function ProfileScoreClient() {
           size="sm"
           onClick={loadScore}
           disabled={loading}
-          className="text-xs h-8 gap-1.5"
+          className="text-xs h-8 gap-1.5 w-full sm:w-auto"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           Re-Analyze
@@ -285,13 +285,13 @@ export function ProfileScoreClient() {
                       </div>
                     </div>
 
-                    <div className="shrink-0 self-end sm:self-auto flex items-center gap-2">
+                    <div className="shrink-0 w-full sm:w-auto flex items-center justify-end sm:justify-start gap-2 pt-1 sm:pt-0 border-t sm:border-0 border-border/40">
                       {item.aiFixable ? (
                         <Button
                           size="sm"
                           onClick={handleAIFixDescription}
                           disabled={isFixingDesc}
-                          className="text-xs h-7 px-3 gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
+                          className="text-xs h-7 px-3 gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-xs w-full sm:w-auto"
                         >
                           <Sparkles className={`h-3 w-3 ${isFixingDesc ? "animate-spin" : ""}`} />
                           {isFixingDesc ? "Fixing with Gemini..." : item.fixLabel}
@@ -301,7 +301,7 @@ export function ProfileScoreClient() {
                           size="sm"
                           variant={item.isComplete ? "ghost" : "outline"}
                           onClick={() => router.push(item.fixHref)}
-                          className="text-xs h-7 px-3 gap-1"
+                          className="text-xs h-7 px-3 gap-1 w-full sm:w-auto justify-center"
                         >
                           <span>{item.fixLabel}</span>
                           <ArrowRight className="h-3 w-3 ml-0.5" />

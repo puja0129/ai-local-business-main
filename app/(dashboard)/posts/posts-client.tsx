@@ -210,37 +210,37 @@ export function PostsClient() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-5xl mx-auto space-y-5 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Google Business Posts</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Google Business Posts</h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30">
               <Globe className="w-3 h-3" />
               Live Google Sync
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Create, schedule, and publish live posts for <strong className="text-foreground">{business.name}</strong> on Google Search & Maps.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           {locations.length > 1 && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsSwitcherOpen(true)}
-              className="text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+              className="text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10 flex-1 sm:flex-initial"
             >
               <Building2 className="h-3.5 w-3.5" />
               Switch Business ({locations.length})
             </Button>
           )}
-          <Link href="/automations">
+          <Link href="/automations" className="flex-1 sm:flex-initial">
             <Button
               variant="outline"
-              className="bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs"
+              className="bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs w-full sm:w-auto"
             >
               <Zap className="h-3.5 w-3.5 mr-1 text-amber-500 fill-amber-500" />
               Auto-Pilot
@@ -252,7 +252,7 @@ export function PostsClient() {
               setGeneratedPost(null);
               setPublishedId(null);
             }}
-            className="text-xs gap-1.5"
+            className="text-xs gap-1.5 flex-1 sm:flex-initial"
           >
             <PlusCircle className="h-4 w-4" />
             {showCreateForm ? "Close Form" : "Create Post"}

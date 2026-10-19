@@ -343,18 +343,18 @@ export function MediaClient() {
   const videos = media.filter((m) => m.mediaType === "VIDEO");
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Media & AI Studio</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Media & AI Studio</h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
               <Globe className="w-3 h-3" />
               Live Google Sync
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Manage photos and media for <strong className="text-foreground">{business.name}</strong> on Google Business Profile.
           </p>
         </div>
@@ -363,7 +363,7 @@ export function MediaClient() {
             variant="outline"
             size="sm"
             onClick={() => setIsSwitcherOpen(true)}
-            className="text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+            className="text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10 w-full sm:w-auto"
           >
             <Building2 className="h-3.5 w-3.5" />
             Switch Business ({locations.length})

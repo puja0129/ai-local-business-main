@@ -536,12 +536,12 @@ export function WhatsAppClient() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight">WhatsApp Business Suite</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">WhatsApp Business Suite</h1>
             <Badge
               variant="outline"
               className={cn(
@@ -558,16 +558,16 @@ export function WhatsAppClient() {
               )}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Omnichannel AI Concierge, automated bookings, broadcast campaigns, and service catalog for {businessName}.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
           <Button
             size="sm"
             onClick={() => setIsConnectModalOpen(true)}
-            className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+            className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs flex-1 sm:flex-initial"
           >
             <Key className="h-3.5 w-3.5 mr-1.5" />
             Connect WhatsApp API
@@ -576,7 +576,7 @@ export function WhatsAppClient() {
             size="sm"
             variant="outline"
             onClick={() => setActiveTab("settings")}
-            className="h-8 text-xs"
+            className="h-8 text-xs flex-1 sm:flex-initial"
           >
             <SettingsIcon className="h-3.5 w-3.5 mr-1.5" />
             API Settings

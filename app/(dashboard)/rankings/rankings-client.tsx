@@ -192,35 +192,35 @@ export function RankingsClient() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-5 sm:space-y-6 animate-fade-in text-foreground">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Local 5x5 Grid Rankings</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Local 5x5 Grid Rankings</h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
               <Globe className="w-3 h-3" />
               Places API (New) Real Grid
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Real search position on a 5x5 lat/lng grid (1 km spacing) for{" "}
             <strong className="text-foreground">{businessName || "your business"}</strong>{" "}
             {locationName ? `in ${locationName}` : ""}.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           <Button
             size="sm"
             variant="outline"
             onClick={handleRefreshRankings}
             disabled={isRefreshing}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 text-xs gap-1.5 flex-1 sm:flex-initial"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
             {isRefreshing ? "Scanning 25 Points..." : "Re-Scan 5x5 Grid"}
           </Button>
-          <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs gap-1.5">
+          <Button size="sm" onClick={() => setShowAddForm(!showAddForm)} className="h-8 text-xs gap-1.5 flex-1 sm:flex-initial">
             <PlusCircle className="h-3.5 w-3.5" />
             Add Target Keyword
           </Button>

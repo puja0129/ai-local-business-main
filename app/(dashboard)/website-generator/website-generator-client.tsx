@@ -134,21 +134,21 @@ export function WebsiteGeneratorClient() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">AI Website Generator</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">AI Website Generator</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Generate high-converting, mobile-ready websites with structured SEO tags in seconds.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {websiteContent && (
             <Button
               size="sm"
               variant={published ? "secondary" : "success"}
-              className="h-8 text-xs"
+              className="h-8 text-xs w-full sm:w-auto"
               onClick={handlePublishDemo}
             >
               {published ? (

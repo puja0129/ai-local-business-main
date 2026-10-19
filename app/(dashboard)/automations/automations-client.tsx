@@ -475,7 +475,7 @@ export function AutomationsClient() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-foreground">
+    <div className="p-3.5 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-fade-in text-foreground">
       {/* Toast Alert Notice */}
       {toastMessage && (
         <div
@@ -497,14 +497,14 @@ export function AutomationsClient() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-primary to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-primary to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
               ⚡
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Google + WhatsApp Automations</h1>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Google + WhatsApp Automations</h1>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Manage Google Business workflows and manual WhatsApp automations using the existing messaging services.
               </p>
@@ -512,10 +512,10 @@ export function AutomationsClient() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button
             onClick={openCreateModal}
-            className="text-xs h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-2xs"
+            className="text-xs h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-2xs w-full sm:w-auto"
           >
             <Plus className="h-4 w-4 mr-1.5" />
             Create Automation
@@ -526,7 +526,7 @@ export function AutomationsClient() {
       {/* ========================================================================= */}
       {/* STATS OVERVIEW CARDS */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
         <Card className="border border-border/70 shadow-2xs">
           <CardContent className="p-4 space-y-1">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Total Rules</p>

@@ -636,21 +636,21 @@ export function SettingsClient({
   const isWhatsAppActive = whatsappHealth.status === "CONNECTED";
 
   return (
-    <div className="p-6 max-w-3xl mx-auto animate-fade-in text-foreground">
-      <div className="flex items-start justify-between mb-6">
+    <div className="p-3.5 sm:p-6 max-w-3xl mx-auto animate-fade-in text-foreground">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight mb-1">Settings & Integrations</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your connected Google Account, WhatsApp Cloud API, and business settings.
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight mb-0.5">Settings & Integrations</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Manage your connected Google Account, Gemini AI, Place ID, and business profile settings.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           <Button
             variant="outline"
             size="sm"
             onClick={handleRefreshStatuses}
             disabled={isRefreshing}
-            className="text-xs h-8 gap-1.5"
+            className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             {isRefreshing ? "Checking..." : "Re-check APIs"}
@@ -661,7 +661,7 @@ export function SettingsClient({
               size="sm"
               onClick={handleDisconnect}
               disabled={isDisconnecting}
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 text-xs h-8 gap-1.5"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
             >
               <Unlink className="h-3.5 w-3.5" />
               {isDisconnecting ? "Disconnecting..." : "Disconnect Google"}
