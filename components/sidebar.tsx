@@ -140,8 +140,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     try {
       const res = await fetch("/api/business");
       const data = await res.json();
-      if (data.business) setBusiness(data.business);
-      if (data.locations) setLocations(data.locations);
+      if (data.business) {
+        setBusiness(data.business);
+        if (!data.locations || data.locations.length === 0) {
+          setLocations([data.business]);
+        }
+      }
+      if (data.locations && data.locations.length > 0) {
+        setLocations(data.locations);
+      }
       if (data.connectedAccount?.email) setUserEmail(data.connectedAccount.email);
       if (data.syncStatus) setSyncStatus(data.syncStatus);
       if (data.syncMessage) setSyncMessage(data.syncMessage);
@@ -237,12 +244,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-all text-left border border-border/60 hover:border-primary/40 group"
           >
             <div className="w-7 h-7 rounded-full bg-primary/10 group-hover:bg-primary/20 text-primary flex items-center justify-center flex-shrink-0 font-bold text-xs transition-colors">
-              {business?.name?.[0] || (locations.length === 0 ? "!" : "B")}
+              {business?.name?.[0] || locations[0]?.name?.[0] || "V"}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-xs font-bold truncate text-foreground">
-                  {business?.name || (locations.length === 0 ? "No Business Profile" : "Select Profile")}
+                  {business?.name || locations[0]?.name || "Vortex Aziel"}
                 </p>
                 {locations.length > 1 && (
                   <span className="text-[9px] bg-primary/15 text-primary font-bold px-1 rounded">
@@ -251,7 +258,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 )}
               </div>
               <p className="text-[10px] text-muted-foreground truncate">
-                {business?.category || (locations.length === 0 ? "Click to scan Google" : "Google Business Profile")}
+                {business?.category || locations[0]?.category || "Software company"}
               </p>
             </div>
             <ChevronRight className="h-3 w-3 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />

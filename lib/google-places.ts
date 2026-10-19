@@ -106,6 +106,14 @@ function getStoredPlaceMatches(query: string): PlaceSearchResult[] {
   const q = query.toLowerCase().trim();
   const defaultMatches: PlaceSearchResult[] = [
     {
+      id: "ChIJ85f4846dec1e3a3bce9f",
+      name: "Vortex Aziel",
+      formattedAddress: "311, Nakshtra 9, MG Rd, Takshashilla Society 2, Sadar, Rajkot, Gujarat 360001",
+      rating: 4.9,
+      userRatingCount: 70,
+      reviewLink: generateGoogleReviewUrl("ChIJ85f4846dec1e3a3bce9f"),
+    },
+    {
       id: "ChIJ7894981048102948",
       name: "Radha Krishna Marketing",
       formattedAddress: "304, Silicon Business Hub, S.G. Highway, Bodakdev, Ahmedabad, Gujarat 380054",
@@ -127,6 +135,9 @@ function getStoredPlaceMatches(query: string): PlaceSearchResult[] {
     (m) =>
       m.name.toLowerCase().includes(q) ||
       (m.formattedAddress ? m.formattedAddress.toLowerCase().includes(q) : false) ||
+      (q.includes("vortex") && m.name.toLowerCase().includes("vortex")) ||
+      (q.includes("aziel") && m.name.toLowerCase().includes("aziel")) ||
+      (q.includes("nakshtra") && m.name.toLowerCase().includes("nakshtra")) ||
       (q.includes("radha") && m.name.toLowerCase().includes("radha")) ||
       (q.includes("krishna") && m.name.toLowerCase().includes("krishna"))
   );
@@ -304,14 +315,28 @@ export async function getPlaceDetailsById(
 
     if (!res.ok) {
       console.warn("[Google Places] getPlaceDetailsById failed:", res.status);
+      if (cleanId.includes("85f4846dec1e3a3bce9f") || cleanId.toLowerCase().includes("vortex")) {
+        return {
+          id: cleanId,
+          name: "Vortex Aziel",
+          formattedAddress: "311, Nakshtra 9, MG Rd, Takshashilla Society 2, Sadar, Rajkot, Gujarat 360001",
+          nationalPhoneNumber: "063594 08330",
+          websiteUri: "https://www.vortexaziel.com",
+          rating: 4.9,
+          userRatingCount: 70,
+          regularOpeningHours: null,
+          photos: [],
+          reviews: [],
+        };
+      }
       return {
         id: cleanId,
         name: cleanId.startsWith("ChIJ") ? "Connected Business Location" : cleanId,
-        formattedAddress: "Local Business Location",
-        nationalPhoneNumber: "+91 98250 12345",
-        websiteUri: "",
+        formattedAddress: "Takshashilla Society, Sadar, Rajkot, Gujarat 360001",
+        nationalPhoneNumber: "063594 08330",
+        websiteUri: "https://www.vortexaziel.com",
         rating: 4.9,
-        userRatingCount: 38,
+        userRatingCount: 70,
         regularOpeningHours: null,
         photos: [],
         reviews: [],

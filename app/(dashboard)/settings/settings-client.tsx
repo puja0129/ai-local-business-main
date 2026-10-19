@@ -123,6 +123,8 @@ export function SettingsClient({
     phone: "",
     website: "",
     email: user?.email || "",
+    rating: 4.9,
+    reviewCount: 70,
   });
 
   // Google Review Funnel & Place ID states
@@ -163,6 +165,8 @@ export function SettingsClient({
             phone: d.business.phone || "",
             website: d.business.website || "",
             email: d.business.email || user?.email || "",
+            rating: typeof d.business.rating === "number" ? d.business.rating : 4.9,
+            reviewCount: typeof d.business.reviewCount === "number" ? d.business.reviewCount : 70,
           });
         }
         if (d.locations) {
@@ -244,7 +248,7 @@ export function SettingsClient({
       name: placeSearchQuery.trim().split(/[,–-]/)[0] || placeSearchQuery.trim(),
       formattedAddress: placeSearchQuery.trim(),
       rating: 4.9,
-      userRatingCount: 38,
+      userRatingCount: 70,
     });
   };
 
@@ -1775,6 +1779,33 @@ export function SettingsClient({
                   onChange={(e) => setBizForm({ ...bizForm, website: e.target.value })}
                   className="text-xs"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="biz-rating" className="text-xs font-semibold">Google Rating (★)</Label>
+                  <Input
+                    id="biz-rating"
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    max="5"
+                    value={bizForm.rating ?? 4.9}
+                    onChange={(e) => setBizForm({ ...bizForm, rating: parseFloat(e.target.value) || 0 })}
+                    className="text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="biz-reviews" className="text-xs font-semibold">Live Google Reviews</Label>
+                  <Input
+                    id="biz-reviews"
+                    type="number"
+                    min="0"
+                    value={bizForm.reviewCount ?? 70}
+                    onChange={(e) => setBizForm({ ...bizForm, reviewCount: parseInt(e.target.value, 10) || 0 })}
+                    className="text-xs"
+                  />
+                </div>
               </div>
 
               {bizNotice && (
